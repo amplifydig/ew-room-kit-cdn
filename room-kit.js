@@ -1625,6 +1625,8 @@ piece(
 const D = document, W = window, NOOP = () => {};
 let cfg, css, booted = false, dead = false, videoEl, tickId = 0, base = '', backupBase = '';
 const pinnedImgs = new Map();
+const dataUriMap = new Map();
+const fastImg = u => (u && dataUriMap.get(u)) || u;
 let keeperEl = null;
 function ensureKeeper() {
   if (!keeperEl && D.body) {
@@ -1635,6 +1637,25 @@ function ensureKeeper() {
     D.body.appendChild(keeperEl);
   }
   return keeperEl;
+}
+function warmDataUri(u) {
+  if (!u || /^data:/.test(u) || dataUriMap.has(u) || typeof W.fetch !== 'function' || typeof FileReader === 'undefined') return;
+  dataUriMap.set(u, '');
+  W.fetch(u, { mode: 'cors', cache: 'force-cache' })
+    .then(r => (r && r.ok ? r.blob() : null))
+    .then(b => {
+      if (!b) { dataUriMap.delete(u); return; }
+      const fr = new FileReader();
+      fr.onload = () => {
+        if (typeof fr.result === 'string' && fr.result.startsWith('data:')) {
+          dataUriMap.set(u, fr.result);
+          pinImage(fr.result, true);
+          D.querySelectorAll('.rk img').forEach(el => { if (el.src === u) el.src = fr.result; });
+        }
+      };
+      fr.readAsDataURL(b);
+    })
+    .catch(() => { dataUriMap.delete(u); });
 }
 function pinImage(u, hi = false) {
   if (!u) return null;
@@ -1673,7 +1694,7 @@ function warmCoreImages() {
     A('bgv'),
     A('oc_f'),
     A('oc_white')
-  ].forEach(u => { if (u) { got.add(u); pinImage(u, true); } });
+  ].forEach(u => { if (u) { got.add(u); pinImage(u, true); warmDataUri(u); } });
 }
 let T = null, prevT = null, bought = false, slow = false, still = false;
 const live = {}, queue = [], log = [], warned = new Set();
@@ -2342,7 +2363,7 @@ function build(p) {
     short: !!(live.tag || queueHas('tag')) && z.m,
     side: s,
     stage: rootStage,
-    img: { host: asset(cfg.host.photo), stack: asset(cfg.offer.stackImage) },
+    img: { host: fastImg(asset(cfg.host.photo)), stack: fastImg(asset(cfg.offer.stackImage)) },
     el, ms,
     left: pLeft,
     spots: () => sp,
@@ -2382,6 +2403,8 @@ function build(p) {
   def.run(a, p.row);
   WALK(rootStage);
   rootStage.querySelectorAll('img').forEach(orig => {
+    const du = orig.src && dataUriMap.get(orig.src);
+    if (du) orig.src = du;
     let i = orig;
     const cached = orig.src && pinnedImgs.get(orig.src);
     if (cached && cached.complete && cached.naturalWidth > 0) {
