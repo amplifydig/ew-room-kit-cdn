@@ -3,7 +3,7 @@ var __rk = (() => {
   "use strict";
   // src/core.js
 /* ROOM KIT / core.js : settings, tokens, clock text, precision text fitting */
-const VERSION = '2.0.0';
+const VERSION = '1.1.4';
 let PJ = {}, TKN = {}, CFG = {}, BASE = '';
 
 /* Safe text. Names and settings are written into HTML, so anything that could break it is removed. */
@@ -1665,6 +1665,9 @@ piece(
           'role="button" tabindex="0"',
         )}<a class="xlv" role="button" tabindex="0">Leave and forfeit everything</a></div>`,
     );
+    e.onclick = (v) => {
+      if (!v.target.closest || !v.target.closest('.bx')) a.answer('keep');
+    };
     e.querySelector('.kw19').onclick = (v) => {
       v.preventDefault();
       a.answer('keep');
@@ -2701,7 +2704,7 @@ function resolveTimerSec(item) {
   return secs(raw, cfg, 'm');
 }
 
-function show(code, { item = {}, stay, quiet = false, row = null, at = null } = {}) {
+function show(code, { item = {}, stay, quiet = false, row = null, at = null, force = false } = {}) {
   let def = PIECES[code];
   if (!def || dead) { once('unknown code ' + code); return false; }
   if (def.swap && item.auto !== false) {
@@ -2710,13 +2713,13 @@ function show(code, { item = {}, stay, quiet = false, row = null, at = null } = 
   }
   const why = missing(def, item);
   if (why) { once(code + ' skipped: ' + why); return false; }
-  if (bought && SELLS(code)) return false;
+  if (!force && bought && SELLS(code)) return false;
   const spot = def.spot, hn = SPOT[spot].host, old = live[spot];
   if ((hn === 'above' || hn === 'below') && hasZm() && isShortLandscape()) {
     once(code + ' skipped: landscape phone keeps full height for video');
     return false;
   }
-  if (!css.ready) { css.then(() => show(code, { item, stay, quiet, row, at })); return true; }
+  if (!css.ready) { css.then(() => show(code, { item, stay, quiet, row, at, force })); return true; }
   if (spot === 'chat') return false;
   if (!place(hn)) { once(code + ' skipped: the room has no place for "' + hn + '". Check room settings.'); return false; }
   if (old) drop(spot, 'replaced', true);
@@ -3259,7 +3262,7 @@ function step() {
     const stg = (p.spot === 'button' && hasZm() && !phone()) ? ensureZmTopBtnHost().firstElementChild : stage(p.hn);
     clocks(stg, p);
   });
-  if (exitOn() && !exitOn.was) { exitOn.was = true; exitState.next = 0; emit('exit-takeover', {}); }
+  if (exitOn('button') && !exitOn.was) { exitOn.was = true; exitState.next = 0; emit('exit-takeover', {}); }
   prevT = t;
 }
 
@@ -3333,23 +3336,34 @@ const onSize = () => {
 
 /* ---------- leaving ---------- */
 const exitState = { next: 0, how: '', focus: null };
-const exitOn = () => {
+const exitMouseOn = () => {
   const x = cfg.exitPop;
   if (!x || x.off || T == null) return false;
   const f = secs(x.from), u = x.until ? secs(x.until) : CLOSE();
   return T >= f && (u == null || T < u) && !bought && !replay();
 };
+const exitButtonOn = () => {
+  const x = cfg.exitPop;
+  if (!x || x.off || T == null) return false;
+  const f = secs(x.from);
+  return T >= f;
+};
+const exitOn = how => (how === 'button' ? exitButtonOn() : exitMouseOn());
 function tryExit(how) {
-  if (!exitOn() || live.exit || Date.now() < exitState.next) return false;
-  // Don't pop over Join Audio screen if user hasn't joined audio yet!
+  const isBtn = how === 'button';
+  if (!exitOn(how)) return false;
+  if (live.exit) return isBtn;
+  // Cooldown ONLY applies to passive top-of-viewport mouseout — NEVER to clicking the Leave button!
+  if (!isBtn && Date.now() < exitState.next) return false;
+  // Don't pop passive mouseout over Join Audio screen if user hasn't joined audio yet!
   const jModal = D.getElementById('zm-mjoin');
-  if (jModal && jModal.classList.contains('on')) return false;
+  if (!isBtn && jModal && jModal.classList.contains('on')) return false;
   // Dismiss any legacy #zm-mexit modal if open
   const oldExit = D.getElementById('zm-mexit');
   if (oldExit) oldExit.classList.remove('on');
   exitState.how = how;
   exitState.focus = D.activeElement;
-  const ok = show('EXIT-POP-1');
+  const ok = show('EXIT-POP-1', { force: isBtn });
   if (ok) {
     const b = stage('exit').querySelector('.kw19');
     b && guard(() => b.focus({ preventScroll: true }), 'focus');
@@ -3386,13 +3400,6 @@ function listen() {
       if (tryExit('button')) {
         e.preventDefault();
         e.stopImmediatePropagation();
-        return;
-      }
-      // If EXIT-POP-1 already showed within cooldown and user clicked Leave a second time, leave immediately without legacy #zm-mexit intercepting!
-      if (exitOn() && Date.now() < exitState.next && typeof W.__ZM_PERFORM_LEAVE === 'function') {
-        e.preventDefault();
-        e.stopImmediatePropagation();
-        guard(W.__ZM_PERFORM_LEAVE, 'zmPerformLeave2');
         return;
       }
     }
@@ -3654,7 +3661,8 @@ const RoomKit = {
   parseTag,
   ingestSources: syncNativeSources,
   ingestAdminChat,
-  isExitActive: () => exitOn(),
+  isExitActive: how => exitOn(how),
+  openExit: (how = 'button') => tryExit(how),
   sfx: {
     play: playSfx,
     stats: () => ({ ...sfxStats, buffers: Object.keys(sfxBufs), rawLoaded: Object.keys(sfxRaw) }),
