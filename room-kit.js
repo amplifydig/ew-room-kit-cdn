@@ -186,8 +186,22 @@ const WALK = (root, extra = null) => {
 
 const ESC_HTML = s => String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const URL_TOK_RE = /\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)|((?:https?:\/\/|www\.)[^\s<>"']+)|((?<![@\w.-])(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+(?:com|co|io|ai|net|org|app|us|ca|uk|au|de|ly|me|tv|gg|xyz|info|biz|page|site|shop|store|online|club|coach|academy|training)(?:\/[^\s<>"']*)?)/gi;
+
+function restoreMsgBreaks(str) {
+  let s = String(str == null ? '' : str).replace(/\r\n?/g, '\n').replace(/\u2028/g, '\n');
+  s = s.replace(/[ \t]+(>>\s*https?:\/\/)/gi, '\n$1');
+  return s.split('\n').map(line => {
+    let l = line;
+    if (/\s1\)\s/.test(l) && /\s2\)\s/.test(l)) l = l.replace(/\s+([1-9]\)\s)/g, '\n$1');
+    const chk = l.match(/\s\u2705\s/g);
+    if (chk && chk.length >= 2) l = l.replace(/\s+(\u2705\s)/g, '\n$1');
+    const xmk = l.match(/\s\u274C\s/g);
+    if (xmk && xmk.length >= 2) l = l.replace(/\s+(\u274C\s)/g, '\n$1');
+    return l;
+  }).join('\n');
+}
 function linkifyMsg(raw, extra = null) {
-  const expanded = tk(String(raw == null ? '' : raw), extra).replace(/\r\n?/g, '\n');
+  const expanded = restoreMsgBreaks(tk(String(raw == null ? '' : raw), extra));
   if (!expanded) return '';
   return expanded.split('\n').map(line => {
     let out = '', last = 0, m;
@@ -1824,8 +1838,10 @@ function playSfx(kind, opts = {}) {
       }
     }
     if (kind === 'tada' && !opts.ignoreCooldown) {
-      const gapMs = sc.tadaMinGapMs != null ? +sc.tadaMinGapMs : 850;
-      if (sfxStats.lastTadaAt > 0 && now - sfxStats.lastTadaAt < gapMs) {
+      const coolMs = sc.tadaCooldownSec != null
+        ? (+sc.tadaCooldownSec * 1000)
+        : (sc.tadaMinGapMs != null ? +sc.tadaMinGapMs : 180000);
+      if (sfxStats.lastTadaAt > 0 && now - sfxStats.lastTadaAt < coolMs) {
         sfxStats.suppressedTadas++;
         return false;
       }
@@ -2594,7 +2610,8 @@ function build(p) {
     const du = orig.src && dataUriMap.get(orig.src);
     if (du) orig.src = du;
     let i = orig;
-    const cached = orig.src && pinnedImgs.get(orig.src);
+    const isData = !!(orig.src && /^data:/.test(orig.src));
+    const cached = !isData && orig.src && pinnedImgs.get(orig.src);
     if (cached && cached.complete && cached.naturalWidth > 0) {
       const cl = cached.cloneNode(false);
       cl.removeAttribute('width');
@@ -2708,7 +2725,7 @@ function show(code, { item = {}, stay, quiet = false, row = null, at = null } = 
     spot, hn, item, row,
     stay: stay || secs(item.stay) || secs(item.for) || cfg.panelStay || 14,
     timerSec,
-    bornT: clock(),
+    bornT: (item && typeof item.at === 'number') ? item.at : clock(),
     still: still || quiet,
     timers: [], ivs: [],
     born: performance.now(),
@@ -2980,9 +2997,13 @@ function parseTag(rawText) {
       }
     }
     if (isSpots) {
-      if (bareNums[0] && opts.spots == null) opts.spots = parseInt(bareNums[0], 10);
-      if (bareNums[1] && opts.spotsLeft == null) opts.spotsLeft = parseInt(bareNums[1], 10);
-      if (bareNums[2] && opts.stay == null) opts.stay = secs(bareNums[2], cfg, 's');
+      const spotInts = [];
+      for (const b of bareNums) {
+        if (/^\d+(?:\.\d+)?\s*[smh]$/i.test(b) && opts.stay == null) opts.stay = secs(b, cfg, 's');
+        else if (/^\d+$/.test(b)) spotInts.push(parseInt(b, 10));
+      }
+      if (spotInts[0] != null && opts.spots == null) opts.spots = spotInts[0];
+      if (spotInts[1] != null && opts.spotsLeft == null) opts.spotsLeft = spotInts[1];
     } else if (isDeadline) {
       if (bareNums[0] && opts.timer == null) opts.timer = bareNums[0]; // e.g. '15' -> 15:00, '15:00' -> 15:00, '45s' -> 00:45
       if (bareNums[1] && opts.stay == null) opts.stay = secs(bareNums[1], cfg, 's');
@@ -3086,14 +3107,21 @@ function syncNativeSources(stickies, offerObj) {
     }
   }
 
-  // 3. Release any native-latched spot whose EverWebinar sticky/offer ended (unless latched with an explicit future `until`)
+  // 3. Release any native-latched spot whose EverWebinar sticky/offer ended (unless latched with an explicit future `until` or active schedule window)
   for (const sp of Object.keys(nativeLatch)) {
     const lat = nativeLatch[sp];
     if (!seenSpots.has(sp)) {
       if (lat.until && isFinite(lat.until) && curT < lat.until) continue;
       delete nativeLatch[sp];
       if (live[sp] && live[sp]._natSig === lat.sig) {
-        drop(sp, 'native-ended');
+        const sched = plan.filter(x => x.spot === sp && x.at <= curT && curT < x.to && allowed(x.code)).pop();
+        if (sched && sched.code === live[sp].code) {
+          live[sp]._natSig = null;
+          live[sp].manual = 0;
+          live[sp].item = sched;
+        } else {
+          drop(sp, 'native-ended');
+        }
       }
     }
   }
@@ -3776,7 +3804,8 @@ const RoomKit = {
     add('Open and close times', OPEN() != null && CLOSE() != null && CLOSE() > OPEN(), ms3(OPEN()) + ' to ' + ms3(CLOSE()));
     add('Buy link', LINK() !== '#', LINK());
     add('First name', true, TKN.name || 'none. Every line still reads right without one');
-    add('Style sheet and fonts', !!(css && css.ready && (!D.fonts || !D.fonts.check || D.fonts.check('900 40px RKArchivo'))), '');
+    const fontOk = !D.fonts || (typeof D.fonts.check === 'function' && D.fonts.check('900 16px RKArchivo', 'A')) || [...D.fonts].some(f => /RKArchivo/i.test(f.family) && f.status === 'loaded');
+    add('Style sheet and fonts', !!(css && css.ready && fontOk), '');
     ['program', 'workshop', 'discount', 'days', 'bonuses', 'host'].forEach(k => add('Setting: ' + k, !!PJ[k], String(PJ[k])));
     if (!PJ.spots) add('Spots panels', true, 'off until offer.spots is your real count');
     plan.forEach((a, i) => {

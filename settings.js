@@ -24,8 +24,8 @@ window.ROOM_KIT_SETTINGS = {
                                                 // 10. bonus names in order. The panels number them 1, 2, 3 by themselves
     gift: { type: 'box', name: 'Mystery Box',
       tagImage: { desktop: 'assets/client/richard-yu/mystery-box-tag-desktop.webp', phone: 'assets/client/richard-yu/mystery-box-tag-phone.webp' } }, // 11. 'box' + 'Mystery Box'  or  'ticket' + 'Golden Ticket'. Swaps every gift piece
-    spots: 0,                                   // 12. REAL number of spots. 0 = the spots panels never show
-    spotsLeft: 0                                // 13. REAL number left when RIGHT-PANEL-SPOTS-2 shows
+    spots: 50,                                  // 12. REAL number of spots. 0 = the spots panels never show
+    spotsLeft: 33                               // 13. REAL number left when RIGHT-PANEL-SPOTS-2 shows
   },
 
   /* COLORS (optional) */
@@ -59,55 +59,22 @@ window.ROOM_KIT_SETTINGS = {
      Right panels stay 14 seconds by themselves, so they only need "at".
      off: true  switches a line off without deleting it. */
   schedule: [
-    /* the workshop */
-    { code: 'RIGHT-PANEL-WELCOME-1',      at: '0:00:05' },
-    { code: 'BOTTOM-RIGHT-DM-HELLO-1',    at: '0:00:20', for: '1:30' },
-    { code: 'TOP-RIGHT-MESSAGE-1',        at: '0:05:23', until: 'open' },
-    { code: 'TOP-TAG-STAY-1',             at: '0:07:10', until: '1:21:33' },
-    { code: 'RIGHT-PANEL-STAY-1',         at: '0:07:23' },
-    /* the offer is revealed. No buttons yet */
-    { code: 'RIGHT-PANEL-GUARANTEE-1',    at: '1:14:35' },
-    { code: 'RIGHT-PANEL-BONUS-1',        at: '1:16:30' },
-    { code: 'RIGHT-PANEL-BONUS-2',        at: '1:17:02' },
-    { code: 'RIGHT-PANEL-BONUS-3',        at: '1:17:34' },
-    { code: 'RIGHT-PANEL-BONUS-4',        at: '1:18:06' },
-    { code: 'RIGHT-PANEL-BONUS-5',        at: '1:18:38' },
-    { code: 'RIGHT-PANEL-BONUS-6',        at: '1:19:10' },
-    /* the link drops */
-    { code: 'TOP-BUTTON-1',               at: 'open' },
-    { code: 'TOP-BANNER-OPEN-1',          at: 'open', for: '15:00' },
-    { code: 'RIGHT-PANEL-OPEN-1',         at: 'open', catchUp: true },
-    { code: 'OFFER-CARD-1',               at: 'open+0:16', until: 'close-15:00' },
-    { code: 'BOTTOM-RIGHT-DM-LINK-1',     at: 'open+0:18', for: '1:30' },
-    { code: 'RIGHT-PANEL-DISCOUNT-1',     at: 'open+2:10' },
-    { code: 'RIGHT-PANEL-SPOTS-1',        at: 'open+3:00' },
-    { code: 'RIGHT-PANEL-NEW-MEMBERS-1',  at: '1:32:50' },
-    { code: 'RIGHT-PANEL-NEW-MEMBERS-2',  at: '1:39:19' },
-    { code: 'BOTTOM-RIGHT-DM-LINK-2',     at: '1:40:30', for: '1:30' },
-    /* the countdown */
-    { code: 'TOP-TAG-DEADLINE-1',         at: 'close-45:00', until: 'close-20:00' },
-    { code: 'RIGHT-PANEL-DEADLINE-2',     at: 'close-45:00' },
-    { code: 'RIGHT-PANEL-DEADLINE-1',     at: 'close-40:00' },
-    { code: 'RIGHT-PANEL-SPOTS-2',        at: 'close-38:00' },
-    { code: 'RIGHT-PANEL-JOIN-1',         at: 'close-25:00' },
-    { code: 'BOTTOM-RIGHT-DM-JOIN-1',     at: 'close-22:00', for: '1:30' },
-    { code: 'TOP-TAG-DEADLINE-2',         at: 'close-20:00', until: 'close' },
-    { code: 'TOP-BANNER-DEADLINE-1',      at: 'close-15:00', until: 'close-10:01' },
-    { code: 'RIGHT-PANEL-DEADLINE-3',     at: 'close-15:00' },
-    { code: 'OFFER-CARD-DEADLINE-1',      at: 'close-15:00', until: 'close' },
-    { code: 'BOTTOM-RIGHT-DM-DEADLINE-1', at: 'close-14:44', for: '1:30' },
-    { code: 'TOP-BANNER-DEADLINE-2',      at: 'close-10:00', until: 'close-5:00' },
-    { code: 'BELOW-BANNER-DEADLINE-1',    at: 'close-5:00', until: 'close' },
-    { code: 'TOP-RIGHT-DEADLINE-1',       at: 'close-10:00', for: '0:50' },
-    { code: 'BOTTOM-RIGHT-DM-DEADLINE-2', at: 'close-9:08', until: 'close-8:04' },
-    { code: 'BOTTOM-RIGHT-DM-DEADLINE-3', at: 'close-8:00', for: '1:30' },
-    { code: 'TOP-RIGHT-DEADLINE-2',       at: 'close-6:20', until: 'close-5:02' },
-    { code: 'RIGHT-PANEL-DEADLINE-4',     at: 'close-5:00' },
-    { code: 'TOP-RIGHT-DEADLINE-3',       at: 'close-4:30', for: '1:15', off: true }  // spare: use it in place of TOP-RIGHT-DEADLINE-1 or -2
+    /* Persistent top/stage bars backing EverWebinar's single-sticky slot so overlapping pin stickies never drop active tags/banners */
+    { code: 'TOP-TAG-STAY-1',          at: '0:07:10', until: '1:21:33' },
+    { code: 'TOP-BUTTON-1',            at: '1:22:47', until: '2:33:54' },
+    { code: 'TOP-BANNER-OPEN-1',       at: '1:22:47', until: '1:56:48' },
+    { code: 'TOP-TAG-DEADLINE-1',      at: '1:28:54', until: '2:13:54', timer: '65' },
+    { code: 'TOP-BANNER-DEADLINE-1',   at: '1:56:50', until: '2:16:28', timer: '37:04' },
+    { code: 'TOP-TAG-DEADLINE-2',      at: '2:13:54', until: '2:33:54', timer: '20' },
+    { code: 'TOP-BANNER-DEADLINE-2',   at: '2:16:32', until: '2:33:54', timer: '17:22' },
+    { code: 'BELOW-BANNER-DEADLINE-1', at: '2:29:54', until: '2:33:54', timer: '4' }
   ],
 
-  /* LEAVING. Starts 10 minutes before the link drops */
-  exitPop: { from: 'open-10:00', until: 'close', every: '5:00' }, // every = wait before it can show again
+  /* LEAVING. Starts once the discount, guarantee and all six bonuses have been revealed */
+  exitPop: { from: '1:19:20', until: 'close', every: '5:00' }, // every = wait before it can show again
+
+  /* SOUND EFFECTS (10m cooldown between host/DM dings, 3m cooldown between joined chat audios, tab-away exit sound) */
+  sounds: { off: false, dingCooldownSec: 600, tadaCooldownSec: 180, dingGain: 1.8, tadaGain: 0.48, exitGain: 1.85 },
 
   /* JOINED POP on real chats. Put the tag at the end of the chat text in EverWebinar. The tag is never seen */
   joins: { off: false, tag: '[IN]', wait: 0.65, name: '', text: '' }
