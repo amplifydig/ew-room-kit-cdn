@@ -2966,9 +2966,19 @@ function watch() {
 }
 
 function relayout(p) {
-  if ((p.hn === 'above' || p.hn === 'below') && hasZm() && isShortLandscape()) {
-    drop(p.spot, 'landscape', true);
-    return;
+  if ((p.hn === 'above' || p.hn === 'below') && hasZm()) {
+    const h = hosts[p.hn];
+    if (isShortLandscape()) {
+      if (h) { h._land = true; h.hidden = true; css1(h, { height: '0px' }); notifyZmLayout(); }
+      return;
+    }
+    if (h && h._land) {
+      h._land = false;
+      h.hidden = false;
+      p.still = true;
+      guard(() => build(p), p.code);
+      return;
+    }
   }
   place(p.hn);
   const was = p.m, z = size(p.hn);
