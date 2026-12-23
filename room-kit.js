@@ -3,7 +3,7 @@ var __rk = (() => {
   "use strict";
   // src/core.js
 /* ROOM KIT / core.js : settings, tokens, clock text, precision text fitting */
-const VERSION = '1.1.4';
+const VERSION = '1.1.5';
 let PJ = {}, TKN = {}, CFG = {}, BASE = '';
 
 /* Safe text. Names and settings are written into HTML, so anything that could break it is removed. */
@@ -2334,7 +2334,8 @@ function size(n) {
     css1(s, { width: w + 'px', height: H + 'px', left: (aw - w * k) / 2 + 'px', transform: `scale(${k})` }); css1(h, { background: 'transparent' });
     css1(h, { top: a.scrollTop + 'px', bottom: 'auto', height: ah + 'px' });
   } else if (n === 'exit') {
-    const vw = W.innerWidth, vh = (W.visualViewport && W.visualViewport.height) || W.innerHeight; m = vw < 700 && vh > vw * .9; const bx = s.querySelector('.bx'), dw = m ? 390 : 1050, dh = bx ? bx.offsetHeight + (m ? 20 : 40) : m ? 710 : 860;
+    const vw = Math.max(W.innerWidth || 0, (W.visualViewport && W.visualViewport.width) || 0), vh = Math.max(W.innerHeight || 0, (W.visualViewport && W.visualViewport.height) || 0); m = vw < 700 && vh > vw * .9; const bx = s.querySelector('.bx'), dw = m ? 390 : 1050, dh = bx ? bx.offsetHeight + (m ? 20 : 40) : m ? 710 : 860;
+    css1(h, { width: 'auto', height: 'auto' });
     k = Math.min((vw * (m ? 0.9 : 0.78)) / dw, (vh * (m ? 0.88 : 0.8)) / dh, m ? 0.9 : 0.78); w = vw / k; H = vh / k; css1(s, { width: w + 'px', height: H + 'px', transform: `scale(${k})` });
     h.classList.toggle('rk-tiny', k < .58);
   } else {
@@ -2779,7 +2780,7 @@ function drop(spot, why, instant) {
     } else {
       h.hidden = true;
       h.classList.remove('rk-gone');
-      css1(h, { height: '0px' });
+      if (p.hn !== 'exit' && p.hn !== 'panel') css1(h, { height: '0px' });
     }
     crowd();
     notifyZmLayout();
@@ -3386,20 +3387,55 @@ function exitAnswer(v) {
       l && l.click();
       setTimeout(() => { pass = false; }, 80);
     }
+  } else {
+    if (typeof W.__ZM_RESUME_PLAYBACK === 'function') guard(W.__ZM_RESUME_PLAYBACK, 'zmResume');
+    const vid = video();
+    if (vid && vid.paused && !vid.ended) guard(() => { const pr = vid.play(); pr && pr.catch && pr.catch(NOOP); }, 'vidResume');
   }
 }
-let pass = false;
+let pass = false, suppressBackdropClickUntil = 0;
 function listen() {
   D.addEventListener('mouseout', e => {
     if (!e.relatedTarget && e.clientY <= 4 && e.clientX > 0 && e.clientX < W.innerWidth) tryExit('mouse');
   });
+  const onExitBackdropDown = e => {
+    if (!live.exit) return;
+    if (e.type === 'mousedown' && e.button && e.button !== 0) return;
+    if (e.type === 'pointerdown' && e.pointerType === 'mouse' && e.button && e.button !== 0) return;
+    const l = cfg.exitPop && ANCHOR.leave();
+    if (l && l.contains(e.target)) return;
+    const bx = hosts.exit && hosts.exit.querySelector('.bx');
+    if (bx && !bx.contains(e.target)) {
+      suppressBackdropClickUntil = Date.now() + 420;
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      exitAnswer('keep');
+    }
+  };
+  if (W.PointerEvent) D.addEventListener('pointerdown', onExitBackdropDown, true);
+  else D.addEventListener('mousedown', onExitBackdropDown, true);
   D.addEventListener('click', e => {
+    if (Date.now() < suppressBackdropClickUntil) {
+      suppressBackdropClickUntil = 0;
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      return;
+    }
     if (pass) return;
     const l = cfg.exitPop && ANCHOR.leave();
     if (l && l.contains(e.target)) {
       if (tryExit('button')) {
         e.preventDefault();
         e.stopImmediatePropagation();
+        return;
+      }
+    }
+    if (live.exit) {
+      const bx = hosts.exit && hosts.exit.querySelector('.bx');
+      if (bx && !bx.contains(e.target)) {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        exitAnswer('keep');
         return;
       }
     }
