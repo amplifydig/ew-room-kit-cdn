@@ -271,10 +271,10 @@ const STR9 =
   '<svg viewBox="0 0 24 24" width="24" height="24"><path fill="#fff" d="M12 2.600l2.850 6.050 6.550.85-4.800 4.550 1.200 6.550L12 17.400l-5.800 3.200 1.200-6.550-4.800-4.550 6.550-.85z"/></svg>';
 const UP = (s) => s.toUpperCase();
 const COL9 = ['#ffd84a', '#ff5fa8', '#4db8ff', '#45e08a', '#ffffff', '#ff8a3d', '#a78bff'];
-const PHOTO = (a) => `<img src="${a.img.host}" alt="">`;
-const STK = (a, s) => `<img src="${a.img.stack}" alt="" style="${s}">`;
-const PO = (ls, cap, c = '', d = 0.9) =>
-  `<div class="po ${c}">${ls.map((t, i) => `<span data-pf="${cap}" style="animation-delay:${d + i * 0.12}s">${t}</span>`).join('')}</div>`;
+const PHOTO = (a) => `<img loading="eager" decoding="sync" data-rk-host="1" src="${a.img.host}" alt="">`;
+const STK = (a, s) => `<img loading="eager" decoding="sync" src="${a.img.stack}" alt="" style="${s}">`;
+const PO = (ls, cap, c = '', d = 0.22) =>
+  `<div class="po ${c}">${ls.map((t, i) => `<span data-pf="${cap}" style="animation-delay:${(d + i * 0.08).toFixed(2)}s">${t}</span>`).join('')}</div>`;
 const SPL = (s) => {
   const w = s.toUpperCase().split(' ');
   if (w.length < 2) return w;
@@ -479,7 +479,7 @@ const SHOWQ = (api, p0) => {
     }
     P.querySelectorAll('.ck[data-w]').forEach((e) => {
       const t = e.textContent;
-      e.textContent = '00:00';
+      e.textContent = api.left() >= 3600 ? '0:00:00' : '00:00';
       FIT(e, m ? (p.clkTop ? W - 110 : W * 0.62) : W - (p.clkTop ? 44 : 64), p.clkTop ? (m ? 104 : 150) : m ? 84 : 118);
       e.textContent = t;
       e.style.marginBottom = '.0em';
@@ -607,9 +607,14 @@ const SHOWQ = (api, p0) => {
     const l = api.left(),
       s = api.ms(l);
     if (s == o) return;
+    const lenChanged = o && (s.length > 5) !== (o.length > 5);
     o = s;
-    P.querySelectorAll('[data-tx]').forEach((e) => (e.textContent = s));
+    P.querySelectorAll('[data-tx]').forEach((e) => {
+      e.textContent = s;
+      e.toggleAttribute('data-long', s.length > 5);
+    });
     P.querySelectorAll('[data-sec]').forEach((e) => (e.textContent = Math.ceil(l)));
+    if (lenChanged) lay();
   };
   tick();
   api.every(200, tick);
@@ -793,7 +798,7 @@ const BONUS = (k) => (a) => {
       cta: '',
       s: '',
       f: '',
-      ld: [0.25, 0.92],
+      ld: [0.14, 0.24],
       lines: [
         ['w', 'FAST-ACTION'],
         ['g', 'BONUS #' + k],
@@ -916,7 +921,7 @@ piece(
   'Claim your discount banner, purple with timer',
   (a) => {
     const m = a.mobile,
-      dg = `<span class="dg4">${[0, 1, ':', 2, 3].map((i) => (i == ':' ? '<i>:</i>' : `<b data-dg="${i}">0</b>`)).join('')}</span>`,
+      dg = `<span class="dg4"><span class="dgh" hidden></span>${[0, 1, ':', 2, 3].map((i) => (i == ':' ? '<i>:</i>' : `<b data-dg="${i}">0</b>`)).join('')}</span>`,
       subD = PJ.bonuses > 0 && PJ.days > 0 ? 'Plus {Bons} and the {Guar}' : (PJ.bonuses > 0 ? 'Plus {Bons} before the clock hits zero' : (PJ.days > 0 ? 'Plus the {Guar} before 00:00' : 'Before the clock hits zero'));
     BARS(
       a,
@@ -954,7 +959,7 @@ piece(
       n = a.name(),
       p = RP(
         a,
-        `<div class="hd6">${PO(['WELCOME' + (n ? ',' : '')], m ? 66 : 104, 'ctr', 0.2)}${PO([n ? UP(n) + '!' : 'IN!'], m ? 66 : 92, 'ctr gld', 0.32)}</div><div class="hn6"><img src="${A('hand')}" alt=""></div><div class="ft6">${PO(['THANK YOU', 'FOR JOINING US'], m ? 40 : 74, 'ctr', 0.8)}<p class="wl9">You are in the right place.</p></div>`,
+        `<div class="hd6">${PO(['WELCOME' + (n ? ',' : '')], m ? 66 : 104, 'ctr', 0.14)}${PO([n ? UP(n) + '!' : 'IN!'], m ? 66 : 92, 'ctr gld', 0.22)}</div><div class="hn6"><img loading="eager" decoding="sync" src="${A('hand')}" alt=""></div><div class="ft6">${PO(['THANK YOU', 'FOR JOINING US'], m ? 40 : 74, 'ctr', 0.26)}<p class="wl9">You are in the right place.</p></div>`,
         { cls: 'wc6', ray: 0, bg: `url(${A('bgb2')}) 50% 0 / 100% 100% no-repeat,#241a86` },
       );
     BURST(a, { n: 60, mode: 'rain', to: p, d: 700, g: m ? 560 : 900 });
@@ -978,7 +983,7 @@ piece(
           ['w', 'YOU HAVE A'],
           ['g', UP(a.gift)],
         ],
-        ft: PO(['STAY UNTIL THE END'], a.mobile ? 34 : 60, 'ctr', 0.7) + PO(['TO UNLOCK YOURS'], a.mobile ? 38 : 60, 'ctr gld', 0.82),
+        ft: PO(['STAY UNTIL THE END'], a.mobile ? 34 : 60, 'ctr', 0.24) + PO(['TO UNLOCK YOURS'], a.mobile ? 38 : 60, 'ctr gld', 0.32),
       }),
     ),
   { num: 4, swap: 1 },
@@ -1050,7 +1055,7 @@ piece(
     ];
     const p = RP(
       a,
-      `<div class="hd6">${n ? PO([UP(n) + ','], m ? 44 : 66, 'ctr', 0.2) : ''}${PO(['ENROLLMENT'], m ? 56 : 80, 'ctr gld', 0.32)}${PO(['IS NOW OPEN'], m ? 52 : 74, 'ctr', 0.44)}</div><div class="st6 e18">${STK(a, '')}</div><div class="of6 of11">${IC.map(([i, t, s], q) => `<div style="animation-delay:${0.8 + q * 0.12}s"><span><img src="${A(i)}" alt=""></span><div><b class="u19">${t}</b>${m ? '' : `<small>${s}</small>`}</div></div>`).join('')}</div>${BB(a, 'GET STARTED NOW', '', { h: m ? 56 : 84, f: m ? 0.42 : 0.34, c: 'xl9 e17' })}`,
+      `<div class="hd6">${n ? PO([UP(n) + ','], m ? 44 : 66, 'ctr', 0.14) : ''}${PO(['ENROLLMENT'], m ? 56 : 80, 'ctr gld', 0.22)}${PO(['IS NOW OPEN'], m ? 52 : 74, 'ctr', 0.3)}</div><div class="st6 e18">${STK(a, '')}</div><div class="of6 of11">${IC.map(([i, t, s], q) => `<div style="animation-delay:${(0.28 + q * 0.08).toFixed(2)}s"><span><img loading="eager" decoding="sync" src="${A(i)}" alt=""></span><div><b class="u19">${t}</b>${m ? '' : `<small>${s}</small>`}</div></div>`).join('')}</div>${BB(a, 'GET STARTED NOW', '', { h: m ? 56 : 84, f: m ? 0.42 : 0.34, c: 'xl9 e17' })}`,
       {
         cls: 'en6',
         ray: 0,
@@ -1080,7 +1085,7 @@ piece(
       [0.236, 0.785, 0.6],
       m ? [...(n ? [['w', n + ',']] : []), ['g', 'DISCOUNT APPLIED']] : [...(n ? [['w', n + ',']] : []), ['g', 'DISCOUNT'], ['g', 'APPLIED']],
       `<p class="su10"><span data-fit="${m ? 16 : 18}">{SubPerks}</span></p>${CT10(a, 'CLAIM MY {disc}')}`,
-      `<div class="ov tg10" data-p=".365,.46,.375" style="left:50%;transform:translateX(-50%)">${L.map((t, i) => `<span class="L ${i ? 'g' : 'w'}" data-f=".43,${i ? 0.24 : 0.2}" style="animation-delay:${1.25 + i * 0.13}s,${2.3 + i * 0.13}s">${t}</span>`).join('')}<div class="ck10">${CK9('#19c26b')}<b>ON YOUR LINK</b></div></div>`,
+      `<div class="ov tg10" data-p=".365,.46,.375" style="left:50%;transform:translateX(-50%)">${L.map((t, i) => `<span class="L ${i ? 'g' : 'w'}" data-f=".43,${i ? 0.24 : 0.2}" style="animation-delay:${(0.52 + i * 0.1).toFixed(2)}s,${(1.55 + i * 0.1).toFixed(2)}s">${t}</span>`).join('')}<div class="ck10">${CK9('#19c26b')}<b>ON YOUR LINK</b></div></div>`,
       { hh: [104, 58] },
     );
     BURST(a, {
@@ -1394,7 +1399,7 @@ piece(
       pSpans = `${PJ.bonuses > 0 ? '<span>+ {n} {BonW}</span>' : ''}${PJ.days > 0 ? '<span>+ {Guar}</span>' : ''}`;
     a.slot('pin').style.paddingTop = (m ? 8 : 10) + 'px';
     a.slot('pin').innerHTML =
-      `<div class="fk9 cd pl6 pl11"><div class="tp16"><b class="l">WORKSHOP<br>CLOSES IN</b><span class="dg4">${[0, 1, ':', 2, 3].map((i) => (i == ':' ? '<i>:</i>' : `<b data-dg="${i}">0</b>`)).join('')}</span></div><div class="bd6"><h3 data-fit="${m ? 27 : 30}">You can still join${n ? ', ' + n : ''}!</h3><div class="lk11 bl11"><div class="im">${STK(a, '')}</div><div class="tx"><div><b data-pf="${m ? 34 : 29}">{disc}</b></div>${pSpans ? `<p>${pSpans}</p>` : ''}</div></div>${BB(a, a.text('button', 'JOIN NOW'), '', { h: m ? 62 : 74, c: 'gn11 jn38', f: m ? 0.55 : 0.52 })}</div></div>`;
+      `<div class="fk9 cd pl6 pl11"><div class="tp16"><b class="l">WORKSHOP<br>CLOSES IN</b><span class="dg4"><span class="dgh" hidden></span>${[0, 1, ':', 2, 3].map((i) => (i == ':' ? '<i>:</i>' : `<b data-dg="${i}">0</b>`)).join('')}</span></div><div class="bd6"><h3 data-fit="${m ? 27 : 30}">You can still join${n ? ', ' + n : ''}!</h3><div class="lk11 bl11"><div class="im">${STK(a, '')}</div><div class="tx"><div><b data-pf="${m ? 34 : 29}">{disc}</b></div>${pSpans ? `<p>${pSpans}</p>` : ''}</div></div>${BB(a, a.text('button', 'JOIN NOW'), '', { h: m ? 62 : 74, c: 'gn11 jn38', f: m ? 0.55 : 0.52 })}</div></div>`;
   },
   { num: 38, message: 1 },
 );
@@ -1618,7 +1623,39 @@ piece(
 
 
 const D = document, W = window, NOOP = () => {};
-let cfg, css, booted = false, dead = false, videoEl, tickId = 0, base = '';
+let cfg, css, booted = false, dead = false, videoEl, tickId = 0, base = '', backupBase = '';
+const pinnedImgs = new Map();
+function pinImage(u, hi = false) {
+  if (!u) return null;
+  let im = pinnedImgs.get(u);
+  if (im) return im;
+  im = new Image();
+  im.decoding = 'sync';
+  if (hi) im.fetchPriority = 'high';
+  im.onerror = () => {
+    if (backupBase && base && u.startsWith(base)) {
+      const alt = backupBase + u.slice(base.length);
+      if (!im._retried) { im._retried = 1; im.src = alt; pinnedImgs.set(alt, im); return; }
+    }
+  };
+  im.src = u;
+  if (im.decode) im.decode().catch(NOOP);
+  if (pinnedImgs.size < 80) pinnedImgs.set(u, im);
+  return im;
+}
+function warmCoreImages() {
+  if (!cfg) return;
+  [
+    cfg.host && cfg.host.photo ? asset(cfg.host.photo) : '',
+    cfg.offer && cfg.offer.stackImage ? asset(cfg.offer.stackImage) : '',
+    A('alarm'),
+    A('t2p'),
+    A('t2t'),
+    A('bgv'),
+    A('oc_f'),
+    A('oc_white')
+  ].forEach(u => { if (u) { got.add(u); pinImage(u, true); } });
+}
 let T = null, prevT = null, bought = false, slow = false, still = false;
 const live = {}, queue = [], log = [], warned = new Set();
 const say = (m, x) => { log.push(m); if (log.length > 200) log.shift(); if (cfg && cfg.debug) console.info('[RoomKit]', m, x || ''); };
@@ -1834,13 +1871,15 @@ function place(n) {
         }
         if (bh.parentNode !== tl) tl.appendChild(bh);
         bh.hidden = !live.button;
+        if (!live.button) css1(bh, { display: 'none', width: '0px', height: '0px' });
       } else {
-        // On phone, move button DOM back into right-host alongside tag
+        // On phone/tablet portrait, move button DOM back into right-host alongside tag and fully collapse desktop left-host!
         const mobBtn = h.querySelector('[data-s="button"]'), dskBtn = bh.querySelector('[data-s="button"]');
         if (mobBtn && dskBtn && dskBtn.children.length && !mobBtn.children.length) {
           while (dskBtn.firstChild) mobBtn.appendChild(dskBtn.firstChild);
         }
         bh.hidden = true;
+        css1(bh, { display: 'none', width: '0px', height: '0px' });
       }
       return true;
     }
@@ -1917,9 +1956,19 @@ function sizeZmTop() {
 
   // Restore any temporarily hidden header elements before measuring
   const titleWrap = zmTitleWrap(topBar);
+  const titleEl = D.getElementById('zm-title');
   const brandEl = zmBrand(topBar);
   const tsepEl = zmTsep(brandEl, titleWrap);
   [titleWrap, brandEl, tsepEl].forEach(e => { if (e && e._rkHid) { e.style.display = ''; e._rkHid = 0; } });
+  const hideStubTitleIfTruncated = () => {
+    if (!titleWrap || !vis(titleWrap) || !titleEl) return false;
+    if ((titleEl.scrollWidth > titleEl.clientWidth + 2 && titleEl.clientWidth < 165) || titleEl.clientWidth < 115) {
+      titleWrap._rkHid = 1; titleWrap.style.display = 'none';
+      if (tsepEl) { tsepEl._rkHid = 1; tsepEl.style.display = 'none'; }
+      return true;
+    }
+    return false;
+  };
 
   const topCs = getComputedStyle(topBar);
   const padX = (parseFloat(topCs.paddingLeft) || 12) + (parseFloat(topCs.paddingRight) || 12);
@@ -1935,6 +1984,7 @@ function sizeZmTop() {
     const bh = ensureZmTopBtnHost();
     let bScaledW = 0;
     if (bh.isConnected && live.button) {
+      bh.hidden = false;
       bh.removeAttribute('data-m');
       const bs = bh.firstElementChild;
       css1(bs, { transform: 'none', width: 'max-content', height: '48px' });
@@ -1943,23 +1993,26 @@ function sizeZmTop() {
       css1(bh, { width: bScaledW + 'px', height: 48 * k0 + 'px', display: 'flex' });
       css1(bs, { width: bNat + 'px', transform: `scale(${k0})` });
     } else if (bh.isConnected) {
-      css1(bh, { width: '0px', height: '0px' });
+      bh.hidden = true;
+      css1(bh, { display: 'none', width: '0px', height: '0px' });
     }
 
     h.removeAttribute('data-m');
     const hs = h.firstElementChild;
     if (live.tag) {
+      css1(h, { width: '0px', height: '0px' });
       css1(hs, { transform: 'none', width: 'max-content', height: '48px' });
       const tNat = hs.scrollWidth || 200;
       const calcDesktopAvail = () => {
         const bw = brandEl && vis(brandEl) ? brandEl.getBoundingClientRect().width + tlGap : 0;
         const sw = tsepEl && vis(tsepEl) ? tsepEl.getBoundingClientRect().width + tlGap : 0;
-        const tw = titleWrap && vis(titleWrap) ? Math.min(titleWrap.getBoundingClientRect().width, 180) + tlGap : 0;
+        const fullTw = titleWrap && vis(titleWrap) ? Math.max(titleWrap.getBoundingClientRect().width, (titleEl ? titleEl.scrollWidth : 0) + 30) : 0;
+        const tw = fullTw > 0 ? Math.min(fullTw, 185) + tlGap : 0;
         const btnW = bScaledW > 0 ? bScaledW + tlGap : 0;
         return topBar.clientWidth - padX - topColGap - oaW - bw - sw - tw - btnW - 4;
       };
       let availForTag = calcDesktopAvail();
-      if (availForTag < tNat * k0 * 0.88 && titleWrap) {
+      if (availForTag < tNat * k0 * 0.92 && titleWrap) {
         titleWrap._rkHid = 1; titleWrap.style.display = 'none';
         if (tsepEl) { tsepEl._rkHid = 1; tsepEl.style.display = 'none'; }
         availForTag = calcDesktopAvail();
@@ -1971,30 +2024,38 @@ function sizeZmTop() {
       const kt = Math.min(k0, Math.max(0.45, availForTag / Math.max(1, tNat)));
       css1(h, { width: tNat * kt + 'px', height: 48 * kt + 'px' });
       css1(hs, { width: tNat + 'px', transform: `scale(${kt})` });
+      hideStubTitleIfTruncated();
     } else {
       css1(h, { width: '0px', height: '0px' });
+      if (live.button) hideStubTitleIfTruncated();
     }
     return { m: false, k: k0, w: h.offsetWidth, h: 48 };
   }
 
-  // Mobile: both tag + button live inside hosts.top in .zm-tr before #zm-onair
+  // Mobile & Stacked Portrait Tablet (e.g. iPad 820x1180): ensure desktop left-host is completely collapsed!
+  if (zmTopBtnHost && zmTopBtnHost.isConnected) {
+    zmTopBtnHost.hidden = true;
+    css1(zmTopBtnHost, { display: 'none', width: '0px', height: '0px' });
+  }
   h.setAttribute('data-m', '');
   const hs = h.firstElementChild;
   if (!live.tag && !live.button) {
     css1(h, { width: '0px', height: '0px' });
     return { m: true, k: k0, w: 0, h: 44 };
   }
+  css1(h, { width: '0px', height: '0px' });
   css1(hs, { transform: 'none', width: 'max-content', height: '44px' });
   const nat = hs.scrollWidth || 120;
   const calcFree = () => {
     const bw = brandEl && vis(brandEl) ? brandEl.getBoundingClientRect().width : 0;
     const sw = tsepEl && vis(tsepEl) ? tsepEl.getBoundingClientRect().width + tlGap : 0;
-    const tw = titleWrap && vis(titleWrap) ? titleWrap.getBoundingClientRect().width + (bw ? tlGap : 0) : 0;
+    const fullTw = titleWrap && vis(titleWrap) ? Math.max(titleWrap.getBoundingClientRect().width, (titleEl ? titleEl.scrollWidth : 0) + 30) : 0;
+    const tw = fullTw > 0 ? fullTw + (bw ? tlGap : 0) : 0;
     const tlUsed = bw + sw + tw;
     return topBar.clientWidth - padX - (tlUsed > 0 ? topColGap : 0) - tlUsed - oaW - 2;
   };
   let free = calcFree();
-  if (free < nat * k0 * 0.96 && titleWrap) {
+  if (free < nat * k0 * 0.98 && titleWrap) {
     titleWrap._rkHid = 1; titleWrap.style.display = 'none';
     if (tsepEl) { tsepEl._rkHid = 1; tsepEl.style.display = 'none'; }
     free = calcFree();
@@ -2007,6 +2068,7 @@ function sizeZmTop() {
   const km = Math.min(k0, Math.max(0.42, Math.max(20, free) / Math.max(1, nat)));
   css1(h, { width: nat * km + 'px', height: 44 * km + 'px' });
   css1(hs, { width: nat + 'px', transform: `scale(${km})` });
+  hideStubTitleIfTruncated();
   return { m: true, k: km, w: nat, h: 44 };
 }
 
@@ -2180,11 +2242,29 @@ function fit(root, m) {
 const alive = p => live[p.spot] === p;
 function clocks(root, p) {
   if (!root) return;
-  const l = pieceLeft(p), t = ms(Math.ceil(l)), d = t.replace(/:/g, '').slice(-4);
+  const l = pieceLeft(p), sSec = Math.max(0, Math.ceil(l) | 0), t = ms(sSec), isLong = t.length > 5;
+  // Flip-clock (.dg4): 00:00..99:59 uses exact total minutes (e.g. 1:10:31 -> 70:31 so hours are NEVER dropped!); >= 100 min (6000s+) expands cleanly to H:MM:SS!
+  const over100m = sSec >= 6000;
+  const d = over100m
+    ? String(Math.floor((sSec % 3600) / 60)).padStart(2, '0') + String(sSec % 60).padStart(2, '0')
+    : String(Math.floor(sSec / 60)).padStart(2, '0') + String(sSec % 60).padStart(2, '0');
+  const hDig = over100m ? String(Math.floor(sSec / 3600)) : '';
   const min = Math.max(1, Math.round(l / 60)), up = Math.max(1, Math.ceil(l / 60)), lessVal = Math.max(5, Math.ceil(l / 300) * 5);
   const S = (q, v) => root.querySelectorAll(q).forEach(e => { if (e.textContent !== String(v)) e.textContent = v; });
-  S('[data-clk],[data-tx]', t);
-  S('[data-sec]', Math.ceil(l));
+  root.querySelectorAll('[data-clk],[data-tx]').forEach(e => {
+    if (e.textContent !== String(t)) e.textContent = t;
+    e.toggleAttribute('data-long', isLong);
+  });
+  S('[data-sec]', sSec);
+  root.querySelectorAll('.dg4').forEach(g => {
+    g.classList.toggle('has-h', over100m);
+    const hw = g.querySelector('.dgh');
+    if (hw) {
+      hw.hidden = !over100m;
+      const want = over100m ? `<b>${hDig}</b><i>:</i>` : '';
+      if (hw.innerHTML !== want) hw.innerHTML = want;
+    }
+  });
   root.querySelectorAll('[data-dg]').forEach(e => { const c = d[+e.dataset.dg] || '0'; if (e.textContent !== c) e.textContent = c; });
   S('[data-mn]', min);
   S('[data-mp]', min === 1 ? 'MINUTE' : 'MINUTES');
@@ -2285,7 +2365,26 @@ function build(p) {
   refit(p);
   clocks(rootStage, p);
   rootStage.querySelectorAll('img').forEach(i => {
-    i.addEventListener('error', () => { i.style.visibility = 'hidden'; once('picture did not load: ' + i.src.slice(-60)); }, { once: true });
+    i.loading = 'eager';
+    i.decoding = 'sync';
+    if (i.src) pinImage(i.src);
+    i.addEventListener('error', () => {
+      if (backupBase && base && i.src && i.src.startsWith(base) && !i._rkAlt) {
+        i._rkAlt = 1;
+        i.src = backupBase + i.src.slice(base.length);
+        return;
+      }
+      if (i.dataset && i.dataset.rkHost) {
+        const ini = (PJ.host || 'Host').split(/\s+/).map(w => w[0] || '').join('').slice(0, 2).toUpperCase() || 'H';
+        const fb = D.createElement('span');
+        fb.className = 'rk-av-fb';
+        fb.textContent = ini;
+        i.replaceWith(fb);
+        return;
+      }
+      i.style.visibility = 'hidden';
+      once('picture did not load: ' + i.src.slice(-60));
+    });
     if (!i.complete) i.addEventListener('load', () => alive(p) && refit(p), { once: true });
   });
   rootStage.querySelectorAll('a[href]').forEach(x => {
@@ -2389,7 +2488,7 @@ function drop(spot, why, instant) {
       const db = zmTopBtnHost.querySelector('[data-s="button"]');
       if (db) db.innerHTML = '';
       zmTopBtnHost.hidden = true;
-      css1(zmTopBtnHost, { width: '0px', height: '0px' });
+      css1(zmTopBtnHost, { display: 'none', width: '0px', height: '0px' });
     }
     if (p.hn === 'top') {
       size('top');
@@ -2528,11 +2627,11 @@ function pull() {
         .then(() => { clearTimeout(timer); f(); })
         .catch(() => { clearTimeout(timer); f(); });
     } else {
-      const i = new Image();
-      i.fetchPriority = 'low';
-      i.decoding = 'async';
-      i.onload = i.onerror = fin;
-      i.src = u;
+      const i = pinImage(u, false) || new Image();
+      if (i.complete && i.naturalWidth > 0) { fin(); continue; }
+      const doneImg = () => { if (i.decode) i.decode().catch(NOOP); fin(); };
+      i.addEventListener('load', doneImg, { once: true });
+      i.addEventListener('error', fin, { once: true });
     }
   }
 }
@@ -3188,7 +3287,10 @@ const RoomKit = {
       cfg.attendee = { ...cfg.attendee, firstName: cleanName(typeof a === 'function' ? guard(a, 'attendee.firstName') : a) || cleanName(me()) };
       base = cfg.assets != null && cfg.assets !== '' ? cfg.assets : (base || '');
       if (base && !/\/$/.test(base)) base += '/';
+      backupBase = cfg.backupAssets || '';
+      if (backupBase && !/\/$/.test(backupBase)) backupBase += '/';
       applySettings(cfg, base);
+      warmCoreImages();
       still = computeStill();
       const n = navigator.connection;
       slow = !!(n && (n.saveData || /2g/.test(n.effectiveType || '')));
@@ -3252,7 +3354,12 @@ const RoomKit = {
     if (patch && patch.attendee && 'firstName' in patch.attendee) {
       cfg.attendee.firstName = cleanName(patch.attendee.firstName);
     }
+    if (patch && patch.backupAssets != null) {
+      backupBase = patch.backupAssets || '';
+      if (backupBase && !/\/$/.test(backupBase)) backupBase += '/';
+    }
     applySettings(cfg, base);
+    warmCoreImages();
     still = computeStill();
     readPlan();
     Object.values(hosts).forEach(paint);
