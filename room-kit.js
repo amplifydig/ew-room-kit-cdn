@@ -1695,6 +1695,7 @@ function ensureKeeper() {
     keeperEl.className = 'rk-keep';
     keeperEl.setAttribute('aria-hidden', 'true');
     keeperEl.style.cssText = 'position:fixed;left:0;top:0;width:2px;height:2px;opacity:.004;pointer-events:none;overflow:hidden;z-index:-1';
+    keeperEl.innerHTML = '<span style="font:900 12px RKArchivo">A</span><span style="font:700 12px RKInter">A</span>';
     D.body.appendChild(keeperEl);
   }
   return keeperEl;
@@ -2327,7 +2328,7 @@ function size(n) {
   if (n === 'panel') {
     const a = h.parentNode, aw = a.clientWidth, ah = a.clientHeight; if (aw < 40 || ah < 40) return null; m = ph || ah / (aw / 363) < 610;
     const dw = m ? 390 : 363, mh = Math.max(m ? 470 : 640, (live.panel && live.panel.need) || 0); k = Math.min(aw / dw, ah / mh); w = Math.min(aw / k, m ? 520 : 460); H = ah / k; k = Math.max(k, .3);
-    css1(s, { width: w + 'px', height: H + 'px', left: (aw - w * k) / 2 + 'px', transform: `scale(${k})` }); css1(h, { background: 'var(--d,#091330)' });
+    css1(s, { width: w + 'px', height: H + 'px', left: (aw - w * k) / 2 + 'px', transform: `scale(${k})` }); css1(h, { background: 'transparent' });
     css1(h, { top: a.scrollTop + 'px', bottom: 'auto', height: ah + 'px' });
   } else if (n === 'exit') {
     const vw = W.innerWidth, vh = (W.visualViewport && W.visualViewport.height) || W.innerHeight; m = vw < 700 && vh > vw * .9; const bx = s.querySelector('.bx'), dw = m ? 390 : 1050, dh = bx ? bx.offsetHeight + (m ? 20 : 40) : m ? 710 : 860;
