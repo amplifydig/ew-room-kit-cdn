@@ -2520,7 +2520,13 @@ function crowd() {
   if (phone() && W.innerHeight < 780 && live.above && live.below && bl) {
     bl._aside = true; bl.hidden = true;
   }
-  const resizeVisCards = () => ['offer', 'pin', 'dm'].forEach(k => { if (live[k] && hosts[k] && !hosts[k].hidden) size(k); });
+  const resizeVisCards = () => ['offer', 'pin', 'dm'].forEach(k => {
+    if (live[k] && hosts[k] && !hosts[k].hidden) {
+      size(k);
+      fit(hosts[k].firstElementChild, live[k].m);
+      size(k);
+    }
+  });
   resizeVisCards();
   const chatBox = (hasZm() && zmCstage()) || L;
   const tight = () => {
