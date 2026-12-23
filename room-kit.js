@@ -3,7 +3,7 @@ var __rk = (() => {
   "use strict";
   // src/core.js
 /* ROOM KIT / core.js : settings, tokens, clock text, precision text fitting */
-const VERSION = '1.1.7';
+const VERSION = '1.1.8';
 let PJ = {}, TKN = {}, CFG = {}, BASE = '';
 
 /* Safe text. Names and settings are written into HTML, so anything that could break it is removed. */
@@ -2416,7 +2416,7 @@ function size(n) {
           k = Math.max(0.56, k);
           const targetW = m ? estVidW : Math.min(estVidW, Math.round(1040 * k));
           w = targetW / k;
-          css1(h, { width: targetW + 'px', margin: n === 'above' ? '0 auto 10px' : '10px auto 0' });
+          css1(h, { width: targetW + 'px', margin: n === 'above' ? '0 auto 4px' : '4px auto 0' });
           h._free = 999;
           h._b = null;
         }
@@ -2432,15 +2432,20 @@ function size(n) {
       const capTablet = n !== 'chat' && rawW > 500;
       w = capTablet ? 404 : rawW;
       css1(h, { width: w + 'px', margin: capTablet ? '0 auto' : '0' });
+      let sideH = W.innerHeight;
       if (n !== 'chat') {
         const S = ANCHOR.side();
-        const sideH = S ? S.clientHeight : W.innerHeight;
+        sideH = S ? S.clientHeight : W.innerHeight;
         // Offer card switches to sleek compact horizontal layout when a Bottom-Right DM is also active on < 940px tall screens so BOTH stay full-width & readable!
         m = ph || sideH < 560 || isShortLandscape() || (n === 'offer' && !!(live.dm && sideH < 940));
       }
       // Full-width readable card scale (never vertically crush cards into microscopic text!)
       const baseDiv = hasZm() ? (m ? 398 : 374) : (m ? 390 : 363);
-      k = Math.min(hasZm() ? 1.12 : 1.25, Math.max(.72, w / baseDiv));
+      let maxCardK = hasZm() ? 1.12 : 1.25;
+      if (n !== 'chat' && !ph && live.offer && live.dm && !(hosts.offer && hosts.offer._aside) && sideH < 760) {
+        maxCardK = Math.max(0.84, Math.min(maxCardK, (sideH - 190) / 520));
+      }
+      k = Math.min(maxCardK, Math.max(.72, w / baseDiv));
       h._k = k;
       w = w / k;
     }
@@ -2843,8 +2848,9 @@ function drop(spot, why, instant) {
     crowd();
     notifyZmLayout();
   };
-  if (instant || still || why === 'done' || p.hn === 'top') clear();
-  else { h.classList.add('rk-gone'); setTimeout(clear, 300); }
+  const swapToAsideOffer = spot === 'pin' && !!(live.offer && hosts.offer && hosts.offer._aside);
+  if (instant || still || why === 'done' || p.hn === 'top' || swapToAsideOffer) clear();
+  else { h.classList.add('rk-gone'); crowd(); setTimeout(clear, 300); }
   if (p.hn === 'panel') {
     releasePanelVideos(h);
     setTimeout(nextPanel, 550);
@@ -2897,8 +2903,9 @@ function crowd() {
   const chatBox = (hasZm() && zmCstage()) || L;
   const tight = () => {
     const a = chatBox.getBoundingClientRect(), c = ANCHOR.side();
-    const over = c ? Math.max(0, lowest(c) - c.getBoundingClientRect().bottom) : 0;
-    return a.height - over < min;
+    const goneH = c ? [...c.children].filter(e => e.classList && e.classList.contains('rk-gone') && vis(e)).reduce((s, e) => s + e.getBoundingClientRect().height, 0) : 0;
+    const over = c ? Math.max(0, lowest(c) - goneH - c.getBoundingClientRect().bottom) : 0;
+    return (a.height + goneH) - over < min;
   };
   // Priority rules when vertical chat space is tight (e.g. phones / landscape):
   // 1) If OFFER-CARD + plain Workshop Team message crowd chat, hide plain message FIRST so OFFER-CARD keeps top-right priority!
