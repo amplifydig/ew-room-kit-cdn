@@ -1625,13 +1625,31 @@ piece(
 const D = document, W = window, NOOP = () => {};
 let cfg, css, booted = false, dead = false, videoEl, tickId = 0, base = '', backupBase = '';
 const pinnedImgs = new Map();
+let keeperEl = null;
+function ensureKeeper() {
+  if (!keeperEl && D.body) {
+    keeperEl = D.createElement('div');
+    keeperEl.className = 'rk-keep';
+    keeperEl.setAttribute('aria-hidden', 'true');
+    keeperEl.style.cssText = 'position:fixed;left:0;top:0;width:2px;height:2px;opacity:.004;pointer-events:none;overflow:hidden;z-index:-1';
+    D.body.appendChild(keeperEl);
+  }
+  return keeperEl;
+}
 function pinImage(u, hi = false) {
   if (!u) return null;
   let im = pinnedImgs.get(u);
-  if (im) return im;
+  if (im) {
+    if (hi && ensureKeeper() && !im.parentNode) keeperEl.appendChild(im);
+    return im;
+  }
   im = new Image();
+  im.loading = 'eager';
   im.decoding = 'sync';
+  im.width = 2;
+  im.height = 2;
   if (hi) im.fetchPriority = 'high';
+  im.onload = () => { if (im.decode) im.decode().catch(NOOP); };
   im.onerror = () => {
     if (backupBase && base && u.startsWith(base)) {
       const alt = backupBase + u.slice(base.length);
@@ -1640,6 +1658,7 @@ function pinImage(u, hi = false) {
   };
   im.src = u;
   if (im.decode) im.decode().catch(NOOP);
+  if (hi && ensureKeeper()) keeperEl.appendChild(im);
   if (pinnedImgs.size < 80) pinnedImgs.set(u, im);
   return im;
 }
@@ -2362,9 +2381,21 @@ function build(p) {
   a.room = { querySelectorAll: q => rootStage.querySelectorAll(q) };
   def.run(a, p.row);
   WALK(rootStage);
-  refit(p);
-  clocks(rootStage, p);
-  rootStage.querySelectorAll('img').forEach(i => {
+  rootStage.querySelectorAll('img').forEach(orig => {
+    let i = orig;
+    const cached = orig.src && pinnedImgs.get(orig.src);
+    if (cached && cached.complete && cached.naturalWidth > 0) {
+      const cl = cached.cloneNode(false);
+      cl.removeAttribute('width');
+      cl.removeAttribute('height');
+      if (orig.className) cl.className = orig.className;
+      const stAttr = orig.getAttribute('style');
+      if (stAttr) cl.setAttribute('style', stAttr);
+      cl.alt = orig.alt || '';
+      if (orig.dataset && orig.dataset.rkHost) cl.dataset.rkHost = orig.dataset.rkHost;
+      orig.replaceWith(cl);
+      i = cl;
+    }
     i.loading = 'eager';
     i.decoding = 'sync';
     if (i.src) pinImage(i.src);
@@ -2387,6 +2418,8 @@ function build(p) {
     });
     if (!i.complete) i.addEventListener('load', () => alive(p) && refit(p), { once: true });
   });
+  refit(p);
+  clocks(rootStage, p);
   rootStage.querySelectorAll('a[href]').forEach(x => {
     x.rel = 'noopener';
     x.dataset.rkCode = p.code;
