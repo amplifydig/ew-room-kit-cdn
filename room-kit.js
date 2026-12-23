@@ -3,7 +3,7 @@ var __rk = (() => {
   "use strict";
   // src/core.js
 /* ROOM KIT / core.js : settings, tokens, clock text, precision text fitting */
-const VERSION = '1.1.5';
+const VERSION = '1.1.6';
 let PJ = {}, TKN = {}, CFG = {}, BASE = '';
 
 /* Safe text. Names and settings are written into HTML, so anything that could break it is removed. */
@@ -365,7 +365,7 @@ const SC10 = {
 const CT10 = (a, t) => {
   const n = a.name(),
     m = a.mobile;
-  return BB(a, t, n ? 'LINK FOR ' + UP(n) : "HERE'S YOUR LINK", { h: m ? 70 : 92, f: m ? 0.43 : 0.37, sm: m ? 18.5 : 20 });
+  return BB(a, t, n ? 'LINK FOR ' + UP(n) : "HERE'S YOUR LINK", { h: m ? 66 : 78, f: m ? 0.42 : 0.385, sm: m ? 17.5 : 18.5 });
 };
 const FLIP10 = (a, from, to) => {
   const len = Math.max(2, String(from).length),
@@ -921,7 +921,7 @@ piece(
   'TOP-TAG-DEADLINE-2',
   'tag',
   'Less than so many minutes tag',
-  (a) => a.tag(`<div class="fk9 ts b">${CLK9}<span>LESS THAN <span data-less>${a.less()}</span> ${a.mobile ? 'MIN' : 'MINUTES'} LEFT</span></div>`),
+  (a) => a.tag(`<div class="fk9 ts b">${CLK9}<span>LESS THAN <span data-less>${a.less()}</span> <var data-lq>${a.mobile ? 'MIN' : (a.less() === 1 ? 'MINUTE' : 'MINUTES')}</var> LEFT</span></div>`),
   { num: 25 },
 );
 /* TOP-BUTTON-1 : Get Started button in the top row (canvas 15) */
@@ -1903,7 +1903,8 @@ const guard = (fn, what) => { try { return fn(); } catch (e) { once(what + ' fai
 const emit = (n, d) => { guard(() => D.dispatchEvent(new CustomEvent('rk:' + n, { detail: d })), 'event'); const f = cfg && cfg.onEvent; f && guard(() => f(n, d), 'onEvent'); };
 const store = {
   get: k => { try { return sessionStorage.getItem('rk:' + (cfg.id || '') + ':' + k); } catch (e) { return null; } },
-  set: (k, v) => { try { sessionStorage.setItem('rk:' + (cfg.id || '') + ':' + k, v); } catch (e) {} }
+  set: (k, v) => { try { sessionStorage.setItem('rk:' + (cfg.id || '') + ':' + k, v); } catch (e) {} },
+  del: k => { try { sessionStorage.removeItem('rk:' + (cfg.id || '') + ':' + k); } catch (e) {} }
 };
 
 /* ---------- time & flexible duration / timer parsing ---------- */
@@ -1940,18 +1941,20 @@ function clock() {
     if (typeof v === 'number' && isFinite(v)) return v;
   }
   if (typeof W.__AMPX_TEST_SEC === 'number' && isFinite(W.__AMPX_TEST_SEC)) return W.__AMPX_TEST_SEC;
+  const off = secs(cfg.clock.offset) || 0;
   const v = video();
   if (v) {
-    if (isFinite(v.currentTime) && (v.readyState > 0 || v.currentTime > 0)) return v.currentTime + (secs(cfg.clock.offset) || 0);
+    if (isFinite(v.currentTime) && v.currentTime > 0.5) return v.currentTime + off;
     try {
       const pl = v.player, pt = pl && pl.currentTime ? pl.currentTime() : 0;
-      if (pt > 0 && isFinite(pt)) return pt + (secs(cfg.clock.offset) || 0);
+      if (pt > 0.5 && isFinite(pt)) return pt + off;
     } catch (_) {}
   }
   if (typeof W.__ZM_ELAPSED_SEC === 'function') {
     const e = guard(W.__ZM_ELAPSED_SEC, 'zmElapsed');
-    if (typeof e === 'number' && e > 0 && isFinite(e)) return e + (secs(cfg.clock.offset) || 0);
+    if (typeof e === 'number' && e > 0.5 && isFinite(e)) return e + off;
   }
+  if (v && isFinite(v.currentTime) && v.readyState > 0) return v.currentTime + off;
   return null;
 }
 
@@ -1961,16 +1964,44 @@ const left = () => {
   return c == null || cur == null ? 0 : Math.max(0, c - cur);
 };
 
-/* Per-piece remaining countdown seconds: supports custom timer override (e.g. [TOP-BANNER-DEADLINE-1 15:00] or [CODE 15])! */
+function resolveNativeBornT(spot, code, timerSec, cur) {
+  const key = 'bt:' + spot + ':' + code + ':' + timerSec;
+  const saved = parseFloat(store.get(key));
+  if (isFinite(saved) && cur >= saved - 2 && cur - saved < timerSec) return saved;
+  store.set(key, String(cur));
+  return cur;
+}
+
+/* Per-piece remaining countdown seconds:
+   1) Supports custom timer overrides (e.g. [TOP-BANNER-DEADLINE-1 15] -> 15:00).
+   2) Preserves scheduled `at` AND persists native sticky/offer start times across page refreshes (never resets!).
+   3) Never allows any deadline countdown to exceed actual remaining workshop time `CLOSE() - cur` on refresh or late join! */
 function pieceLeft(p) {
+  const c = CLOSE(), cur = clock() ?? T;
+  const closeRem = (c != null && cur != null) ? Math.max(0, c - cur) : null;
   if (p && p.timerSec != null) {
-    const cur = clock();
+    // If scheduled `at + timerSec` targets the workshop close (within 4s), lock 1:1 directly to `closeRem` so all simultaneous timers tick on the exact same second!
+    if (closeRem != null && p.explicitAt != null && c != null && Math.abs((p.explicitAt + p.timerSec) - c) <= 4) {
+      return closeRem;
+    }
+    if (p.explicitAt != null) {
+      p.bornT = p.explicitAt;
+    } else if (cur != null) {
+      const clockReady = cur > 2 || syncAt != null || typeof W.__AMPX_TEST_SEC === 'number' || !!(video() && !video().paused && video().currentTime > 0.2);
+      if (p.bornT == null && clockReady) {
+        p.bornT = p._fromNative ? resolveNativeBornT(p.spot, p.code, p.timerSec, cur) : (cur - ((performance.now() - p.born) / 1000));
+      } else if (p._fromNative && p.bornT != null && p.bornT <= 2 && cur > 10) {
+        p.bornT = resolveNativeBornT(p.spot, p.code, p.timerSec, cur);
+      }
+    }
     const elapsed = (cur != null && p.bornT != null && cur >= p.bornT - 0.5)
       ? (cur - p.bornT)
       : ((performance.now() - p.born) / 1000);
-    return Math.max(0, p.timerSec - elapsed);
+    const customRem = Math.max(0, p.timerSec - elapsed);
+    if (closeRem != null && customRem >= closeRem - 2) return closeRem;
+    return closeRem != null ? Math.min(customRem, closeRem) : customRem;
   }
-  return left();
+  return closeRem != null ? closeRem : 0;
 }
 
 /* ---------- finding the room (#zm-app auto-resolver + standalone fallback) ---------- */
@@ -2329,9 +2360,9 @@ function size(n) {
     if (nat) k = Math.min(k, Math.max(.55, free / nat)); const wide = !ph && free > nat * k ? free : nat * k; css1(h, { width: wide + 'px', height: (ph ? 44 : 48) * k + 'px' }); css1(s, { width: wide / k + 'px', transform: `scale(${k})` }); return { m: ph, k, w: nat, h: 48 };
   }
   if (n === 'panel') {
-    const a = h.parentNode, aw = a.clientWidth, ah = a.clientHeight; if (aw < 40 || ah < 40) return null; m = ph || ah / (aw / 363) < 610;
-    const dw = m ? 390 : 363, mh = Math.max(m ? 470 : 640, (live.panel && live.panel.need) || 0); k = Math.min(aw / dw, ah / mh); w = Math.min(aw / k, m ? 520 : 460); H = ah / k; k = Math.max(k, .3);
-    css1(s, { width: w + 'px', height: H + 'px', left: (aw - w * k) / 2 + 'px', transform: `scale(${k})` }); css1(h, { background: 'transparent' });
+    const a = h.parentNode, aw = a.clientWidth, ah = a.clientHeight; if (aw < 40 || ah < 40) return null; m = ph || ah / (aw / 363) < 580;
+    const dw = m ? 390 : 363, mh = Math.max(m ? 460 : 620, (live.panel && live.panel.need) || 0); k = Math.min(aw / dw, ah / mh); w = aw / k; H = ah / k; k = Math.max(k, .3);
+    css1(s, { width: w + 'px', height: H + 'px', left: '0px', transform: `scale(${k})` }); css1(h, { background: 'transparent' });
     css1(h, { top: a.scrollTop + 'px', bottom: 'auto', height: ah + 'px' });
   } else if (n === 'exit') {
     const vw = Math.max(W.innerWidth || 0, (W.visualViewport && W.visualViewport.width) || 0), vh = Math.max(W.innerHeight || 0, (W.visualViewport && W.visualViewport.height) || 0); m = vw < 700 && vh > vw * .9; const bx = s.querySelector('.bx'), dw = m ? 390 : 1050, dh = bx ? bx.offsetHeight + (m ? 20 : 40) : m ? 710 : 860;
@@ -2341,37 +2372,37 @@ function size(n) {
   } else {
     if (n === 'above' || n === 'below') {
       if (hasZm()) {
-        // Flex-integrated stage band inside #zm-stage: NEVER covers video & ALWAYS fits 1080p/900p/768p/720p laptops + phones!
+        // Flex-integrated stage band inside #zm-stage: NEVER covers video, scales proportionally up to full screen, & maintains a uniform 10px gap to the video!
         const zmStage = D.getElementById('zm-stage');
         const stW = zmStage ? zmStage.clientWidth : W.innerWidth;
         const stH = zmStage ? zmStage.clientHeight : W.innerHeight;
         if (isShortLandscape()) { h._free = 0; return null; }
         if (ph && stW >= 600) {
-          // Stacked portrait tablet (e.g. 768x1024, 820x1180 iPad): sleek 1-row desktop stage banner instead of stretched 2-row phone bar
+          // Stacked portrait tablet (e.g. 768x1024, 820x1180 iPad): sleek 1-row desktop stage banner matching tablet width
           m = false;
-          const availW = Math.min(stW - 36, 820);
-          k = Math.min(0.79, Math.max(0.54, availW / 1040));
+          const availW = Math.min(stW - 28, 920);
+          k = Math.min(0.88, Math.max(0.56, availW / 1040));
           const targetW = Math.round(1040 * k);
           w = targetW / k;
-          css1(h, { width: targetW + 'px', margin: n === 'above' ? '5px auto 2px' : '2px auto 5px' });
+          css1(h, { width: targetW + 'px', margin: n === 'above' ? '8px auto 8px' : '8px auto 8px' });
           h._free = 999;
           h._b = null;
         } else if (ph) {
           w = stW;
           css1(h, { width: w + 'px', margin: '0' });
-          k = Math.min(0.92, Math.max(0.62, w / 446));
+          k = Math.min(0.96, Math.max(0.64, w / 420));
           w = w / k;
           h._free = 999;
         } else {
-          // Sleek, proportional stage banner above/below video (~67px tall instead of 90px)
-          const availW = Math.max(320, Math.min(stW - 44, Math.round((stH - 80) * 16 / 9)));
-          m = availW < 540;
-          const maxK = stH < 640 ? 0.68 : (stH < 740 ? 0.74 : 0.79);
-          k = Math.min(availW / (m ? 446 : 1040), maxK);
-          k = Math.max(0.52, k);
-          const targetW = m ? availW : Math.min(availW, Math.round(1040 * k));
+          // Scale proportionally with the actual rendered 16:9 video width up to full-screen 1040px (k up to 1.0) with uniform 10px gap!
+          const estVidW = Math.max(360, Math.min(stW - 36, Math.round((stH - 108) * 16 / 9)));
+          m = estVidW < 540;
+          const maxK = stH < 620 ? 0.72 : (stH < 720 ? 0.82 : (stH < 840 ? 0.90 : 1.0));
+          k = Math.min((estVidW * 0.92) / (m ? 430 : 1040), maxK);
+          k = Math.max(0.56, k);
+          const targetW = m ? estVidW : Math.min(estVidW, Math.round(1040 * k));
           w = targetW / k;
-          css1(h, { width: targetW + 'px', margin: n === 'above' ? '5px auto 2px' : '2px auto 5px' });
+          css1(h, { width: targetW + 'px', margin: n === 'above' ? '0 auto 10px' : '10px auto 0' });
           h._free = 999;
           h._b = null;
         }
@@ -2385,27 +2416,17 @@ function size(n) {
       const rawW = p.clientWidth - (n === 'chat' ? 0 : parseFloat(cs.paddingLeft) + parseFloat(cs.paddingRight));
       if (rawW < 40) return null;
       const capTablet = n !== 'chat' && rawW > 500;
-      w = capTablet ? 376 : rawW;
+      w = capTablet ? 404 : rawW;
       css1(h, { width: w + 'px', margin: capTablet ? '0 auto' : '0' });
       if (n !== 'chat') {
         const S = ANCHOR.side();
-        m = ph || (S && S.clientHeight < 560) || isShortLandscape();
+        const sideH = S ? S.clientHeight : W.innerHeight;
+        // Offer card switches to sleek compact horizontal layout when a Bottom-Right DM is also active on < 940px tall screens so BOTH stay full-width & readable!
+        m = ph || sideH < 560 || isShortLandscape() || (n === 'offer' && !!(live.dm && sideH < 940));
       }
-      const baseDiv = hasZm() ? (m ? 452 : 428) : (m ? 390 : 363);
-      k = Math.min(hasZm() ? 0.88 : 1.25, Math.max(.48, w / baseDiv));
-      if (n !== 'chat') {
-        const max = roomFor(n);
-        if (max < 9000) {
-          const effMax = Math.max(44, max);
-          for (let i = 0; i < 4; i++) {
-            css1(s, { width: w / k + 'px', transform: `scale(${k})` });
-            h.toggleAttribute('data-m', m);
-            const t = s.offsetHeight * k;
-            if (t <= effMax + 0.5) break;
-            k = Math.max(.36, k * Math.sqrt(effMax / t) * (i ? .97 : .99));
-          }
-        }
-      }
+      // Full-width readable card scale (never vertically crush cards into microscopic text!)
+      const baseDiv = hasZm() ? (m ? 398 : 374) : (m ? 390 : 363);
+      k = Math.min(hasZm() ? 1.12 : 1.25, Math.max(.72, w / baseDiv));
       h._k = k;
       w = w / k;
     }
@@ -2436,9 +2457,12 @@ function roomFor(n) {
 const inner = p => { if (!p) return 0; const c = getComputedStyle(p); return p.clientWidth - (parseFloat(c.paddingLeft) || 0) - (parseFloat(c.paddingRight) || 0); };
 function fit(root, m) {
   const $$ = q => root.querySelectorAll(q);
+  // Pre-shrink fitted headlines first so an un-fitted text node never inflates its grid/flex parent before inner() is measured!
+  $$('[data-pf],[data-fit]').forEach(e => { e.style.fontSize = '8px'; });
   $$('.bb14').forEach(b => {
     const cs = getComputedStyle(b), pad = (parseFloat(cs.paddingLeft) || 0) + (parseFloat(cs.paddingRight) || 0), w = b.clientWidth - pad, two = b.classList.contains('two'), ic = b.querySelector(':scope>i');
-    const I = two && ic ? ic.offsetWidth + (m ? 14 : 16) : 0;
+    const gapPx = parseFloat(cs.columnGap) || parseFloat(cs.gap) || (m ? 10 : 12);
+    const I = two && ic ? ic.offsetWidth + gapPx + 4 : 0;
     b.querySelectorAll(two ? '.tx14 b,.tx14 small' : '.r1').forEach(e => {
       e.style.setProperty('--z', 1);
       const z = e.offsetWidth, q = w - I;
@@ -2497,8 +2521,15 @@ function clocks(root, p) {
     ? String(Math.floor((sSec % 3600) / 60)).padStart(2, '0') + String(sSec % 60).padStart(2, '0')
     : String(Math.floor(sSec / 60)).padStart(2, '0') + String(sSec % 60).padStart(2, '0');
   const hDig = over1h ? String(Math.floor(sSec / 3600)) : '';
-  const min = Math.max(1, Math.ceil(l / 60)), up = min, lessVal = Math.max(5, Math.ceil(l / 300) * 5);
-  const S = (q, v) => root.querySelectorAll(q).forEach(e => { if (e.textContent !== String(v)) e.textContent = v; });
+  const min = Math.max(1, Math.ceil(l / 60)), up = min, lessVal = min;
+  let tagDigitsChanged = false;
+  const S = (q, v) => root.querySelectorAll(q).forEach(e => {
+    const sv = String(v);
+    if (e.textContent !== sv) {
+      if (q.includes('data-min') || q === '[data-less]') tagDigitsChanged = true;
+      e.textContent = sv;
+    }
+  });
   root.querySelectorAll('[data-clk],[data-tx]').forEach(e => {
     if (e.textContent !== String(t)) e.textContent = t;
     e.toggleAttribute('data-long', isLong);
@@ -2519,7 +2550,10 @@ function clocks(root, p) {
   S('[data-ml]', min === 1 ? 'minute' : 'minutes');
   S('[data-min],[data-up]', up);
   S('[data-less]', lessVal);
+  S('[data-lq]', p && p.m ? 'MIN' : (lessVal === 1 ? 'MINUTE' : 'MINUTES'));
+  S('[data-mq]', p && p.m ? 'MIN' : (min === 1 ? 'MINUTE' : 'MINUTES'));
   S('[data-uw]', up === 1 ? 'minute' : 'minutes');
+  if (tagDigitsChanged && p && p.spot === 'tag') size('top');
   // Dynamically update RIGHT-PANEL-DEADLINE-2 SVG stopwatch hand & wedge!
   const swWedge = root.querySelector('[data-sw-wedge]'), swHand = root.querySelector('[data-sw-hand]');
   if (swWedge && swHand) {
@@ -2580,7 +2614,7 @@ function build(p) {
     name: () => TKN.name,
     min: () => Math.max(1, Math.ceil(pLeft() / 60)),
     under: () => Math.max(1, Math.ceil(pLeft() / 60)),
-    less: () => Math.max(5, Math.ceil(pLeft() / 300) * 5),
+    less: () => Math.max(1, Math.ceil(pLeft() / 60)),
     get stay() { return p.stay * 1000; },
     text: (k, d) => {
       const v = (p.item && p.item[k]) || (cfg.messages && cfg.messages[p.code] && cfg.messages[p.code][k]);
@@ -2705,7 +2739,7 @@ function resolveTimerSec(item) {
   return secs(raw, cfg, 'm');
 }
 
-function show(code, { item = {}, stay, quiet = false, row = null, at = null, force = false } = {}) {
+function show(code, { item = {}, stay, quiet = false, row = null, at = null, force = false, fromNative = false } = {}) {
   let def = PIECES[code];
   if (!def || dead) { once('unknown code ' + code); return false; }
   if (def.swap && item.auto !== false) {
@@ -2720,17 +2754,27 @@ function show(code, { item = {}, stay, quiet = false, row = null, at = null, for
     once(code + ' skipped: landscape phone keeps full height for video');
     return false;
   }
-  if (!css.ready) { css.then(() => show(code, { item, stay, quiet, row, at, force })); return true; }
+  if (!css.ready) { css.then(() => show(code, { item, stay, quiet, row, at, force, fromNative })); return true; }
   if (spot === 'chat') return false;
   if (!place(hn)) { once(code + ' skipped: the room has no place for "' + hn + '". Check room settings.'); return false; }
   if (old) drop(spot, 'replaced', true);
   const timerSec = resolveTimerSec(item);
+  const explicitAt = (typeof at === 'number' ? at : (item && typeof item.at === 'number' ? item.at : null));
+  const curNow = clock();
+  const clockReady = curNow != null && (curNow > 2 || syncAt != null || typeof W.__AMPX_TEST_SEC === 'number' || !!(video() && !video().paused && video().currentTime > 0.2));
+  const initBornT = explicitAt != null
+    ? explicitAt
+    : (timerSec != null && fromNative
+        ? (clockReady ? resolveNativeBornT(spot, PIECES[code] ? code : def.code, timerSec, curNow) : null)
+        : (clockReady ? curNow : null));
   const p = live[spot] = {
     code: PIECES[code] ? code : def.code,
     spot, hn, item, row,
     stay: stay || secs(item.stay) || secs(item.for) || cfg.panelStay || 14,
     timerSec,
-    bornT: (item && typeof item.at === 'number') ? item.at : clock(),
+    explicitAt,
+    _fromNative: !!fromNative,
+    bornT: initBornT,
     still: still || quiet,
     timers: [], ivs: [],
     born: performance.now(),
@@ -2795,12 +2839,35 @@ function drop(spot, why, instant) {
   emit('hide', { code: p.code, why });
 }
 
-/* The chat always keeps readable height. Offer card keeps top-right priority over pin when tight, or steps aside on tiny screens if DM + pin both demand space. */
+/* Deterministic, cross-browser consistent right-column priority & readable chat space (zero microscopic crushed cards!). */
+let syncingCrowdOffer = false;
 function crowd() {
   const L = ANCHOR.list(); if (!L) return;
   const o = hosts.offer, n = hosts.pin, ab = hosts.above, bl = hosts.below;
-  const min = cfg.room.minChat || (isShortLandscape() ? 38 : (phone() ? (W.innerHeight <= 700 ? 42 : 62) : 104));
+  const min = cfg.room.minChat || (isShortLandscape() ? 38 : (phone() ? (W.innerHeight <= 700 ? 44 : 62) : 96));
   [o, n, ab, bl].forEach(h => { if (h && h._aside) { h._aside = false; h.hidden = !live[h.dataset.rk]; } });
+
+  // Deterministic Rule 1 (Identical on ALL browsers!): Never stack TWO big offer/deadline cards at top-right simultaneously!
+  // When a 50-75s TOP-RIGHT-DEADLINE-1..3 card (e.g. Notes) is active, OFFER-CARD always steps aside so the deadline card shows solo at 100% full size, then OFFER-CARD returns immediately!
+  const pinIsPlainMsg = live.pin && live.pin.code === 'TOP-RIGHT-MESSAGE-1';
+  const pinIsDeadlineCard = live.pin && !pinIsPlainMsg;
+  if (live.offer && pinIsDeadlineCard && o) {
+    o._aside = true; o.hidden = true;
+  }
+
+  // If OFFER-CARD is visible and a Bottom-Right DM just appeared or closed on a <940px tall screen, rebuild OFFER-CARD smoothly between compact-horizontal and tall-vertical!
+  if (!syncingCrowdOffer && live.offer && o && !o.hidden) {
+    const S = ANCHOR.side(), sideH = S ? S.clientHeight : W.innerHeight;
+    const wantOfferMob = phone() || sideH < 560 || isShortLandscape() || !!(live.dm && sideH < 940);
+    if (live.offer.m !== wantOfferMob) {
+      syncingCrowdOffer = true;
+      live.offer.still = true;
+      guard(() => build(live.offer), live.offer.code);
+      syncingCrowdOffer = false;
+      return;
+    }
+  }
+
   // On short portrait phones, never stack BOTH above-video AND below-video banners at the same instant
   if (phone() && W.innerHeight < 780 && live.above && live.below && bl) {
     bl._aside = true; bl.hidden = true;
@@ -2819,25 +2886,22 @@ function crowd() {
     const over = c ? Math.max(0, lowest(c) - c.getBoundingClientRect().bottom) : 0;
     return a.height - over < min;
   };
-  const crushed = () => ['offer', 'pin', 'dm'].some(k => live[k] && hosts[k] && !hosts[k].hidden && (hosts[k]._k || 1) < 0.48);
-  const needYield = () => tight() || crushed();
-  // Priority rules:
-  // 1) If offer + plain host message (TOP-RIGHT-MESSAGE-1) + DM crowd a short screen, hide the plain host message FIRST so OFFER-CARD stays visible at top-right!
-  // 2) If offer + deadline pin (TOP-RIGHT-DEADLINE-1..3) crowd, let offer step aside briefly while the 50-75s deadline message displays, then return immediately!
-  const pinIsPlainMsg = live.pin && live.pin.code === 'TOP-RIGHT-MESSAGE-1';
-  if (live.offer && live.pin && pinIsPlainMsg && n && needYield()) {
+  // Priority rules when vertical chat space is tight (e.g. phones / landscape):
+  // 1) If OFFER-CARD + plain Workshop Team message crowd chat, hide plain message FIRST so OFFER-CARD keeps top-right priority!
+  if (live.offer && !o?._aside && live.pin && pinIsPlainMsg && n && tight()) {
     n._aside = true; n.hidden = true; resizeVisCards();
   }
-  if ((live.pin && !n?._aside || live.dm) && live.offer && o && needYield()) {
+  // 2) If DM + plain Workshop Team message crowd chat, hide plain message so the active DM is 100% readable!
+  if (live.dm && live.pin && pinIsPlainMsg && !n?._aside && n && tight()) {
+    n._aside = true; n.hidden = true; resizeVisCards();
+  }
+  // 3) On compact phones where even compact OFFER-CARD + full-size DM leave < min chat height, yield OFFER-CARD briefly while DM displays
+  if (live.dm && live.offer && !o?._aside && o && tight()) {
     o._aside = true; o.hidden = true; resizeVisCards();
   }
-  if (live.dm && live.pin && !n?._aside && n && needYield()) {
-    n._aside = true; n.hidden = true;
-    if (o && o._aside) {
-      o._aside = false; o.hidden = false; resizeVisCards();
-      if (needYield()) { o._aside = true; o.hidden = true; }
-    }
-    resizeVisCards();
+  // 4) If DM + TOP-RIGHT-DEADLINE-* both demand space on a short phone, yield pin while DM displays
+  if (live.dm && live.pin && !n?._aside && n && tight()) {
+    n._aside = true; n.hidden = true; resizeVisCards();
   }
   // 3) Ultra-short phones (e.g. 320x568 iPhone SE): if a stage banner (above or below) + DM still squeeze chat below min, yield the stage banner while DM is up
   if (phone() && W.innerHeight <= 620 && live.dm && tight()) {
@@ -3047,7 +3111,12 @@ function extractRichStickyText(st) {
   return walk(elNode).replace(/[ \t]{2,}/g, ' ').replace(/\n{3,}/g, '\n\n').trim();
 }
 
-const nativeLatch = {}; // spot -> { sig, code, opts, until }
+const nativeLatch = {}; // spot -> { sig, code, opts, until, timerSec }
+function matchPlanForNative(spot, code, opts, curT) {
+  return plan.filter(x => x.spot === spot && x.code === code && (curT <= 2 || (x.at - 5 <= curT && curT < x.to + 5))).pop()
+    || plan.find(x => x.spot === spot && x.code === code && String(x.timer || '') === String(opts && opts.timer || ''))
+    || null;
+}
 function syncNativeSources(stickies, offerObj) {
   if (!booted || dead) return;
   const curT = clock() ?? T ?? 0;
@@ -3066,13 +3135,24 @@ function syncNativeSources(stickies, offerObj) {
           const pk = 'st:' + parsed.code + ':' + txt;
           if (!store.get(pk)) { store.set(pk, 1); RoomKit.fire(parsed.code, parsed.opts); }
         } else {
+          const sched = matchPlanForNative(d.spot, parsed.code, parsed.opts, curT);
+          const effOpts = (sched && parsed.opts.at == null) ? { ...parsed.opts, at: sched.at } : parsed.opts;
           const sig = parsed.code + '|' + JSON.stringify(parsed.opts);
+          const curLive = live[d.spot];
+          const prevLat = nativeLatch[d.spot];
           seenSpots.add(d.spot);
-          nativeLatch[d.spot] = { sig, code: parsed.code, opts: parsed.opts, until: parsed.opts.until || Infinity };
-          if (!live[d.spot] || live[d.spot]._natSig !== sig) {
-            if (show(parsed.code, { item: parsed.opts })) {
+          nativeLatch[d.spot] = { sig, code: parsed.code, opts: effOpts, until: effOpts.until || Infinity, timerSec: tSec, missingSince: 0 };
+          // Seamless handshake: if the exact same piece code is ALREADY live (e.g. mounted 1s earlier by `step()` from `schedule`, or surviving a Vue DOM re-render) and sig/code didn't change to a new piece, adopt in-place with ZERO re-animation!
+          const sameScheduledCode = !!(curLive && curLive.code === parsed.code && (!prevLat || prevLat.sig === sig) && String((curLive.item && curLive.item.timer) || '') === String(effOpts.timer || '') && !parsed.opts.text);
+          if (curLive && (curLive._natSig === sig || sameScheduledCode)) {
+            curLive._natSig = sig;
+            curLive._fromNative = true;
+            if (effOpts.at != null && curLive.explicitAt == null) curLive.explicitAt = effOpts.at;
+            curLive.manual = effOpts.until || (effOpts.stay ? curT + effOpts.stay : Infinity);
+          } else {
+            if (show(parsed.code, { item: effOpts, fromNative: true })) {
               live[d.spot]._natSig = sig;
-              live[d.spot].manual = parsed.opts.until || (parsed.opts.stay ? curT + parsed.opts.stay : Infinity);
+              live[d.spot].manual = effOpts.until || (effOpts.stay ? curT + effOpts.stay : Infinity);
             }
           }
         }
@@ -3083,9 +3163,9 @@ function syncNativeSources(stickies, offerObj) {
         const opts = { from: cfg.stickySender || 'Workshop Team', text: txt };
         const sig = 'PLAIN_STICKY|' + txt;
         seenSpots.add('pin');
-        nativeLatch.pin = { sig, code: 'TOP-RIGHT-MESSAGE-1', opts, until: Infinity, plain: true };
+        nativeLatch.pin = { sig, code: 'TOP-RIGHT-MESSAGE-1', opts, until: Infinity, plain: true, missingSince: 0 };
         if (!pCur || pCur._natSig !== sig) {
-          if (show('TOP-RIGHT-MESSAGE-1', { item: opts })) {
+          if (show('TOP-RIGHT-MESSAGE-1', { item: opts, fromNative: true })) {
             live.pin._natSig = sig;
             live.pin._fromPlainSticky = true;
             live.pin.manual = Infinity;
@@ -3100,23 +3180,40 @@ function syncNativeSources(stickies, offerObj) {
     const parsed = parseTag(offerObj.headline) || parseTag(offerObj.subtext);
     if (parsed && PIECES[parsed.code] && PIECES[parsed.code].spot === 'offer') {
       if (offerObj.ctaText && offerObj.ctaText !== 'Get Instant Access' && !parsed.opts.button) parsed.opts.button = offerObj.ctaText;
+      const sched = matchPlanForNative('offer', parsed.code, parsed.opts, curT);
+      const effOpts = (sched && parsed.opts.at == null) ? { ...parsed.opts, at: sched.at } : parsed.opts;
       const sig = parsed.code + '|' + JSON.stringify(parsed.opts);
+      const tSec = resolveTimerSec(effOpts);
+      const curOffer = live.offer;
+      const prevOfferLat = nativeLatch.offer;
       seenSpots.add('offer');
-      nativeLatch.offer = { sig, code: parsed.code, opts: parsed.opts, until: parsed.opts.until || Infinity };
-      if (!live.offer || live.offer._natSig !== sig) {
-        if (show(parsed.code, { item: parsed.opts })) {
+      nativeLatch.offer = { sig, code: parsed.code, opts: effOpts, until: effOpts.until || Infinity, timerSec: tSec, missingSince: 0 };
+      const sameLiveOffer = !!(curOffer && curOffer.code === parsed.code && (!prevOfferLat || prevOfferLat.sig === sig) && String((curOffer.item && curOffer.item.timer) || '') === String(effOpts.timer || ''));
+      if (curOffer && (curOffer._natSig === sig || sameLiveOffer)) {
+        curOffer._natSig = sig;
+        curOffer._fromNative = true;
+        curOffer.manual = effOpts.until || (effOpts.stay ? curT + effOpts.stay : Infinity);
+      } else {
+        if (show(parsed.code, { item: effOpts, fromNative: true })) {
           live.offer._natSig = sig;
-          live.offer.manual = parsed.opts.until || (parsed.opts.stay ? curT + parsed.opts.stay : Infinity);
+          live.offer.manual = effOpts.until || (effOpts.stay ? curT + effOpts.stay : Infinity);
         }
       }
     }
   }
 
-  // 3. Release any native-latched spot whose EverWebinar sticky/offer ended (unless latched with an explicit future `until` or active schedule window)
+  // 3. Release any native-latched spot whose EverWebinar sticky/offer ended (with a 950ms Vue-transition flicker guard when running on the real live clock so stickies/offers never disappear & re-animate during #app re-renders!)
+  const nowMs = Date.now();
+  const flickerGraceMs = (syncAt != null || typeof W.__AMPX_TEST_SEC === 'number') ? 0 : 950;
   for (const sp of Object.keys(nativeLatch)) {
     const lat = nativeLatch[sp];
     if (!seenSpots.has(sp)) {
       if (lat.until && isFinite(lat.until) && curT < lat.until) continue;
+      if (flickerGraceMs > 0) {
+        if (!lat.missingSince) { lat.missingSince = nowMs; continue; }
+        if (nowMs - lat.missingSince < flickerGraceMs) continue;
+      }
+      if (lat.timerSec != null) store.del('bt:' + sp + ':' + lat.code + ':' + lat.timerSec);
       delete nativeLatch[sp];
       if (live[sp] && live[sp]._natSig === lat.sig) {
         const sched = plan.filter(x => x.spot === sp && x.at <= curT && curT < x.to && allowed(x.code)).pop();
@@ -3541,7 +3638,7 @@ function row(r, old) {
   if (hasTag) strip(r, new RegExp('\\s*' + tag.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'gi'));
   const isHistorical = old || (r.dataset && r.dataset.zmHist === '1');
   if (!isHistorical && !replay()) {
-    const waitMs = (j.wait == null ? 2.8 : +j.wait) * 1000;
+    const waitMs = (j.wait == null ? 0.05 : +j.wait) * 1000;
     setTimeout(() => guard(() => join(r), 'joined pop'), waitMs);
   }
 }
