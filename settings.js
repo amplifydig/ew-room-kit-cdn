@@ -22,7 +22,8 @@ window.ROOM_KIT_SETTINGS = {
     guaranteeDays: 90,                          // 9. guarantee days
     bonuses: ['Green Light Approvals', '$1,000 Commission Match', 'Profit Boosters Masterclass', '12 Weeks Of Coaching Clinics', '1-On-1 Tax Savings Call', '$20M Case Study Vault'],
                                                 // 10. bonus names in order. The panels number them 1, 2, 3 by themselves
-    gift: { type: 'box', name: 'Mystery Box' }, // 11. 'box' + 'Mystery Box'  or  'ticket' + 'Golden Ticket'. Swaps every gift piece
+    gift: { type: 'box', name: 'Mystery Box',
+      tagImage: { desktop: 'assets/client/richard-yu/mystery-box-tag-desktop.webp', phone: 'assets/client/richard-yu/mystery-box-tag-phone.webp' } }, // 11. 'box' + 'Mystery Box'  or  'ticket' + 'Golden Ticket'. Swaps every gift piece
     spots: 0,                                   // 12. REAL number of spots. 0 = the spots panels never show
     spotsLeft: 0                                // 13. REAL number left when RIGHT-PANEL-SPOTS-2 shows
   },
@@ -62,7 +63,7 @@ window.ROOM_KIT_SETTINGS = {
     { code: 'RIGHT-PANEL-WELCOME-1',      at: '0:00:05' },
     { code: 'BOTTOM-RIGHT-DM-HELLO-1',    at: '0:00:20', for: '1:30' },
     { code: 'TOP-RIGHT-MESSAGE-1',        at: '0:05:23', until: 'open' },
-    { code: 'TOP-TAG-STAY-1',             at: '0:06:31', until: 'open' },
+    { code: 'TOP-TAG-STAY-1',             at: '0:07:10', until: '1:21:33' },
     { code: 'RIGHT-PANEL-STAY-1',         at: '0:07:23' },
     /* the offer is revealed. No buttons yet */
     { code: 'RIGHT-PANEL-GUARANTEE-1',    at: '1:14:35' },

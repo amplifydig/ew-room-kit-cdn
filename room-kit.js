@@ -184,6 +184,36 @@ const WALK = (root, extra = null) => {
   root.querySelectorAll('[data-k]').forEach(e => { e.dataset.k = tk(e.dataset.k, extra); });
 };
 
+const ESC_HTML = s => String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+const URL_TOK_RE = /\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)|((?:https?:\/\/|www\.)[^\s<>"']+)|((?<![@\w.-])(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+(?:com|co|io|ai|net|org|app|us|ca|uk|au|de|ly|me|tv|gg|xyz|info|biz|page|site|shop|store|online|club|coach|academy|training)(?:\/[^\s<>"']*)?)/gi;
+function linkifyMsg(raw, extra = null) {
+  const expanded = tk(String(raw == null ? '' : raw), extra).replace(/\r\n?/g, '\n');
+  if (!expanded) return '';
+  return expanded.split('\n').map(line => {
+    let out = '', last = 0, m;
+    URL_TOK_RE.lastIndex = 0;
+    while ((m = URL_TOK_RE.exec(line)) !== null) {
+      out += ESC_HTML(line.slice(last, m.index));
+      if (m[1] && m[2]) {
+        const cleanHref = m[2].replace(/"/g, '%22');
+        out += `<a class="rk-lnk" href="${ESC_HTML(cleanHref)}" target="_blank" rel="noopener">${ESC_HTML(m[1])}</a>`;
+      } else {
+        let rawUrl = m[3] || m[4] || '', trail = '';
+        while (rawUrl.length > 4 && /[.,!?;:)\]]$/.test(rawUrl)) {
+          if (rawUrl.endsWith(')') && (rawUrl.match(/\(/g) || []).length >= (rawUrl.match(/\)/g) || []).length) break;
+          trail = rawUrl.slice(-1) + trail;
+          rawUrl = rawUrl.slice(0, -1);
+        }
+        const href = /^https?:\/\//i.test(rawUrl) ? rawUrl : 'https://' + rawUrl;
+        out += `<a class="rk-lnk" href="${ESC_HTML(href)}" target="_blank" rel="noopener">${ESC_HTML(rawUrl)}</a>${ESC_HTML(trail)}`;
+      }
+      last = m.index + m[0].length;
+    }
+    out += ESC_HTML(line.slice(last));
+    return out;
+  }).join('<br>');
+}
+
 
   // src/assets.js
 /* Files each piece uses. The loader reads this so a piece is ready before its time. */
@@ -827,6 +857,16 @@ const TAG = (a, t) => {
     `<div class="fk9 tg21 ${t ? 'zF t' : 'zC g'}"><img class="ob" src="${A(t ? 't2t' : 't2p')}" alt=""><span class="x"><b>STAY TO THE END</b><small>${t ? 'Activate' : 'Unlock'} Your ${a.gift}</small></span></div>`,
   );
 };
+const TAG_IMG = (a) => {
+  const ti = ((CFG.offer || {}).gift || {}).tagImage;
+  if (!ti) return '';
+  const p = (a.mobile && ti.phone) || ti.desktop || ti.phone;
+  if (!p) return '';
+  const h = a.mobile ? 34 : 38;
+  const ar = a.mobile ? '244/34' : '291/38';
+  const u = asset(p);
+  return `<img class="gtag" loading="eager" decoding="sync" src="${a.fast ? a.fast(u) : u}" alt="Stay to the end to unlock your ${PJ.gift}" style="display:block;height:${h}px;width:auto;aspect-ratio:${ar}">`;
+};
 const OCARD = (a) => {
   const m = a.mobile,
     S = `<img class="o_sk" src="${a.img.stack}" alt="">`,
@@ -845,7 +885,10 @@ const OCARD = (a) => {
 };
 
 /* TOP-TAG-STAY-1 : Stay to the end tag, Mystery Box (canvas 1) */
-piece('TOP-TAG-STAY-1', 'tag', 'Stay to the end tag, Mystery Box', (a) => TAG(a, false), { num: 1, swap: 1 });
+piece('TOP-TAG-STAY-1', 'tag', 'Stay to the end tag, Mystery Box', (a) => {
+  const customImg = TAG_IMG(a);
+  return customImg ? a.tag(customImg) : TAG(a, false);
+}, { num: 1, swap: 1 });
 /* TOP-TAG-STAY-2 : Stay to the end tag, Golden Ticket (canvas 2) */
 piece('TOP-TAG-STAY-2', 'tag', 'Stay to the end tag, Golden Ticket', (a) => TAG(a, true), { num: 2, swap: 1 });
 /* TOP-TAG-DEADLINE-1 : Minutes left tag, counts down (canvas 24) */
@@ -1365,7 +1408,7 @@ piece(
   (a) => {
     a.slot('pin').style.paddingTop = '10px';
     a.slot('pin').innerHTML =
-      `<div class="fk9 hv hD hG hH"><div class="s">${PN16}</div><div><b class="wt"><i>${STR9}</i>${a.text('from', 'Workshop Team')}</b><p class="hm">${a.text('text', 'Welcome! Ask your questions in the Q&A.')}</p></div></div>`;
+      `<div class="fk9 hv hD hG hH"><div class="s">${PN16}</div><div><b class="wt"><i>${STR9}</i>${a.text('from', 'Workshop Team')}</b><p class="hm">${linkifyMsg(a.text('text', 'Welcome! Ask your questions in the Q&A.'))}</p></div></div>`;
   },
   { num: 7, message: 1 },
 );
@@ -1432,7 +1475,7 @@ piece(
       custom = a.text('text', '');
     a.slot('dock').innerHTML = DM(
       a,
-      `<p class="m">${custom || `${n ? `<b>${n}</b>, so` : 'So'} glad you're here. Any questions? Type them in the Q&A.`}</p>`,
+      `<p class="m">${custom ? linkifyMsg(custom) : `${n ? `<b>${n}</b>, so` : 'So'} glad you're here. Any questions? Type them in the Q&A.`}</p>`,
     );
   },
   { num: 6, message: 1 },
@@ -1482,7 +1525,7 @@ piece(
       custom = a.text('text', '');
     a.slot('dock').innerHTML = DM(
       a,
-      `<p class="m">${custom || `${n ? `<b>${n}</b>, this` : 'This'} is your personal invitation to join us. Here's your link.`}</p>`,
+      `<p class="m">${custom ? linkifyMsg(custom) : `${n ? `<b>${n}</b>, this` : 'This'} is your personal invitation to join us. Here's your link.`}</p>`,
       { btn: FB(a.text('button', 'GET STARTED NOW')) },
     );
   },
@@ -1496,10 +1539,11 @@ piece(
   (a) => {
     const n = a.name(),
       m = a.mobile,
+      custom = a.text('text', ''),
       pSpans = `${PJ.bonuses > 0 ? '<span>+ {n} {BonW}</span>' : ''}${PJ.days > 0 ? '<span>+ {Guar}</span>' : ''}`;
     a.slot('dock').innerHTML = DM(
       a,
-      `<h3 class="h4" data-fit="${m ? 26 : 27}">Have you joined yet${n ? ', ' + n : ''}?</h3><p class="m" style="margin-top:5px">${a.text('text', "Claim your discount, bonuses and guarantee before the workshop closes. Here's your link:")}</p><a class="lk11" href="${LINK()}" target="_blank"><div class="im">${STK(a, '')}</div><div class="tx"><div><b data-pf="${m ? 35 : 31}">{disc}</b></div>${pSpans ? `<p>${pSpans}</p>` : ''}</div></a>${BB(a, a.text('button', 'JOIN NOW'), '', { h: m ? 64 : 70, f: 0.52, c: 'jn18' })}`,
+      `<h3 class="h4" data-fit="${m ? 26 : 27}">Have you joined yet${n ? ', ' + n : ''}?</h3><p class="m" style="margin-top:5px">${custom ? linkifyMsg(custom) : "Claim your discount, bonuses and guarantee before the workshop closes. Here's your link:"}</p><a class="lk11" href="${LINK()}" target="_blank"><div class="im">${STK(a, '')}</div><div class="tx"><div><b data-pf="${m ? 35 : 31}">{disc}</b></div>${pSpans ? `<p>${pSpans}</p>` : ''}</div></a>${BB(a, a.text('button', 'JOIN NOW'), '', { h: m ? 64 : 70, f: 0.52, c: 'jn18' })}`,
     );
   },
   { num: 46, message: 1 },
@@ -1512,6 +1556,7 @@ piece(
   (a) => {
     const n = a.name(),
       m = a.mobile,
+      custom = a.text('text', ''),
       cks = [
         ...(PJ.discount ? ['{disc}'] : []),
         ...(PJ.bonuses > 0 ? ['{Bons}'] : []),
@@ -1519,7 +1564,7 @@ piece(
       ];
     a.slot('dock').innerHTML = DM(
       a,
-      `<h3 class="h4" data-fit="25">Before this closes${n ? ', ' + n : ''}</h3><p class="m" style="margin-top:5px">${a.text('text', 'Your link is open. All of this is on it:')}</p><div class="ck4">${cks.map((t) => `<div>${CK9('#12b866')}<span>${t}</span></div>`).join('')}</div>`,
+      `<h3 class="h4" data-fit="25">Before this closes${n ? ', ' + n : ''}</h3><p class="m" style="margin-top:5px">${custom ? linkifyMsg(custom) : 'Your link is open. All of this is on it:'}</p><div class="ck4">${cks.map((t) => `<div>${CK9('#12b866')}<span>${t}</span></div>`).join('')}</div>`,
       { btn: BB(a, a.text('button', 'GET STARTED NOW'), '', { c: 'rd11', h: m ? 50 : 56, f: 0.4 }), timer: 1 },
     ).replace('class="fk9 dm"', 'class="fk9 dm d36"');
   },
@@ -1533,10 +1578,11 @@ piece(
   (a) => {
     const n = a.name(),
       m = a.mobile,
+      custom = a.text('text', ''),
       subLine = PJ.bonuses > 0 ? '<div data-fit="15" style="font-weight:780;margin-top:4px">+ {Bons}</div>' : (PJ.days > 0 ? '<div data-fit="15" style="font-weight:780;margin-top:4px">+ {Guar}</div>' : '');
     a.slot('dock').innerHTML = DM(
       a,
-      `<p class="m">${a.text('text', `${n ? `<b>${n}</b>, under` : 'Under'} <var data-up>${a.under()}</var> <var data-uw>${a.under() === 1 ? 'minute' : 'minutes'}</var> now. Your link still has this on it:`)}</p><div class="sk4">${STK(a, '')}<div><div data-fit="${m ? 28 : 28}" style="font-weight:900;color:#ffe04a">{disc}</div>${subLine}</div></div>`,
+      `<p class="m">${custom ? linkifyMsg(custom) : `${n ? `<b>${n}</b>, under` : 'Under'} <var data-up>${a.under()}</var> <var data-uw>${a.under() === 1 ? 'minute' : 'minutes'}</var> now. Your link still has this on it:`}</p><div class="sk4">${STK(a, '')}<div><div data-fit="${m ? 28 : 28}" style="font-weight:900;color:#ffe04a">{disc}</div>${subLine}</div></div>`,
       {
         btn: `<a class="nb14 y16" href="${LINK()}" target="_blank"><span class="g"><b>${a.text('button', 'JOIN NOW')}</b>${AR9}</span><span class="t"><b class="ck" data-clk>00:00</b></span></a>`,
       },
@@ -1551,10 +1597,11 @@ piece(
   'Deadline DM, short note and timer',
   (a) => {
     const n = a.name(),
-      m = a.mobile;
+      m = a.mobile,
+      custom = a.text('text', '');
     a.slot('dock').innerHTML = DM(
       a,
-      `<h3 class="h4" style="font-size:${m ? 21 : 24}px">${n ? n + ', ' : ''}${MIN(a)} <var data-ml>${a.min() === 1 ? 'minute' : 'minutes'}</var> left</h3><p class="m" style="margin-top:5px">${a.text('text', "Your <b>discount, guarantee and bonuses</b> are still here. Here's your link.")}</p>`,
+      `<h3 class="h4" style="font-size:${m ? 21 : 24}px">${n ? n + ', ' : ''}${MIN(a)} <var data-ml>${a.min() === 1 ? 'minute' : 'minutes'}</var> left</h3><p class="m" style="margin-top:5px">${custom ? linkifyMsg(custom) : "Your <b>discount, guarantee and bonuses</b> are still here. Here's your link."}</p>`,
       { btn: FB(a.text('button', 'GET STARTED NOW')), timer: 1 },
     ).replace('class="fk9 dm"', 'class="fk9 dm d41"');
   },
@@ -1685,9 +1732,12 @@ function pinImage(u, hi = false) {
 }
 function warmCoreImages() {
   if (!cfg) return;
+  const ti = cfg.offer && cfg.offer.gift && cfg.offer.gift.tagImage;
+  const tagImgs = ti ? [ti.desktop ? asset(ti.desktop) : '', ti.phone ? asset(ti.phone) : ''] : [];
   [
     cfg.host && cfg.host.photo ? asset(cfg.host.photo) : '',
     cfg.offer && cfg.offer.stackImage ? asset(cfg.offer.stackImage) : '',
+    ...tagImgs,
     A('alarm'),
     A('hand'),
     A('bgb2'),
@@ -1697,8 +1747,133 @@ function warmCoreImages() {
     A('xc1'),
     A(PJ.bonuses > 0 && PJ.bonuses <= 5 ? 'xc2b' : 'xc2'),
     A('xc3'),
-    ...(PJ.ticket ? [A('t2t'), A('ticket'), A('bgt2'), A('k_tkt'), A('xc5')] : [A('t2p'), A('k_box'), A('xc4')])
+    ...(PJ.ticket ? [A('t2t'), A('ticket'), A('bgt2'), A('k_tkt'), A('xc5')] : [...(ti ? [] : [A('t2p')]), A('k_box'), A('xc4')])
   ].forEach(u => { if (u) { got.add(u); pinImage(u, true); warmDataUri(u); } });
+}
+
+/* ---------- Web Audio Sound Effects Engine (Ding w/ 10m cooldown, Subtle Ta-da on Join, Tab-Away Noise on Exit Pop) ---------- */
+const SFX_FILES = { ding: 'assets/audio/ding.wav', tada: 'assets/audio/tada.wav', exit: 'assets/audio/exit.wav' };
+const SFX_DEF_GAIN = { ding: 1.8, tada: 0.48, exit: 1.85 };
+const sfxRaw = {}, sfxBufs = {}, sfxDecoding = {};
+let rkActx = null, sfxWarmed = false;
+const sfxStats = { dingCount: 0, tadaCount: 0, exitCount: 0, suppressedDings: 0, suppressedTadas: 0, lastDingAt: 0, lastTadaAt: 0, lastSfx: '' };
+
+function getSfxCtx() {
+  try {
+    const zmSt = typeof W.__ZM_AUDIO_STATE === 'function' ? W.__ZM_AUDIO_STATE() : null;
+    if (zmSt && zmSt.ctx) return zmSt.ctx;
+    const C = W.AudioContext || W.webkitAudioContext;
+    if (C && !rkActx) rkActx = new C();
+    return rkActx;
+  } catch (_) { return null; }
+}
+
+function decodeSfxBuffer(ctx, kind) {
+  if (!ctx || sfxBufs[kind]) return Promise.resolve(sfxBufs[kind] || null);
+  if (!sfxRaw[kind]) return Promise.resolve(null);
+  if (sfxDecoding[kind]) return sfxDecoding[kind];
+  sfxDecoding[kind] = new Promise(resolve => {
+    try {
+      const copy = sfxRaw[kind].slice(0);
+      const p = ctx.decodeAudioData(copy, buf => { sfxBufs[kind] = buf; resolve(buf); }, () => resolve(null));
+      if (p && p.then) p.then(buf => { if (buf) sfxBufs[kind] = buf; resolve(buf || null); }).catch(() => resolve(null));
+    } catch (_) { resolve(null); }
+  });
+  return sfxDecoding[kind];
+}
+
+function warmSfx() {
+  if (!cfg || (cfg.sounds && cfg.sounds.off) || typeof W.fetch !== 'function') return;
+  if (!sfxWarmed) {
+    sfxWarmed = true;
+    ['pointerdown', 'keydown', 'touchend', 'click'].forEach(ev => {
+      D.addEventListener(ev, () => {
+        const ctx = getSfxCtx();
+        if (ctx && ctx.state === 'suspended') try { ctx.resume().catch(NOOP); } catch (_) {}
+        Object.keys(SFX_FILES).forEach(k => { if (sfxRaw[k] && !sfxBufs[k] && ctx) decodeSfxBuffer(ctx, k); });
+      }, { capture: true, passive: true });
+    });
+  }
+  Object.entries(SFX_FILES).forEach(([kind, rel]) => {
+    if (sfxRaw[kind]) return;
+    const u1 = asset(rel);
+    const u2 = backupBase ? backupBase + rel : '';
+    const loadFrom = u => !u ? Promise.resolve(null) : W.fetch(u, { mode: 'cors', cache: 'force-cache' }).then(r => r && r.ok ? r.arrayBuffer() : null).catch(() => null);
+    loadFrom(u1).then(ab => ab || loadFrom(u2)).then(ab => {
+      if (ab && ab.byteLength > 44) {
+        sfxRaw[kind] = ab;
+        const ctx = getSfxCtx();
+        if (ctx) decodeSfxBuffer(ctx, kind);
+      }
+    });
+  });
+}
+
+function playSfx(kind, opts = {}) {
+  try {
+    const sc = (cfg && cfg.sounds) || {};
+    if (sc.off || !SFX_FILES[kind]) return false;
+    const zmSt = typeof W.__ZM_AUDIO_STATE === 'function' ? W.__ZM_AUDIO_STATE() : null;
+    if (!opts.force && zmSt && (!zmSt.joined || zmSt.muted)) return false;
+    const now = Date.now();
+    if (kind === 'ding' && !opts.ignoreCooldown) {
+      const coolMs = (sc.dingCooldownSec != null ? +sc.dingCooldownSec : 600) * 1000;
+      if (sfxStats.lastDingAt > 0 && now - sfxStats.lastDingAt < coolMs) {
+        sfxStats.suppressedDings++;
+        return false;
+      }
+    }
+    if (kind === 'tada' && !opts.ignoreCooldown) {
+      const gapMs = sc.tadaMinGapMs != null ? +sc.tadaMinGapMs : 850;
+      if (sfxStats.lastTadaAt > 0 && now - sfxStats.lastTadaAt < gapMs) {
+        sfxStats.suppressedTadas++;
+        return false;
+      }
+    }
+    const baseGain = sc[kind + 'Gain'] != null ? +sc[kind + 'Gain'] : SFX_DEF_GAIN[kind];
+    const roomVol = zmSt && typeof zmSt.vol === 'number' ? Math.max(0, Math.min(1, zmSt.vol)) : 1;
+    const effGain = Math.max(0, Math.min(3, baseGain * roomVol));
+    if (effGain <= 0.001) return false;
+
+    const ctx = getSfxCtx();
+    const fireWebAudio = buf => {
+      if (!ctx || !buf) return false;
+      if (ctx.state === 'suspended') try { ctx.resume().catch(NOOP); } catch (_) {}
+      const src = ctx.createBufferSource();
+      const g = ctx.createGain();
+      src.buffer = buf;
+      g.gain.value = effGain;
+      src.connect(g);
+      g.connect(ctx.destination);
+      src.start(0);
+      return true;
+    };
+
+    let dispatched = false;
+    if (ctx && sfxBufs[kind]) {
+      dispatched = fireWebAudio(sfxBufs[kind]);
+    } else if (ctx && sfxRaw[kind]) {
+      dispatched = true;
+      decodeSfxBuffer(ctx, kind).then(buf => { if (buf) fireWebAudio(buf); });
+    } else if (kind === 'exit' && typeof W.__ZM_PLAY_TAB_NOISE === 'function') {
+      dispatched = !!W.__ZM_PLAY_TAB_NOISE();
+    } else if (W.Audio) {
+      const au = new W.Audio(asset(SFX_FILES[kind]));
+      au.volume = Math.min(1, effGain);
+      const p = au.play();
+      if (p && p.catch) p.catch(NOOP);
+      dispatched = true;
+    }
+
+    if (dispatched) {
+      if (kind === 'ding') { sfxStats.dingCount++; sfxStats.lastDingAt = now; }
+      else if (kind === 'tada') { sfxStats.tadaCount++; sfxStats.lastTadaAt = now; }
+      else if (kind === 'exit') { sfxStats.exitCount++; }
+      sfxStats.lastSfx = kind;
+      emit('sfx', { kind, time: T });
+    }
+    return dispatched;
+  } catch (_) { return false; }
 }
 let T = null, prevT = null, bought = false, slow = false, still = false;
 const live = {}, queue = [], log = [], warned = new Set();
@@ -2046,7 +2221,9 @@ function sizeZmTop() {
     if (live.tag) {
       css1(h, { width: '0px', height: '0px' });
       css1(hs, { transform: 'none', width: 'max-content', height: '48px' });
-      const tNat = hs.scrollWidth || 200;
+      const hasCustomTagImg = !!hs.querySelector('.gtag');
+      const kTag = hasCustomTagImg ? Math.min(1, Math.max(0.66, barH / baseH)) : k0;
+      const tNat = hs.scrollWidth || (hasCustomTagImg ? 291 : 200);
       const calcDesktopAvail = () => {
         const bw = brandEl && vis(brandEl) ? brandEl.getBoundingClientRect().width + tlGap : 0;
         const sw = tsepEl && vis(tsepEl) ? tsepEl.getBoundingClientRect().width + tlGap : 0;
@@ -2056,7 +2233,7 @@ function sizeZmTop() {
         return topBar.clientWidth - padX - topColGap - oaW - bw - sw - tw - btnW - 4;
       };
       let availForTag = calcDesktopAvail();
-      if (availForTag < tNat * k0 * 0.92 && titleWrap) {
+      if (availForTag < tNat * kTag * 0.92 && titleWrap) {
         titleWrap._rkHid = 1; titleWrap.style.display = 'none';
         if (tsepEl) { tsepEl._rkHid = 1; tsepEl.style.display = 'none'; }
         availForTag = calcDesktopAvail();
@@ -2065,7 +2242,7 @@ function sizeZmTop() {
         brandEl._rkHid = 1; brandEl.style.display = 'none';
         availForTag = calcDesktopAvail();
       }
-      const kt = Math.min(k0, Math.max(0.45, availForTag / Math.max(1, tNat)));
+      const kt = Math.min(kTag, Math.max(0.45, availForTag / Math.max(1, tNat)));
       css1(h, { width: tNat * kt + 'px', height: 48 * kt + 'px' });
       css1(hs, { width: tNat + 'px', transform: `scale(${kt})` });
       hideStubTitleIfTruncated();
@@ -2089,7 +2266,9 @@ function sizeZmTop() {
   }
   css1(h, { width: '0px', height: '0px' });
   css1(hs, { transform: 'none', width: 'max-content', height: '44px' });
-  const nat = hs.scrollWidth || 120;
+  const hasCustomTagImgM = !!(live.tag && !live.button && hs.querySelector('.gtag'));
+  const kMobMax = hasCustomTagImgM ? Math.min(1, Math.max(0.66, barH / baseH)) : k0;
+  const nat = hs.scrollWidth || (hasCustomTagImgM ? 244 : 120);
   const calcFree = () => {
     const bw = brandEl && vis(brandEl) ? brandEl.getBoundingClientRect().width : 0;
     const sw = tsepEl && vis(tsepEl) ? tsepEl.getBoundingClientRect().width + tlGap : 0;
@@ -2099,17 +2278,17 @@ function sizeZmTop() {
     return topBar.clientWidth - padX - (tlUsed > 0 ? topColGap : 0) - tlUsed - oaW - 2;
   };
   let free = calcFree();
-  if (free < nat * k0 * 0.98 && titleWrap) {
+  if (free < nat * kMobMax * 0.98 && titleWrap) {
     titleWrap._rkHid = 1; titleWrap.style.display = 'none';
     if (tsepEl) { tsepEl._rkHid = 1; tsepEl.style.display = 'none'; }
     free = calcFree();
   }
-  if (free < nat * k0 * 0.78 && brandEl) {
+  if (free < nat * kMobMax * (hasCustomTagImgM ? 0.66 : 0.78) && brandEl) {
     brandEl._rkHid = 1; brandEl.style.display = 'none';
     if (tsepEl) { tsepEl._rkHid = 1; tsepEl.style.display = 'none'; }
     free = calcFree();
   }
-  const km = Math.min(k0, Math.max(0.42, Math.max(20, free) / Math.max(1, nat)));
+  const km = Math.min(kMobMax, Math.max(0.42, Math.max(20, free) / Math.max(1, nat)));
   css1(h, { width: nat * km + 'px', height: 44 * km + 'px' });
   css1(hs, { width: nat + 'px', transform: `scale(${km})` });
   hideStubTitleIfTruncated();
@@ -2371,6 +2550,7 @@ function build(p) {
     short: !!(live.tag || queueHas('tag')) && z.m,
     side: s,
     stage: rootStage,
+    fast: fastImg,
     img: { host: fastImg(asset(cfg.host.photo)), stack: fastImg(asset(cfg.offer.stackImage)) },
     el, ms,
     left: pLeft,
@@ -2451,14 +2631,27 @@ function build(p) {
   });
   refit(p);
   clocks(rootStage, p);
+  syncCtaContainer(rootStage, p);
+  p.sky && setTimeout(() => { p.sky && p.sky.remove(); p.sky = null; }, 7000);
+  notifyZmLayout();
+  return true;
+}
+
+function syncCtaContainer(rootStage, p) {
+  if (!rootStage || !p) return;
   rootStage.querySelectorAll('a[href]').forEach(x => {
     x.rel = 'noopener';
     x.dataset.rkCode = p.code;
     if (x.getAttribute('href') === '#') x.addEventListener('click', e => e.preventDefault());
   });
-  p.sky && setTimeout(() => { p.sky && p.sky.remove(); p.sky = null; }, 7000);
-  notifyZmLayout();
-  return true;
+  if (p.spot !== 'exit' && p.spot !== 'tag' && p.spot !== 'button' && p.spot !== 'chat') {
+    const hasBtn = !!(rootStage.querySelector('a.fb, a.B, a.spl, a.nb14') || p.code === 'BOTTOM-RIGHT-DM-LINK-1');
+    const card = rootStage.querySelector('.bar, .cd, .dm, .rp, .q');
+    if (card && hasBtn) {
+      card.classList.add('rk-cta-box');
+      card.dataset.rkCode = p.code;
+    }
+  }
 }
 
 function refit(p) {
@@ -2476,6 +2669,7 @@ function refit(p) {
   s.querySelectorAll('.dm .wh .a>span').forEach(e => {
     if (e.offsetWidth > inner(e.parentElement) + 1 && e.firstChild && e.firstChild.nodeType === 3) e.firstChild.data = '';
   });
+  syncCtaContainer(s, p);
   size(p.hn);
   crowd();
   notifyZmLayout();
@@ -2532,6 +2726,11 @@ function show(code, { item = {}, stay, quiet = false, row = null, at = null } = 
     if (o && phone() && spot === 'tag') { o.still = true; guard(() => build(o), o.code); }
   }
   if (p.still && spot === 'panel') p.timers.push(setTimeout(() => alive(p) && drop(spot, 'done'), p.stay * 1000));
+  const sameMsg = !!(old && old.code === p.code && JSON.stringify(old.item || {}) === JSON.stringify(p.item || {}));
+  if (!sameMsg) {
+    if (p.code === 'EXIT-POP-1') playSfx('exit');
+    else if (p.code === 'TOP-RIGHT-MESSAGE-1' || spot === 'dm') playSfx('ding');
+  }
   say('show ' + p.code);
   emit('show', { code: p.code, time: T });
   return true;
@@ -2709,8 +2908,9 @@ const starving = () => { const v = videoEl; if (!v || v.paused || v.readyState >
 function preload(code) {
   if (!PIECES[code]) return;
   const n = NEEDS(code, PJ, phone());
+  const ti = code === 'TOP-TAG-STAY-1' && cfg.offer && cfg.offer.gift && cfg.offer.gift.tagImage;
   const l = [
-    ...n.img.map(A),
+    ...(ti ? [ti.desktop ? asset(ti.desktop) : '', ti.phone ? asset(ti.phone) : ''] : n.img.map(A)),
     ...(n.stack && cfg.offer.stackImage ? [asset(cfg.offer.stackImage)] : []),
     ...(n.host && cfg.host.photo ? [asset(cfg.host.photo)] : []),
     ...n.video.map(x => asset('assets/video/' + x + '.mp4'))
@@ -2794,6 +2994,33 @@ function parseTag(rawText) {
 }
 
 /* ---------- EverWebinar Native Sticky, Offer & Host-Message Bridge ---------- */
+function extractRichStickyText(st) {
+  if (!st || typeof st === 'string') return String(st || '').trim();
+  const elNode = st.el;
+  if (!elNode || elNode.nodeType !== 1) return String(st.text || '').trim();
+  const walk = node => {
+    let acc = '';
+    for (const c of node.childNodes) {
+      if (c.nodeType === 3) {
+        acc += c.nodeValue || '';
+      } else if (c.nodeType === 1) {
+        const tg = c.tagName.toUpperCase();
+        if (tg === 'BR') acc += '\n';
+        else if (tg === 'A' && c.href && /^https?:\/\//i.test(c.href)) {
+          const lbl = (c.textContent || '').trim();
+          const hr = c.href.trim();
+          acc += (!lbl || lbl === hr || lbl.replace(/^https?:\/\//i, '') === hr.replace(/^https?:\/\//i, '')) ? hr : `[${lbl}](${hr})`;
+        } else {
+          acc += walk(c);
+          if (/^(?:P|DIV|LI)$/.test(tg)) acc += '\n';
+        }
+      }
+    }
+    return acc;
+  };
+  return walk(elNode).replace(/[ \t]{2,}/g, ' ').replace(/\n{3,}/g, '\n\n').trim();
+}
+
 const nativeLatch = {}; // spot -> { sig, code, opts, until }
 function syncNativeSources(stickies, offerObj) {
   if (!booted || dead) return;
@@ -2803,7 +3030,7 @@ function syncNativeSources(stickies, offerObj) {
   // 1. Stickies (tagged [CODE ...] OR untagged plain sticky -> TOP-RIGHT-MESSAGE-1)
   if (Array.isArray(stickies)) {
     for (const st of stickies) {
-      const txt = String((st && st.text) || st || '').trim();
+      const txt = extractRichStickyText(st);
       if (!txt) continue;
       const parsed = parseTag(txt);
       if (parsed) {
@@ -3142,8 +3369,33 @@ function listen() {
     }
     const a = e.target.closest && e.target.closest('.rk a[data-rk-code]');
     if (a && a.getAttribute('href') !== '#') {
-      if (typeof W.__ZM_MARK_CTA_CLICK === 'function') guard(W.__ZM_MARK_CTA_CLICK, 'zmCta');
+      if (!a.classList.contains('rk-lnk') || a.href === LINK()) {
+        if (typeof W.__ZM_MARK_CTA_CLICK === 'function') guard(W.__ZM_MARK_CTA_CLICK, 'zmCta');
+      }
       emit('click', { code: a.dataset.rkCode, url: a.href, time: T });
+      return;
+    }
+    const box = e.target.closest && e.target.closest('.rk .rk-cta-box');
+    if (box && !(e.target.closest && e.target.closest('a,button,[role="button"]'))) {
+      const sel = W.getSelection ? String(W.getSelection()) : '';
+      if (sel && sel.trim().length > 0) return;
+      const innerCta = box.querySelector('a.fb[href], a.B[href], a.spl[href], a.nb14[href], a.lk11[href]');
+      const url = (innerCta && innerCta.getAttribute('href') !== '#' ? innerCta.href : '') || LINK();
+      if (url && url !== '#') {
+        if (innerCta && innerCta.getAttribute('href') !== '#') {
+          innerCta.click();
+        } else {
+          const tmp = D.createElement('a');
+          tmp.href = url;
+          tmp.target = '_blank';
+          tmp.rel = 'noopener';
+          D.body.appendChild(tmp);
+          tmp.click();
+          tmp.remove();
+          if (typeof W.__ZM_MARK_CTA_CLICK === 'function') guard(W.__ZM_MARK_CTA_CLICK, 'zmCtaBox');
+          emit('click', { code: box.dataset.rkCode || '', url, time: T });
+        }
+      }
     }
   }, true);
   D.addEventListener('keydown', e => {
@@ -3298,6 +3550,7 @@ function join(r, d) {
   if (hasZm()) notifyZmLayout();
   else if (L && atEnd) L.scrollTop = L.scrollHeight;
   if (lateBurst) { const z = real(); z.innerHTML = lateBurst.innerHTML; }
+  if (!still) playSfx('tada');
   emit('show', { code: 'CHAT-POP-1', time: T });
   return true;
 }
@@ -3372,6 +3625,11 @@ const RoomKit = {
   ingestSources: syncNativeSources,
   ingestAdminChat,
   isExitActive: () => exitOn(),
+  sfx: {
+    play: playSfx,
+    stats: () => ({ ...sfxStats, buffers: Object.keys(sfxBufs), rawLoaded: Object.keys(sfxRaw) }),
+    resetCooldown: () => { sfxStats.lastDingAt = 0; sfxStats.lastTadaAt = 0; }
+  },
   init(c) {
     if (booted) return RoomKit;
     if (/[?&]roomkit=off\b/i.test(location.search) || !c || c.enabled === false) return RoomKit;
@@ -3387,6 +3645,7 @@ const RoomKit = {
       if (backupBase && !/\/$/.test(backupBase)) backupBase += '/';
       applySettings(cfg, base);
       warmCoreImages();
+      warmSfx();
       still = computeStill();
       const n = navigator.connection;
       slow = !!(n && (n.saveData || /2g/.test(n.effectiveType || '')));
@@ -3458,6 +3717,7 @@ const RoomKit = {
     }
     applySettings(cfg, base);
     warmCoreImages();
+    warmSfx();
     still = computeStill();
     readPlan();
     Object.values(hosts).forEach(paint);
