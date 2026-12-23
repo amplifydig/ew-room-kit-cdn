@@ -466,10 +466,10 @@ const SHOWQ = (api, p0) => {
   }
   /* type */
   const hd = P.querySelector('.hd'),
-    tw = p.nx ? W - (m ? 32 : 36) : m ? W - 100 : W - 44,
+    tw = p.nx ? W - (m ? 44 : 54) : m ? W - 108 : W - 58,
     [hx, hmx] = p.hh || [104, 60];
   const lay = () => {
-    const cap = m ? (L.length > 2 ? 50 : hmx) : L.length > 2 ? 92 : hx;
+    const cap = (m ? (L.length > 2 ? 48 : hmx) : L.length > 2 ? 86 : hx) * 0.88;
     let w = tw;
     if (L.length) {
       const E = [...hd.querySelectorAll('.L')];
@@ -803,7 +803,7 @@ const BONUS = (k) => (a) => {
         ['w', 'FAST-ACTION'],
         ['g', 'BONUS #' + k],
       ],
-      ft: nm ? PO(SPL(nm), a.mobile ? 40 : 66, 'ctr nm') : '<div style="height:10px"></div>',
+      ft: nm ? PO(SPL(nm), a.mobile ? 36 : 56, 'ctr nm') : '<div style="height:10px"></div>',
     }),
   );
 };
@@ -997,7 +997,7 @@ piece(
     const m = a.mobile;
     const p = RP(
       a,
-      `<div class="hd6">${m ? PO(['YOU HAVE A'], 44, 'ctr', 0.2) + PO([UP(a.gift)], 62, 'ctr gld', 0.32) : PO(['YOU HAVE A'], 70, 'ctr', 0.2) + PO(SPL(a.gift), 108, 'ctr gld', 0.32)}</div><div class="tk6"><div style="transform:rotate(${m ? 0 : 70}deg)"><img src="${A('ticket')}" alt="" style="width:${m ? 318 : 352}px"></div></div><p class="wl9 gft6">Stay until the end to <b>activate</b> your ${a.gift}.</p>`,
+      `<div class="hd6">${m ? PO(['YOU HAVE A'], 42, 'ctr', 0.16) + PO([UP(a.gift)], 58, 'ctr gld', 0.24) : PO(['YOU HAVE A'], 64, 'ctr', 0.16) + PO(SPL(a.gift), 96, 'ctr gld', 0.24)}</div><div class="tk6"><div style="transform:rotate(${m ? 0 : 70}deg)"><img loading="eager" decoding="sync" src="${A('ticket')}" alt="" style="width:${m ? 304 : 336}px"></div></div><p class="wl9 gft6">Stay until the end to <b>activate</b> your ${a.gift}.</p>`,
       { cls: 'tc6', ray: 0, bg: `url(${A('bgt2')}) 50% 0 / 100% 100% no-repeat,#0a1c5c` },
     );
     BURST(a, { n: 80, x: 50, y: 55, w: m ? 210 : 300, to: p, d: 2000, g: 380, cols: ['#ffe27a', '#fff6d0', '#ffb52a', '#ffffff'] });
@@ -1568,7 +1568,7 @@ piece(
   (a, row) => {
     const d = row || {};
     a.slot('chat').innerHTML =
-      `<div class="fk9 jn" style="position:relative;display:flex;gap:11px;align-items:center;padding:11px 12px;border-radius:15px;animation:rk-upin .45s both,jng 2.6s both"><span style="width:36px;height:36px;border-radius:10px;background:${d.color || '#c2570c'};display:grid;place-items:center;font:800 13px RKInter;flex:none">${d.initials || ''}</span><div style="min-width:0"><p style="font:700 14.500px/1.2 RKInter">${d.name || ''} <span style="font-weight:400;opacity:.8">to Everyone</span> <span style="background:#7df5ae;color:#04391d;border-radius:20px;padding:2px 9px;font:800 11.500px RKInter;margin-left:3px;white-space:nowrap">\u2713 JOINED</span></p><p style="font:500 15.500px/1.3 RKInter;margin-top:3px;overflow-wrap:anywhere">${d.text || ''}</p></div></div>`;
+      `<div class="fk9 jn"><span class="jn-av" style="background:${d.color || '#c2570c'}">${d.initials || ''}</span><div class="jn-bd"><div class="jn-hd"><span class="jn-nm">${d.name || ''}</span><span class="jn-to">to Everyone</span><span class="jn-tg"><svg viewBox="0 0 12 12" width="10" height="10" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M2.2 6.3l2.5 2.5 5.1-5.3"/></svg>JOINED</span></div><div class="jn-tx">${d.text || ''}</div></div></div>`;
     BURST(a, { n: 34, w: 110, g: 90, d: 0, mode: 'up' });
   },
   { num: 22 },
@@ -1592,7 +1592,7 @@ piece(
     const e = XPOP(
       a,
       'x3',
-      `<div class="hd">${PO([n ? 'WAIT, ' + UP(n) + '!' : "WAIT! DON'T LEAVE!"], m ? 48 : 92, 'ctr', 0.12)}<div class="gb16"><span class="ok"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="12" fill="#19c26b"/><path d="M6.500 12.500l3.800 3.800 7.200-8" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg>Keep watching</span><span class="or">or</span><span class="no"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="12" fill="#ff2f3c"/><path d="M7.500 7.500l9 9M16.500 7.500l-9 9" stroke="#fff" stroke-width="3" stroke-linecap="round"/></svg>Leave and forfeit all of this</span></div></div><div class="c14"${gridSt}>${C.map((c, i) => `<div style="animation-delay:${(0.35 + i * 0.14).toFixed(2)}s"><div class="pic p19 ${c[0]}" style="background-image:url(${A(c[0])})"></div><div class="tt"><b data-pf="${m ? 30 : 42}">${c[1]}</b><small>${c[2]}</small></div><i style="animation-delay:${(1.25 + i * 0.16).toFixed(2)}s"><svg viewBox="0 0 24 24"><path d="M6.500 6.500l11 11M17.500 6.500l-11 11"/></svg></i></div>`).join('')}</div><div class="bt">${BB(
+      `<div class="hd">${PO([n ? 'WAIT, ' + UP(n) + '!' : "WAIT! DON'T LEAVE!"], m ? 48 : 92, 'ctr', 0.08)}<div class="gb16"><span class="ok"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="12" fill="#19c26b"/><path d="M6.500 12.500l3.800 3.800 7.200-8" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg>Keep watching</span><span class="or">or</span><span class="no"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="12" fill="#ff2f3c"/><path d="M7.500 7.500l9 9M16.500 7.500l-9 9" stroke="#fff" stroke-width="3" stroke-linecap="round"/></svg>Leave and forfeit all of this</span></div></div><div class="c14"${gridSt}>${C.map((c, i) => `<div style="animation-delay:${(0.10 + i * 0.06).toFixed(2)}s"><div class="pic p19 ${c[0]}" style="background-image:url(${A(c[0])})"></div><div class="tt"><b data-pf="${m ? 30 : 42}">${c[1]}</b><small>${c[2]}</small></div><i style="animation-delay:${(0.36 + i * 0.07).toFixed(2)}s"><svg viewBox="0 0 24 24"><path d="M6.500 6.500l11 11M17.500 6.500l-11 11"/></svg></i></div>`).join('')}</div><div class="bt">${BB(
         a,
         'KEEP WATCHING',
         '',
@@ -1689,11 +1689,15 @@ function warmCoreImages() {
     cfg.host && cfg.host.photo ? asset(cfg.host.photo) : '',
     cfg.offer && cfg.offer.stackImage ? asset(cfg.offer.stackImage) : '',
     A('alarm'),
-    A('t2p'),
-    A('t2t'),
+    A('hand'),
+    A('bgb2'),
     A('bgv'),
     A('oc_f'),
-    A('oc_white')
+    A('oc_white'),
+    A('xc1'),
+    A(PJ.bonuses > 0 && PJ.bonuses <= 5 ? 'xc2b' : 'xc2'),
+    A('xc3'),
+    ...(PJ.ticket ? [A('t2t'), A('ticket'), A('bgt2'), A('k_tkt'), A('xc5')] : [A('t2p'), A('k_box'), A('xc4')])
   ].forEach(u => { if (u) { got.add(u); pinImage(u, true); warmDataUri(u); } });
 }
 let T = null, prevT = null, bought = false, slow = false, still = false;
@@ -1992,7 +1996,7 @@ function sizeZmTop() {
   const ph = phone();
   const barH = topBar.getBoundingClientRect().height || (ph ? 42 : 48);
   const baseH = ph ? 44 : 48;
-  const k0 = Math.min(1.05, Math.max(0.7, barH / baseH));
+  const k0 = Math.min(0.85, Math.max(0.58, (barH / baseH) * 0.83));
 
   // Restore any temporarily hidden header elements before measuring
   const titleWrap = zmTitleWrap(topBar);
@@ -2128,12 +2132,12 @@ function size(n) {
   if (n === 'panel') {
     const a = h.parentNode, aw = a.clientWidth, ah = a.clientHeight; if (aw < 40 || ah < 40) return null; m = ph || ah / (aw / 363) < 610;
     const dw = m ? 390 : 363, mh = Math.max(m ? 470 : 640, (live.panel && live.panel.need) || 0); k = Math.min(aw / dw, ah / mh); w = Math.min(aw / k, m ? 520 : 460); H = ah / k; k = Math.max(k, .3);
-    css1(s, { width: w + 'px', height: H + 'px', left: (aw - w * k) / 2 + 'px', transform: `scale(${k})` }); css1(h, { background: aw - w * k > 2 ? 'var(--d)' : 'transparent' });
+    css1(s, { width: w + 'px', height: H + 'px', left: (aw - w * k) / 2 + 'px', transform: `scale(${k})` }); css1(h, { background: 'var(--d,#091330)' });
     css1(h, { top: a.scrollTop + 'px', bottom: 'auto', height: ah + 'px' });
   } else if (n === 'exit') {
     const vw = W.innerWidth, vh = (W.visualViewport && W.visualViewport.height) || W.innerHeight; m = vw < 700 && vh > vw * .9; const bx = s.querySelector('.bx'), dw = m ? 390 : 1050, dh = bx ? bx.offsetHeight + (m ? 20 : 40) : m ? 710 : 860;
-    k = Math.min(vw / dw, vh / dh, m ? 1.35 : 1.15); w = vw / k; H = vh / k; css1(s, { width: w + 'px', height: H + 'px', transform: `scale(${k})` });
-    h.classList.toggle('rk-tiny', k < .62);
+    k = Math.min((vw * (m ? 0.9 : 0.78)) / dw, (vh * (m ? 0.88 : 0.8)) / dh, m ? 0.9 : 0.78); w = vw / k; H = vh / k; css1(s, { width: w + 'px', height: H + 'px', transform: `scale(${k})` });
+    h.classList.toggle('rk-tiny', k < .58);
   } else {
     if (n === 'above' || n === 'below') {
       if (hasZm()) {
@@ -2145,26 +2149,29 @@ function size(n) {
         if (ph && stW >= 600) {
           // Stacked portrait tablet (e.g. 768x1024, 820x1180 iPad): sleek 1-row desktop stage banner instead of stretched 2-row phone bar
           m = false;
-          const targetW = stW - 24;
-          k = Math.min(1.05, Math.max(0.58, targetW / 1040));
+          const availW = Math.min(stW - 36, 820);
+          k = Math.min(0.79, Math.max(0.54, availW / 1040));
+          const targetW = Math.round(1040 * k);
           w = targetW / k;
-          css1(h, { width: targetW + 'px', margin: n === 'above' ? '6px auto 2px' : '2px auto 6px' });
+          css1(h, { width: targetW + 'px', margin: n === 'above' ? '5px auto 2px' : '2px auto 5px' });
           h._free = 999;
           h._b = null;
         } else if (ph) {
           w = stW;
           css1(h, { width: w + 'px', margin: '0' });
-          k = Math.min(1.25, Math.max(0.68, w / 390));
+          k = Math.min(0.92, Math.max(0.62, w / 446));
           w = w / k;
           h._free = 999;
         } else {
-          // Match video max width cleanly inside stage with 28px side breathing room
-          const targetW = Math.max(320, Math.min(stW - 28, Math.round((stH - 88) * 16 / 9)));
-          m = targetW < 580;
-          k = Math.min(targetW / (m ? 390 : 1040), stH < 640 ? 0.78 : (stH < 740 ? 0.88 : 1.05));
-          k = Math.max(0.58, k);
+          // Sleek, proportional stage banner above/below video (~67px tall instead of 90px)
+          const availW = Math.max(320, Math.min(stW - 44, Math.round((stH - 80) * 16 / 9)));
+          m = availW < 540;
+          const maxK = stH < 640 ? 0.68 : (stH < 740 ? 0.74 : 0.79);
+          k = Math.min(availW / (m ? 446 : 1040), maxK);
+          k = Math.max(0.52, k);
+          const targetW = m ? availW : Math.min(availW, Math.round(1040 * k));
           w = targetW / k;
-          css1(h, { width: targetW + 'px', margin: n === 'above' ? '6px auto 2px' : '2px auto 6px' });
+          css1(h, { width: targetW + 'px', margin: n === 'above' ? '5px auto 2px' : '2px auto 5px' });
           h._free = 999;
           h._b = null;
         }
@@ -2178,13 +2185,14 @@ function size(n) {
       const rawW = p.clientWidth - (n === 'chat' ? 0 : parseFloat(cs.paddingLeft) + parseFloat(cs.paddingRight));
       if (rawW < 40) return null;
       const capTablet = n !== 'chat' && rawW > 500;
-      w = capTablet ? 460 : rawW;
+      w = capTablet ? 376 : rawW;
       css1(h, { width: w + 'px', margin: capTablet ? '0 auto' : '0' });
       if (n !== 'chat') {
         const S = ANCHOR.side();
         m = ph || (S && S.clientHeight < 560) || isShortLandscape();
       }
-      k = Math.min(1.25, Math.max(.56, w / (m ? 390 : 363)));
+      const baseDiv = hasZm() ? (m ? 452 : 428) : (m ? 390 : 363);
+      k = Math.min(hasZm() ? 0.88 : 1.25, Math.max(.48, w / baseDiv));
       if (n !== 'chat') {
         const max = roomFor(n);
         if (max < 9000) {
@@ -2590,7 +2598,7 @@ function crowd() {
     const over = c ? Math.max(0, lowest(c) - c.getBoundingClientRect().bottom) : 0;
     return a.height - over < min;
   };
-  const crushed = () => ['offer', 'pin', 'dm'].some(k => live[k] && hosts[k] && !hosts[k].hidden && (hosts[k]._k || 1) < 0.56);
+  const crushed = () => ['offer', 'pin', 'dm'].some(k => live[k] && hosts[k] && !hosts[k].hidden && (hosts[k]._k || 1) < 0.48);
   const needYield = () => tight() || crushed();
   // Priority rules:
   // 1) If offer + plain host message (TOP-RIGHT-MESSAGE-1) + DM crowd a short screen, hide the plain host message FIRST so OFFER-CARD stays visible at top-right!
@@ -2736,7 +2744,7 @@ function parseTag(rawText) {
   }
   if (!foundCode) return null;
   const body = (raw.slice(0, matchIdx) + ' ' + raw.slice(matchIdx + fullMatch.length)).replace(/\s{2,}/g, ' ').trim();
-  const opts = { auto: false };
+  const opts = {};
   if (body) opts.text = body;
 
   const isDeadline = /DEADLINE/.test(foundCode);
@@ -2754,6 +2762,8 @@ function parseTag(rawText) {
       else if (key === 'left' || key === 'spotsleft') opts.spotsLeft = parseInt(val, 10);
       else if (key === 'from' || key === 'sender' || key === 'host') opts.from = val;
       else if (key === 'button' || key === 'btn' || key === 'cta') opts.button = val;
+      else if (key === 'auto') opts.auto = !/^(?:0|false|no|off)$/i.test(val);
+      else if (key === 'force') opts.auto = !/^(?:1|true|yes|on)$/i.test(val);
       return ' ';
     }).trim();
 
@@ -3232,23 +3242,36 @@ function join(r, d) {
     once('joined pop: the name or text was not found in the chat row. Set joins.name and joins.text.');
     return false;
   }
+  const origAv = hasZm() ? r.querySelector('.zm-av') : null;
+  const origColor = origAv ? getComputedStyle(origAv).backgroundColor : '';
+  const origIni = origAv ? (origAv.textContent || '').trim() : '';
   const h = D.createElement('div');
   h.className = 'rk rk-chat' + (still ? ' rk-still' : '');
   h.innerHTML = '<div class="rk-stage"><div data-s="chat"></div></div>';
   paint(h);
   const L = ANCHOR.list(), atEnd = !L || L._rkBottom !== false;
   [...r.children].forEach(c => { c.style.display = 'none'; c.setAttribute('aria-hidden', 'true'); });
-  if (hasZm()) { r.style.padding = '2px 0'; r.style.background = 'none'; r.style.border = '0'; r.style.boxShadow = 'none'; }
+  const inZm = hasZm();
+  if (inZm) {
+    r.dataset.rkJoin = '1';
+    r.style.margin = '-4px -8px';
+    r.style.padding = '0';
+    r.style.maxWidth = 'none';
+    r.style.background = 'none';
+    r.style.border = '0';
+    r.style.boxShadow = 'none';
+  }
   r.appendChild(h);
   const rCs = getComputedStyle(r);
   const w = Math.max(160, h.parentNode.clientWidth - ((parseFloat(rCs.paddingLeft) || 0) + (parseFloat(rCs.paddingRight) || 0)));
-  const k = Math.min(1.2, Math.max(.62, w / (phone() ? 366 : 335))), s = h.firstElementChild;
-  css1(s, { width: w / k + 'px', transform: `scale(${k})` });
+  const k = inZm ? 1 : Math.min(1.2, Math.max(.62, w / (phone() ? 366 : 335))), s = h.firstElementChild;
+  if (inZm) css1(s, { position: 'relative', width: '100%', transform: 'none' });
+  else css1(s, { width: w / k + 'px', transform: `scale(${k})` });
   let sky;
   const a = {
     mobile: phone(), still,
     slot: () => s.firstElementChild,
-    origin: () => ({ x: 60, y: 10 }),
+    origin: () => ({ x: 52, y: 16 }),
     sky: () => {
       const b = h.getBoundingClientRect();
       sky = D.createElement('div');
@@ -3267,10 +3290,11 @@ function join(r, d) {
   run(a, {
     name: esc(name),
     text: esc(text),
-    initials: esc(name.split(/\s+/).map(x => x[0]).join('').slice(0, 2).toUpperCase()),
-    color: colors[name.length % 6]
+    initials: esc(origIni || name.split(/\s+/).map(x => x[0]).join('').slice(0, 2).toUpperCase()),
+    color: (origColor && origColor !== 'rgba(0, 0, 0, 0)') ? origColor : colors[name.length % 6]
   });
-  css1(h, { height: s.offsetHeight * k + 'px' });
+  if (inZm) css1(h, { width: '100%', height: 'auto' });
+  else css1(h, { height: s.offsetHeight * k + 'px' });
   if (hasZm()) notifyZmLayout();
   else if (L && atEnd) L.scrollTop = L.scrollHeight;
   if (lateBurst) { const z = real(); z.innerHTML = lateBurst.innerHTML; }
@@ -3373,7 +3397,9 @@ const RoomKit = {
       go();
       let q = 0;
       new MutationObserver(() => { if (!q) q = setTimeout(() => { q = 0; guard(go, 'room watch'); }, 500); }).observe(D.body, { childList: true, subtree: true });
-      setTimeout(() => { if (!dead) ['TOP-TAG-STAY-1', 'TOP-TAG-STAY-2', 'BELOW-BANNER-DEADLINE-1'].forEach(preload); }, 1800);
+      setTimeout(() => {
+        if (!dead) [PJ.ticket ? 'TOP-TAG-STAY-2' : 'TOP-TAG-STAY-1', PJ.ticket ? 'RIGHT-PANEL-STAY-2' : 'RIGHT-PANEL-STAY-1', 'RIGHT-PANEL-WELCOME-1', 'BELOW-BANNER-DEADLINE-1'].forEach(preload);
+      }, 1800);
       if (css.ready) beat(); else css.then(beat);
     }, 'start');
     return RoomKit;
@@ -3438,7 +3464,12 @@ const RoomKit = {
     paint(zmTopBtnHost);
     Object.values(live).forEach(p => { p.still = true; guard(() => build(p), p.code); });
   },
-  now: () => ({ time: T, left: left(), showing: Object.fromEntries(Object.entries(live).map(([k, p]) => [k, p.code])) }),
+  now: () => ({
+    time: T,
+    left: left(),
+    showing: Object.fromEntries(Object.entries(live).filter(([, p]) => !(hosts[p.hn] && hosts[p.hn]._aside)).map(([k, p]) => [k, p.code])),
+    aside: Object.fromEntries(Object.entries(live).filter(([, p]) => !!(hosts[p.hn] && hosts[p.hn]._aside)).map(([k, p]) => [k, p.code]))
+  }),
   activeVideos: () => activePanelVideos.filter(v => v.isConnected).length,
   destroy() {
     Object.keys(live).forEach(s => drop(s, 'off', true));

@@ -109,5 +109,5 @@ window.ROOM_KIT_SETTINGS = {
   exitPop: { from: 'open-10:00', until: 'close', every: '5:00' }, // every = wait before it can show again
 
   /* JOINED POP on real chats. Put the tag at the end of the chat text in EverWebinar. The tag is never seen */
-  joins: { off: false, tag: '[IN]', wait: 2.8, name: '', text: '' }
+  joins: { off: false, tag: '[IN]', wait: 0.65, name: '', text: '' }
 };
