@@ -3,7 +3,7 @@ var __rk = (() => {
   "use strict";
   // src/core.js
 /* ROOM KIT / core.js : settings, tokens, clock text, precision text fitting */
-const VERSION = '1.1.6';
+const VERSION = '1.1.7';
 let PJ = {}, TKN = {}, CFG = {}, BASE = '';
 
 /* Safe text. Names and settings are written into HTML, so anything that could break it is removed. */
@@ -1932,7 +1932,21 @@ function secs(v, c = cfg, unitIfBare = 's') {
 
 const CLOSE = () => secs(cfg.clock.close);
 const OPEN = () => secs(cfg.clock.open);
-let syncAt = null;
+let syncAt = null, closedLatched = false;
+function isClosedNow(cur = clock() ?? T) {
+  if (closedLatched) return true;
+  const c = CLOSE();
+  if (c != null && cur != null && cur >= c) {
+    closedLatched = true;
+    return true;
+  }
+  const v = video();
+  if (v && v.ended && cur != null && (c != null ? cur >= c - 15 : cur > 60)) {
+    closedLatched = true;
+    return true;
+  }
+  return false;
+}
 function clock() {
   if (syncAt) return syncAt[0] + (Date.now() - syncAt[1]) / 1000;
   const r = cfg.clock && cfg.clock.read;
@@ -2844,7 +2858,7 @@ let syncingCrowdOffer = false;
 function crowd() {
   const L = ANCHOR.list(); if (!L) return;
   const o = hosts.offer, n = hosts.pin, ab = hosts.above, bl = hosts.below;
-  const min = cfg.room.minChat || (isShortLandscape() ? 38 : (phone() ? (W.innerHeight <= 700 ? 44 : 62) : 96));
+  const min = cfg.room.minChat || (isShortLandscape() ? 38 : (phone() ? (W.innerHeight <= 700 ? 44 : 62) : (W.innerHeight <= 780 ? 52 : 96)));
   [o, n, ab, bl].forEach(h => { if (h && h._aside) { h._aside = false; h.hidden = !live[h.dataset.rk]; } });
 
   // Deterministic Rule 1 (Identical on ALL browsers!): Never stack TWO big offer/deadline cards at top-right simultaneously!
@@ -3120,6 +3134,10 @@ function matchPlanForNative(spot, code, opts, curT) {
 function syncNativeSources(stickies, offerObj) {
   if (!booted || dead) return;
   const curT = clock() ?? T ?? 0;
+  if (isClosedNow(curT)) {
+    Object.keys(nativeLatch).forEach(k => delete nativeLatch[k]);
+    return;
+  }
   const seenSpots = new Set();
 
   // 1. Stickies (tagged [CODE ...] OR untagged plain sticky -> TOP-RIGHT-MESSAGE-1)
@@ -3138,6 +3156,7 @@ function syncNativeSources(stickies, offerObj) {
           const sched = matchPlanForNative(d.spot, parsed.code, parsed.opts, curT);
           const effOpts = (sched && parsed.opts.at == null) ? { ...parsed.opts, at: sched.at } : parsed.opts;
           const sig = parsed.code + '|' + JSON.stringify(parsed.opts);
+          const tSec = resolveTimerSec(effOpts);
           const curLive = live[d.spot];
           const prevLat = nativeLatch[d.spot];
           seenSpots.add(d.spot);
@@ -3230,7 +3249,7 @@ function syncNativeSources(stickies, offerObj) {
 }
 
 function ingestAdminChat(sender, msg, isHist = false) {
-  if (!booted || dead) return 0;
+  if (!booted || dead || isClosedNow()) return 0;
   const txt = String(msg == null ? '' : msg).trim();
   if (!txt) return 0;
   const parsed = parseTag(txt);
@@ -3298,6 +3317,13 @@ function step() {
   if (dead) return;
   syncDynamicAttendeeName();
   const t = clock();
+  if (closedLatched && t == null) {
+    Object.keys(nativeLatch).forEach(k => delete nativeLatch[k]);
+    Object.keys(live).forEach(s => { if (s !== 'exit') drop(s, 'closed', true); });
+    queue.length = 0;
+    away.length = 0;
+    return;
+  }
   if (t == null) {
     // Even if video hasn't started yet, tick any manually-fired custom countdown timers!
     Object.values(live).forEach(p => {
@@ -3309,10 +3335,11 @@ function step() {
   }
   const jump = prevT == null || t < prevT - 2 || t - prevT > 8;
   T = t;
-  const c = CLOSE();
-  if (c != null && t >= c) {
-    Object.keys(live).forEach(s => drop(s, 'closed', s === 'panel'));
+  if (isClosedNow(t)) {
+    Object.keys(nativeLatch).forEach(k => delete nativeLatch[k]);
+    Object.keys(live).forEach(s => { if (s !== 'exit') drop(s, 'closed', true); });
     queue.length = 0;
+    away.length = 0;
     prevT = t;
     if (!step.closed) { step.closed = 1; emit('close', {}); }
     return;
@@ -3623,7 +3650,7 @@ function row(r, old) {
   if (parsed) {
     r._rk = 1;
     r.style.display = 'none';
-    if (!old && !r.dataset.zmHist) RoomKit.fire(parsed.code, parsed.opts);
+    if (!old && !r.dataset.zmHist && !isClosedNow()) RoomKit.fire(parsed.code, parsed.opts);
     return;
   }
   const j = cfg.joins;
@@ -3637,7 +3664,7 @@ function row(r, old) {
   r._rk = 1;
   if (hasTag) strip(r, new RegExp('\\s*' + tag.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'gi'));
   const isHistorical = old || (r.dataset && r.dataset.zmHist === '1');
-  if (!isHistorical && !replay()) {
+  if (!isHistorical && !replay() && !isClosedNow()) {
     const waitMs = (j.wait == null ? 0.05 : +j.wait) * 1000;
     setTimeout(() => guard(() => join(r), 'joined pop'), waitMs);
   }
@@ -3866,7 +3893,16 @@ const RoomKit = {
     if (s) drop(s, 'hidden', true);
     else Object.keys(live).forEach(k => drop(k, 'hidden', true));
   },
-  sync(sec) { syncAt = sec == null ? null : [secs(sec), Date.now()]; guard(step, 'schedule'); },
+  sync(sec) {
+    const target = sec == null ? null : secs(sec);
+    syncAt = target == null ? null : [target, Date.now()];
+    const c = CLOSE();
+    if (target == null || c == null || target < c) {
+      closedLatched = false;
+      step.closed = 0;
+    }
+    guard(step, 'schedule');
+  },
   join,
   preload,
   purchased(v = true) {
@@ -3891,6 +3927,11 @@ const RoomKit = {
     warmSfx();
     still = computeStill();
     readPlan();
+    const curAfterSet = clock() ?? T, cAfterSet = CLOSE();
+    if (cAfterSet == null || (curAfterSet != null && curAfterSet < cAfterSet)) {
+      closedLatched = false;
+      step.closed = 0;
+    }
     Object.values(hosts).forEach(paint);
     paint(zmTopBtnHost);
     Object.values(live).forEach(p => { p.still = true; guard(() => build(p), p.code); });
