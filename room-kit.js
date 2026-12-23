@@ -1964,7 +1964,7 @@ function sizeZmTop() {
         if (tsepEl) { tsepEl._rkHid = 1; tsepEl.style.display = 'none'; }
         availForTag = calcDesktopAvail();
       }
-      if (availForTag < tNat * 0.65 && brandEl && live.button) {
+      if (availForTag < tNat * 0.56 && brandEl && live.button) {
         brandEl._rkHid = 1; brandEl.style.display = 'none';
         availForTag = calcDesktopAvail();
       }
@@ -2040,9 +2040,18 @@ function size(n) {
         const stW = zmStage ? zmStage.clientWidth : W.innerWidth;
         const stH = zmStage ? zmStage.clientHeight : W.innerHeight;
         if (isShortLandscape()) { h._free = 0; return null; }
-        if (ph) {
+        if (ph && stW >= 600) {
+          // Stacked portrait tablet (e.g. 768x1024, 820x1180 iPad): sleek 1-row desktop stage banner instead of stretched 2-row phone bar
+          m = false;
+          const targetW = stW - 24;
+          k = Math.min(1.05, Math.max(0.58, targetW / 1040));
+          w = targetW / k;
+          css1(h, { width: targetW + 'px', margin: n === 'above' ? '6px auto 2px' : '2px auto 6px' });
+          h._free = 999;
+          h._b = null;
+        } else if (ph) {
           w = stW;
-          css1(h, { width: w + 'px' });
+          css1(h, { width: w + 'px', margin: '0' });
           k = Math.min(1.25, Math.max(0.68, w / 390));
           w = w / k;
           h._free = 999;
@@ -2063,9 +2072,18 @@ function size(n) {
         const b = band(n); if (!b) return null; m = b.w < 600; k = Math.min(b.w / (m ? 390 : 1040), cfg.room.maxBar || 1.35); if (!m && b.free > 20) k = Math.min(k, Math.max(b.free / 92, .62)); h._free = b.w < 320 ? 0 : b.free; w = b.w / k; css1(h, { left: b.x + 'px', width: b.w + 'px' }); h._b = b;
       }
     } else {
-      const p = h.parentNode, cs = getComputedStyle(p); w = p.clientWidth - (n === 'chat' ? 0 : parseFloat(cs.paddingLeft) + parseFloat(cs.paddingRight)); if (w < 40) return null; k = Math.min(1.3, Math.max(.62, w / (ph ? 390 : 363))); css1(h, { width: w + 'px' });
+      const p = h.parentNode, cs = getComputedStyle(p);
+      const rawW = p.clientWidth - (n === 'chat' ? 0 : parseFloat(cs.paddingLeft) + parseFloat(cs.paddingRight));
+      if (rawW < 40) return null;
+      const capTablet = n !== 'chat' && rawW > 500;
+      w = capTablet ? 460 : rawW;
+      css1(h, { width: w + 'px', margin: capTablet ? '0 auto' : '0' });
       if (n !== 'chat') {
-        const S = ANCHOR.side(); m = ph || (S && S.clientHeight < 560) || isShortLandscape();
+        const S = ANCHOR.side();
+        m = ph || (S && S.clientHeight < 560) || isShortLandscape();
+      }
+      k = Math.min(1.25, Math.max(.56, w / (m ? 390 : 363)));
+      if (n !== 'chat') {
         const max = roomFor(n);
         if (max < 9000) {
           const effMax = Math.max(44, max);
@@ -2074,10 +2092,11 @@ function size(n) {
             h.toggleAttribute('data-m', m);
             const t = s.offsetHeight * k;
             if (t <= effMax + 0.5) break;
-            k = Math.max(.34, k * Math.sqrt(effMax / t) * (i ? .97 : .99));
+            k = Math.max(.36, k * Math.sqrt(effMax / t) * (i ? .97 : .99));
           }
         }
       }
+      h._k = k;
       w = w / k;
     }
     css1(s, { width: w + 'px', transform: `scale(${k})` }); h.toggleAttribute('data-m', m); H = s.offsetHeight;
@@ -2410,21 +2429,23 @@ function crowd() {
     const over = c ? Math.max(0, lowest(c) - c.getBoundingClientRect().bottom) : 0;
     return a.height - over < min;
   };
+  const crushed = () => ['offer', 'pin', 'dm'].some(k => live[k] && hosts[k] && !hosts[k].hidden && (hosts[k]._k || 1) < 0.56);
+  const needYield = () => tight() || crushed();
   // Priority rules:
   // 1) If offer + plain host message (TOP-RIGHT-MESSAGE-1) + DM crowd a short screen, hide the plain host message FIRST so OFFER-CARD stays visible at top-right!
   // 2) If offer + deadline pin (TOP-RIGHT-DEADLINE-1..3) crowd, let offer step aside briefly while the 50-75s deadline message displays, then return immediately!
   const pinIsPlainMsg = live.pin && live.pin.code === 'TOP-RIGHT-MESSAGE-1';
-  if (live.offer && live.pin && pinIsPlainMsg && n && tight()) {
+  if (live.offer && live.pin && pinIsPlainMsg && n && needYield()) {
     n._aside = true; n.hidden = true; resizeVisCards();
   }
-  if ((live.pin && !n?._aside || live.dm) && live.offer && o && tight()) {
+  if ((live.pin && !n?._aside || live.dm) && live.offer && o && needYield()) {
     o._aside = true; o.hidden = true; resizeVisCards();
   }
-  if (live.dm && live.pin && !n?._aside && n && tight()) {
+  if (live.dm && live.pin && !n?._aside && n && needYield()) {
     n._aside = true; n.hidden = true;
     if (o && o._aside) {
       o._aside = false; o.hidden = false; resizeVisCards();
-      if (tight()) { o._aside = true; o.hidden = true; }
+      if (needYield()) { o._aside = true; o.hidden = true; }
     }
     resizeVisCards();
   }
@@ -3178,6 +3199,7 @@ const RoomKit = {
       go();
       let q = 0;
       new MutationObserver(() => { if (!q) q = setTimeout(() => { q = 0; guard(go, 'room watch'); }, 500); }).observe(D.body, { childList: true, subtree: true });
+      setTimeout(() => { if (!dead) ['TOP-TAG-STAY-1', 'TOP-TAG-STAY-2', 'BELOW-BANNER-DEADLINE-1'].forEach(preload); }, 1800);
       if (css.ready) beat(); else css.then(beat);
     }, 'start');
     return RoomKit;
