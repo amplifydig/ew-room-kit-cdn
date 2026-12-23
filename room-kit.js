@@ -3,7 +3,7 @@ var __rk = (() => {
   "use strict";
   // src/core.js
 /* ROOM KIT / core.js : settings, tokens, clock text, precision text fitting */
-const VERSION = '1.1.8';
+const VERSION = '1.1.9';
 let PJ = {}, TKN = {}, CFG = {}, BASE = '';
 
 /* Safe text. Names and settings are written into HTML, so anything that could break it is removed. */
@@ -2436,14 +2436,14 @@ function size(n) {
       if (n !== 'chat') {
         const S = ANCHOR.side();
         sideH = S ? S.clientHeight : W.innerHeight;
-        // Offer card switches to sleek compact horizontal layout when a Bottom-Right DM is also active on < 940px tall screens so BOTH stay full-width & readable!
-        m = ph || sideH < 560 || isShortLandscape() || (n === 'offer' && !!(live.dm && sideH < 940));
+        // Offer card switches to sleek compact horizontal layout when a Bottom-Right DM is also active on < 1160px tall screens so BOTH stay full-width & readable with generous live chat in between!
+        m = ph || sideH < 560 || isShortLandscape() || (n === 'offer' && !!(live.dm && sideH < 1160));
       }
       // Full-width readable card scale (never vertically crush cards into microscopic text!)
       const baseDiv = hasZm() ? (m ? 398 : 374) : (m ? 390 : 363);
       let maxCardK = hasZm() ? 1.12 : 1.25;
-      if (n !== 'chat' && !ph && live.offer && live.dm && !(hosts.offer && hosts.offer._aside) && sideH < 760) {
-        maxCardK = Math.max(0.84, Math.min(maxCardK, (sideH - 190) / 520));
+      if (n !== 'chat' && !ph && live.offer && live.dm && !(hosts.offer && hosts.offer._aside) && sideH < 780) {
+        maxCardK = Math.max(0.85, Math.min(maxCardK, (sideH - 208) / 520));
       }
       k = Math.min(maxCardK, Math.max(.72, w / baseDiv));
       h._k = k;
@@ -2864,7 +2864,7 @@ let syncingCrowdOffer = false;
 function crowd() {
   const L = ANCHOR.list(); if (!L) return;
   const o = hosts.offer, n = hosts.pin, ab = hosts.above, bl = hosts.below;
-  const min = cfg.room.minChat || (isShortLandscape() ? 38 : (phone() ? (W.innerHeight <= 700 ? 44 : 62) : (W.innerHeight <= 780 ? 52 : 96)));
+  const min = cfg.room.minChat || (isShortLandscape() ? 38 : (phone() ? (W.innerHeight <= 700 ? 44 : 62) : (W.innerHeight <= 780 ? 44 : 96)));
   [o, n, ab, bl].forEach(h => { if (h && h._aside) { h._aside = false; h.hidden = !live[h.dataset.rk]; } });
 
   // Deterministic Rule 1 (Identical on ALL browsers!): Never stack TWO big offer/deadline cards at top-right simultaneously!
@@ -2875,10 +2875,10 @@ function crowd() {
     o._aside = true; o.hidden = true;
   }
 
-  // If OFFER-CARD is visible and a Bottom-Right DM just appeared or closed on a <940px tall screen, rebuild OFFER-CARD smoothly between compact-horizontal and tall-vertical!
+  // If OFFER-CARD is visible and a Bottom-Right DM just appeared or closed on a <1160px tall screen, rebuild OFFER-CARD smoothly between compact-horizontal and tall-vertical!
   if (!syncingCrowdOffer && live.offer && o && !o.hidden) {
     const S = ANCHOR.side(), sideH = S ? S.clientHeight : W.innerHeight;
-    const wantOfferMob = phone() || sideH < 560 || isShortLandscape() || !!(live.dm && sideH < 940);
+    const wantOfferMob = phone() || sideH < 560 || isShortLandscape() || !!(live.dm && sideH < 1160);
     if (live.offer.m !== wantOfferMob) {
       syncingCrowdOffer = true;
       live.offer.still = true;
