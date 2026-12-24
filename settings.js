@@ -1,14 +1,16 @@
-/* ROOM KIT SETTINGS : Impact Clients / Richard Yu / AI Arbitrage Method Workshop
-   This is the only file you edit for a project. See SETTINGS.md for every line. */
+/* ROOM KIT SETTINGS, TIMES COME FROM EVERWEBINAR : Impact Clients / Richard Yu / AI Arbitrage Method Workshop
+   This is the only file you edit for a project. Every line is explained right here and in the handover. */
 window.ROOM_KIT_SETTINGS = {
   id: 'ic-ai-arbitrage',
   enabled: true,
-  motion: 'always',
-  assets: '',                                   // web address of the hosted "dist" folder, ending in /   (empty = same folder as room-kit.min.js)
+  assets: 'https://cdn.jsdelivr.net/gh/amplifydig/ew-room-kit-cdn@v3.1.0/', // web address of the hosted "dist" folder, ending in /
 
   /* ============ SWAP THESE FOR EVERY PROJECT ============ */
-  attendee: { firstName: '{NAME}' },            // 1. the first name tag. Put your platform's own tag here. If it is empty or never fills in, the kit uses
-                                                //    EverWebinar's own first name, and if there is none every line still reads right without a name
+  attendee: {
+    firstName: function () {
+      return (typeof window.__ZM_GET_VIEWER_NAME === 'function' && window.__ZM_GET_VIEWER_NAME()) || '{NAME}';
+    }
+  },
   program: 'AI Arbitrage Blueprint',            // 2. program name
   workshop: 'AI Arbitrage Method Workshop',     // 3. workshop name
   host: {
@@ -22,10 +24,25 @@ window.ROOM_KIT_SETTINGS = {
     guaranteeDays: 90,                          // 9. guarantee days
     bonuses: ['Green Light Approvals', '$1,000 Commission Match', 'Profit Boosters Masterclass', '12 Weeks Of Coaching Clinics', '1-On-1 Tax Savings Call', '$20M Case Study Vault'],
                                                 // 10. bonus names in order. The panels number them 1, 2, 3 by themselves
-    gift: { type: 'box', name: 'Mystery Box',
-      tagImage: { desktop: 'assets/client/richard-yu/mystery-box-tag-desktop.webp', phone: 'assets/client/richard-yu/mystery-box-tag-phone.webp' } }, // 11. 'box' + 'Mystery Box'  or  'ticket' + 'Golden Ticket'. Swaps every gift piece
-    spots: 50,                                  // 12. REAL number of spots. 0 = the spots panels never show
-    spotsLeft: 33                               // 13. REAL number left when RIGHT-PANEL-SPOTS-2 shows
+    gift: {
+      type: 'box',
+      name: 'Mystery Box',
+      tagImage: {
+        desktop: 'assets/client/richard-yu/mystery-box-tag-desktop.webp',
+        phone: 'assets/client/richard-yu/mystery-box-tag-phone.webp'
+      }
+    },                                          // 11. 'box' + 'Mystery Box' or 'ticket' + 'Golden Ticket'. Swaps every gift piece
+    spots: 50,                                  // 12. REAL number of spots. 0 = the spots pieces never show
+    spotsLeft: 33,                              // 13. REAL number left. You can also type it in the tag: [TOP-RIGHT-SPOTS-1 #33]
+    spotsColors: ['#3a3d4a', '#12141d', '#000000'], // the big number on TOP-RIGHT-SPOTS-1: top, middle, bottom color
+    priceWords: 'just',                         // 14. the words before today's price. 'just' when there is one price
+    priceNow: '$1,997',                         // 15. today's price
+    priceFull: '$4,000',                        // 16. the price after the workshop
+    goneLater: 'The guarantee is gone',         // 17. one more thing they lose if they wait, like 'The guarantee is gone'. Must be true
+    bonusValue: '$7,288',                       // 18. what all bonuses are worth together, like '$7,088'. Empty = no value is shown
+    codes: [{ what: '$2,000 off' }, { what: '6 bonuses' }, { what: 'Mystery Box' }], // 19. codes on the order page, up to 3
+    showCodeNames: false,                       // the 3 codes banner says Applied next to each one. true = it shows the code names instead
+    linkText: ''                                // 20. how the link reads on the pieces. Empty = the buy link without https
   },
 
   /* COLORS (optional) */
@@ -36,15 +53,33 @@ window.ROOM_KIT_SETTINGS = {
   },
 
   /* THE CLOCK. Times are minutes into the webinar video */
-  clock: { open: '1:22:47', close: '2:33:54' }, // open = the link drops. close = 00:00 on every timer
+  clock: {
+    open: '1:22:47',
+    close: '2:33:54',
+    showUnder: '60:00',
+    read: function () {
+      if (typeof window.__ZM_VIDEO_SEC === 'function') return window.__ZM_VIDEO_SEC();
+      var l = document.querySelectorAll('video');
+      for (var i = 0; i < l.length; i++) {
+        var v = l[i];
+        if (!v.closest('.rk') && isFinite(v.currentTime) && (v.readyState > 0 || v.currentTime > 0)) return v.currentTime;
+      }
+      return null;
+    }
+  },
 
-  /* WHERE THINGS GO. Auto-detects #zm-app (Zoom Live Room) automatically; selectors below are fallbacks only */
+  /* showUnder: no countdown shows while there is more time left than this. So a countdown piece never goes in before that.
+     maxUp: nothing but the top row and the offer card stays longer than this, even if an end time is typed wrong. */
+  maxUp: '5:00',
+
+  /* WHERE THINGS GO. CSS selectors in the real room. Run RoomKit.check() to test them */
   room: {
-    top: '#zm-top, .navbar',                    // top row
+    top: '#zm-top',                             // top row
+    topBefore: '#zm-onair',                     // place top tag/button before the ON AIR badge
     main: '#zm-stage',                          // box around the video
-    video: '',                                  // empty = the live webinar <video>
-    side: '#zm-side',                           // whole right column
-    chat: '#zm-cscr, ul.chat_list',             // scrolling list of chat messages
+    video: '#zm-vslot',                         // exact 16:9 docked video slot
+    side: '#zm-side',                           // whole right column. MUST be set
+    chat: '#zm-cscr',                           // scrolling list of chat messages
     leave: '#zm-bleave'                         // Leave button, for the exit pop
   },
 
@@ -53,29 +88,19 @@ window.ROOM_KIT_SETTINGS = {
     'TOP-RIGHT-MESSAGE-1': { from: 'Workshop Team', text: 'Welcome! Ask your questions in the Q&A. Replay details go out by email after the workshop.' }
   },
 
-  /* WHAT SHOWS WHEN
-     at     when it comes up:  '1:22:47'  or  'open+0:20'  or  'close-15:00'
-     until  when it leaves (same formats). Or  for: '2:00'  = how long it stays
-     Right panels stay 14 seconds by themselves, so they only need "at".
-     off: true  switches a line off without deleting it. */
-  schedule: [
-    /* Persistent top/stage bars backing EverWebinar's single-sticky slot so overlapping pin stickies never drop active tags/banners */
-    { code: 'TOP-TAG-STAY-1',          at: '0:07:10', until: '1:21:33' },
-    { code: 'TOP-BUTTON-1',            at: '1:22:47', until: '2:33:54' },
-    { code: 'TOP-BANNER-OPEN-1',       at: '1:22:47', until: '1:56:48' },
-    { code: 'TOP-TAG-DEADLINE-1',      at: '1:28:54', until: '2:13:54', timer: '65' },
-    { code: 'TOP-BANNER-DEADLINE-1',   at: '1:56:50', until: '2:16:28', timer: '37:04' },
-    { code: 'TOP-TAG-DEADLINE-2',      at: '2:13:54', until: '2:33:54', timer: '20' },
-    { code: 'TOP-BANNER-DEADLINE-2',   at: '2:16:32', until: '2:33:54', timer: '17:22' },
-    { code: 'BELOW-BANNER-DEADLINE-1', at: '2:29:54', until: '2:33:54', timer: '4' }
-  ],
+  /* Empty on purpose. The times are entered in EverWebinar with their tags. Never use both. */
+  schedule: [],
 
-  /* LEAVING. Starts once the discount, guarantee and all six bonuses have been revealed */
-  exitPop: { from: '1:19:20', until: 'close', every: '5:00' }, // every = wait before it can show again
-
-  /* SOUND EFFECTS (10m cooldown between host/DM dings, 3m cooldown between joined chat audios, tab-away exit sound) */
-  sounds: { off: false, dingCooldownSec: 600, tadaCooldownSec: 180, dingGain: 1.8, tadaGain: 0.48, exitGain: 1.85 },
+  /* LEAVING. Starts 10 minutes before the link drops */
+  exitPop: {
+    from: 'open-10:00',
+    until: 'close',
+    every: '5:00',
+    onLeave: function () {
+      if (typeof window.__ZM_PERFORM_LEAVE === 'function') window.__ZM_PERFORM_LEAVE();
+    }
+  },
 
   /* JOINED POP on real chats. Put the tag at the end of the chat text in EverWebinar. The tag is never seen */
-  joins: { off: false, tag: '[IN]', wait: 0.65, name: '', text: '' }
+  joins: { off: true, tag: '[IN]', wait: 3, name: '', text: '' }
 };
