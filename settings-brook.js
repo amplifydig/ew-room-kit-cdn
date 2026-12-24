@@ -3,7 +3,7 @@
 window.ROOM_KIT_SETTINGS = {
   id: 'ht-one-order-away',
   enabled: true,
-  assets: 'https://cdn.jsdelivr.net/gh/amplifydig/ew-room-kit-cdn@v3.1.1/', // web address of the hosted "dist" folder, ending in /
+  assets: 'https://cdn.jsdelivr.net/gh/amplifydig/ew-room-kit-cdn@v3.1.2/', // web address of the hosted "dist" folder, ending in /
 
   /* ============ SWAP THESE FOR EVERY PROJECT ============ */
   attendee: {
