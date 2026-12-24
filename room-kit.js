@@ -1649,7 +1649,7 @@ piece(
    THE FAVORITES. Every size runs through z(), which scales the 372 wide design to the real column.
    data-nf="w,max": the line is one row, never wider than w (0 to 1 = share of its box) and never bigger than max px.
    ===================================================================================================== */
-const Z3 = (a, d = 388) => { const k = a.w / d; return (n) => (n * k).toFixed(2) + 'px'; };
+const Z3 = (a, d = 372) => { const k = a.w / d; return (n) => (n * k).toFixed(2) + 'px'; };
 const X3 = (t, z, st = '', nf = '') => `<div class="x" ${nf ? `data-nf="${nf}"` : ''} style="font-size:${z};${st}">${t}</div>`;
 const L3 = (t, z, w = 100, st = '', nf = '') => `<span class="l" ${nf ? `data-nf="${nf}"` : ''} style="--w:${w}%;font-size:${z};${st}">${t}</span>`;
 const SVG3 = (v, b, s, st = '') => `<svg aria-hidden="true" viewBox="0 0 ${v} ${v}" style="width:${s};height:${s};flex:none;display:block;${st}">${b}</svg>`;
@@ -2263,13 +2263,13 @@ function getSpotBox(spot) {
 }
 
 /* Put a host in the room. Returns false when the room has no place for it. */
-const zmTl = topBar => (D.getElementById('zm-ax-topl') && D.getElementById('zm-ax-topl').parentElement) || (D.getElementById('zm-brand-top') && D.getElementById('zm-brand-top').parentElement) || (topBar && topBar.firstElementChild) || topBar;
-const zmTr = topBar => (D.getElementById('zm-onair') && D.getElementById('zm-onair').parentElement) || (D.getElementById('zm-ax-topr') && D.getElementById('zm-ax-topr').parentElement) || (topBar && topBar.lastElementChild) || topBar;
+const zmTl = topBar => (topBar && topBar.querySelector(':scope > .zm-tl')) || topBar;
+const zmTr = topBar => (topBar && topBar.querySelector(':scope > .zm-tr')) || topBar;
 const zmBrand = topBar => D.getElementById('zm-brand-top') || (topBar && topBar.querySelector('.zm-brand'));
 const zmTitleWrap = topBar => (D.getElementById('zm-title') && D.getElementById('zm-title').parentElement) || (topBar && topBar.querySelector('.zm-tinfo-wrap'));
 const zmTsep = (brandEl, titleWrap) => (brandEl && brandEl.nextElementSibling && brandEl.nextElementSibling !== titleWrap && brandEl.nextElementSibling.id !== 'zm-ax-topl' && !brandEl.nextElementSibling.classList.contains('rk')) ? brandEl.nextElementSibling : null;
 const zmStageIn = () => D.getElementById('zm-stage-in') || (D.getElementById('zm-vslot') && D.getElementById('zm-vslot').parentElement);
-const zmCstage = () => D.getElementById('zm-cstage') || (D.getElementById('zm-cscr') && D.getElementById('zm-cscr').parentElement);
+const zmCstage = () => { const cs = D.getElementById('zm-cstage'); if (cs) return cs; const cr = D.getElementById('zm-cscr'); return cr && cr.parentElement && cr.parentElement.id !== 'zm-side' ? cr.parentElement : cr; };
 const zmShdr = side => (D.getElementById('zm-shdr-r') && D.getElementById('zm-shdr-r').parentElement) || (side && side.firstElementChild);
 
 function place(n) {
@@ -2393,7 +2393,8 @@ function sizeZmTop() {
   const titleEl = D.getElementById('zm-title');
   const brandEl = zmBrand(topBar);
   const tsepEl = zmTsep(brandEl, titleWrap);
-  [titleWrap, brandEl, tsepEl].forEach(e => { if (e && e._rkHid) { e.style.display = ''; e._rkHid = 0; } });
+  const onAirRestore = D.getElementById('zm-onair');
+  [titleWrap, brandEl, tsepEl, onAirRestore].forEach(e => { if (e && e._rkHid) { e.style.display = ''; e._rkHid = 0; } });
   const hideStubTitleIfTruncated = () => {
     if (!titleWrap || !vis(titleWrap) || !titleEl) return false;
     if ((titleEl.scrollWidth > titleEl.clientWidth + 2 && titleEl.clientWidth < 165) || titleEl.clientWidth < 115) {
@@ -2489,16 +2490,21 @@ function sizeZmTop() {
     const sw = tsepEl && vis(tsepEl) ? tsepEl.getBoundingClientRect().width + tlGap : 0;
     const fullTw = titleWrap && vis(titleWrap) ? Math.max(titleWrap.getBoundingClientRect().width, (titleEl ? titleEl.scrollWidth : 0) + 30) : 0;
     const tw = fullTw > 0 ? fullTw + (bw ? tlGap : 0) : 0;
+    const curOaW = onAirEl && vis(onAirEl) ? onAirEl.getBoundingClientRect().width + trGap : 0;
     const tlUsed = bw + sw + tw;
-    return topBar.clientWidth - padX - (tlUsed > 0 ? topColGap : 0) - tlUsed - oaW - 2;
+    return topBar.clientWidth - padX - (tlUsed > 0 ? topColGap : 0) - tlUsed - curOaW - 2;
   };
   let free = calcFree();
-  if (free < nat * kMobMax * 0.98 && titleWrap) {
+  if (free < nat * kMobMax * 0.98 && titleWrap && vis(titleWrap)) {
     titleWrap._rkHid = 1; titleWrap.style.display = 'none';
     if (tsepEl) { tsepEl._rkHid = 1; tsepEl.style.display = 'none'; }
     free = calcFree();
   }
-  if (free < nat * kMobMax * (hasCustomTagImgM ? 0.66 : 0.78) && brandEl) {
+  if (free < nat * kMobMax * 0.98 && onAirEl && vis(onAirEl)) {
+    onAirEl._rkHid = 1; onAirEl.style.display = 'none';
+    free = calcFree();
+  }
+  if (free < nat * kMobMax * (hasCustomTagImgM ? 0.96 : 0.78) && brandEl && vis(brandEl)) {
     brandEl._rkHid = 1; brandEl.style.display = 'none';
     if (tsepEl) { tsepEl._rkHid = 1; tsepEl.style.display = 'none'; }
     free = calcFree();
@@ -2564,11 +2570,11 @@ function size(n) {
         const b = band(n); if (!b) return null;
         m = b.w < 580;
         const isN3 = !!s.querySelector('.n3');
-        const maxB = cfg.room.maxBar || (isN3 ? 0.90 : 0.85);
+        const maxB = cfg.room.maxBar || (isN3 ? 0.98 : 0.94);
         k = Math.min(b.w / (m ? 390 : 1040), maxB);
         if (!m && b.free > 20) k = Math.min(k, Math.max(b.free / (isN3 ? 104 : 92), 0.56));
         h._free = b.w < 320 ? 0 : b.free;
-        const bw = m ? b.w : Math.min(b.w, Math.round(1040 * k * (isN3 ? 1.03 : 1.01)));
+        const bw = m ? b.w : Math.min(b.w, Math.round((isN3 ? 1140 : 1080) * k));
         w = bw / k;
         css1(h, { left: (b.x + (b.w - bw) / 2) + 'px', width: bw + 'px' });
         h._b = b;
@@ -2589,22 +2595,22 @@ function size(n) {
       }
       const isN3Card = !!s.querySelector('.n3');
       if (isN3Card) {
-        // .n3 Favorites already scale internally via Z3(a, 388) — keep stage at 1.0x so there is ZERO double-scaling!
+        // .n3 Favorites already scale internally via Z3(a, 372) — keep stage at 1.0x unless roomFor(n) height cap trims tall cards (e.g. WAIT-1 / PRICE-1 on phone)!
         k = Math.min(1.0, Math.max(0.72, w / (m ? 380 : 356)));
-        if (n !== 'chat') {
-          const max = roomFor(n);
-          if (max > 80) {
-            for (let i = 0; i < 3; i++) {
-              css1(s, { width: w / k + 'px', transform: `scale(${k})` }); h.toggleAttribute('data-m', m);
-              const t = s.offsetHeight * k;
-              if (t <= max + 1) break;
-              k = Math.max(0.58, k * Math.sqrt(max / t) * (i ? 0.985 : 1));
-            }
-          }
-        }
       } else {
         const baseDiv = hasZm() ? (m ? 440 : 416) : (m ? 390 : 363);
         k = Math.min(hasZm() ? 0.88 : 1.25, Math.max(.68, w / baseDiv));
+      }
+      if (n !== 'chat') {
+        const max = roomFor(n);
+        if (max > 60) {
+          for (let i = 0; i < 4; i++) {
+            css1(s, { width: w / k + 'px', transform: `scale(${k})` }); h.toggleAttribute('data-m', m);
+            const t = s.offsetHeight * k;
+            if (t <= max + 1) break;
+            k = Math.max(0.50, k * Math.sqrt(max / t) * (i ? 0.98 : 1));
+          }
+        }
       }
       h._k = k;
       w = w / k;
@@ -2628,7 +2634,7 @@ function roomFor(n) {
     .filter(k => k !== n && hosts[k] && hosts[k].isConnected && !hosts[k].hidden)
     .reduce((x, k) => x + hosts[k].offsetHeight, 0);
   const extra = q === L ? 0 : Math.max(0, q.clientHeight - L.offsetHeight);
-  const minChatReserve = isShortLandscape() ? 40 : (phone() ? (W.innerHeight <= 700 ? 44 : 68) : 108);
+  const minChatReserve = isShortLandscape() ? 36 : (phone() ? (W.innerHeight <= 700 ? 34 : 46) : (S.clientHeight < 760 ? 110 : 165));
   return S.clientHeight - own - siblingsRk - extra - minChatReserve;
 }
 
@@ -2658,21 +2664,21 @@ function fit(root, m) {
   }
   $$('[data-pf]').forEach(e => { const w = inner(e.parentElement); if (w > 0) FIT(e, w, +e.dataset.pf); });
   $$('.spl .fx6').forEach(f => f.classList.add('fzq19'));
-  $('[data-fit]').forEach(e => {
+  $$('[data-fit]').forEach(e => {
     const mx = +e.dataset.fit, w = inner(e.parentElement);
     if (w <= 0) return;
     e.style.fontSize = mx + 'px';
     const z = e.scrollWidth;
     if (z > w) e.style.fontSize = Math.max(8.5, Math.floor(mx * w / z * 10) / 10) + 'px';
   });
-  $('[data-nf]').forEach(e => {
+  $$('[data-nf]').forEach(e => {
     const [q, mx] = e.dataset.nf.split(',').map(Number), w = inner(e.parentElement) * q;
     if (w <= 0) return;
     e.style.fontSize = mx + 'px';
     const z = e.offsetWidth;
     if (z > w) e.style.fontSize = Math.max(8, Math.floor(mx * w / z * 100) / 100) + 'px';
   });
-  $('[data-at]').forEach(e => {
+  $$('[data-at]').forEach(e => {
     const b = e.parentElement, W0 = b.clientWidth, H0 = b.clientHeight, [x, y] = e.dataset.at.split(',').map(Number), s = Math.max(W0 / 724, H0 / 1796);
     if (!W0) return;
     e.style.left = x * 724 * s + (W0 - 724 * s) / 2 + 'px';
@@ -2794,6 +2800,9 @@ function build(p) {
   const rootStage = (p.spot === 'button' && hasZm() && !phone()) ? ensureZmTopBtnHost().firstElementChild : s;
   const { sp, sl } = itemSpots(p.item);
   const pLeft = () => pieceLeft(p);
+  const isColCard = /^(offer|pin|dm)$/.test(p.hn);
+  const rawColW = isColCard && h.parentNode ? (h.parentNode.clientWidth > 500 ? 376 : h.parentNode.clientWidth) : z.w;
+  const unscaledInnerW = Math.max(180, rawColW - (isColCard ? (z.m ? 24 : 28) : (z.m ? 22 : 20)) - (p.code === 'OFFER-CARD-2' ? 6 : 0));
 
   const a = {
     gift: /-2$/.test(p.code) ? (PJ.ticket ? PJ.gift : 'Golden Ticket') : (PJ.ticket ? 'Mystery Box' : PJ.gift),
@@ -2813,7 +2822,7 @@ function build(p) {
     under: () => Math.max(1, Math.ceil(pLeft() / 60)),
     less: () => Math.max(1, Math.ceil(pLeft() / 60)),
     clock: clockOn(p),
-    w: Math.max(200, z.w - (z.m ? 22 : 20)),
+    w: unscaledInnerW,
     count: (p.item && (+p.item.count || +p.item.spotsLeft)) || 0,
     get stay() { return p.stay * 1000; },
     text: (k, d) => {
@@ -2844,7 +2853,6 @@ function build(p) {
   a.stage = p.hn === 'panel' ? { appendChild: n => a.sky().appendChild(n) } : rootStage;
   a.room = { querySelectorAll: q => rootStage.querySelectorAll(q) };
   def.run(a, p.row);
-  if (rootStage.querySelector('.n3')) { const z2 = size(p.hn); if (z2) { z = z2; p.m = z2.m; a.w = Math.max(200, z2.w - (z2.m ? 22 : 20)); def.run(a, p.row); } }
   WALK(rootStage);
   rootStage.querySelectorAll('img').forEach(orig => {
     const du = orig.src && dataUriMap.get(orig.src);
@@ -2894,21 +2902,46 @@ function build(p) {
   return true;
 }
 
+function isFullSurfaceClickable(p) {
+  if (!p || p.spot === 'exit' || p.spot === 'chat') return false;
+  if (SELLS(p.code)) return true;
+  if (/^RIGHT-PANEL-(GUARANTEE-1|BONUS-\d+)$/.test(p.code)) {
+    const cur = clock() ?? T, op = OPEN();
+    if (op != null && cur != null && cur >= op - 1) return true;
+  }
+  return false;
+}
 function syncCtaContainer(rootStage, p) {
   if (!rootStage || !p) return;
+  const url = LINK();
+  if (isFullSurfaceClickable(p) && url && url !== '#') {
+    const card = p.spot === 'button'
+      ? null
+      : p.spot === 'tag'
+        ? rootStage.querySelector('.ts')
+        : rootStage.querySelector('.bar, .cd, .dm, .rp, .q, .n3');
+    if (card) {
+      card.classList.add('rk-cta-box');
+      card.dataset.rkCode = p.code;
+      if (getComputedStyle(card).position === 'static') card.style.position = 'relative';
+      let hit = card.querySelector(':scope > a.rk-hit');
+      if (!hit) {
+        hit = D.createElement('a');
+        hit.className = 'rk-hit';
+        hit.target = '_blank';
+        hit.rel = 'noopener';
+        hit.setAttribute('aria-label', 'Open offer');
+        card.appendChild(hit);
+      }
+      hit.href = url;
+      hit.dataset.rkCode = p.code;
+    }
+  }
   rootStage.querySelectorAll('a[href]').forEach(x => {
     x.rel = 'noopener';
     x.dataset.rkCode = p.code;
     if (x.getAttribute('href') === '#') x.addEventListener('click', e => e.preventDefault());
   });
-  if (p.spot !== 'exit' && p.spot !== 'tag' && p.spot !== 'button' && p.spot !== 'chat') {
-    const hasBtn = !!(rootStage.querySelector('a.fb, a.B, a.spl, a.nb14, a.bp, a.gz3, a.spl3') || p.code === 'BOTTOM-RIGHT-DM-LINK-1');
-    const card = rootStage.querySelector('.bar, .cd, .dm, .rp, .q, .n3');
-    if (card && hasBtn) {
-      card.classList.add('rk-cta-box');
-      card.dataset.rkCode = p.code;
-    }
-  }
 }
 
 const unaside = p => { const h = hosts[p.hn]; if (h && h._aside) { h._aside = false; h.hidden = false; } };
@@ -3044,7 +3077,8 @@ function drop(spot, why, instant) {
   if (RIGHT(spot)) rightAt = performance.now();
   if (p.hn === 'panel') {
     releasePanelVideos(h);
-    setTimeout(() => { nextPanel(); freed(); }, 650);
+    if (instant) { nextPanel(); freed(); }
+    else setTimeout(() => { nextPanel(); freed(); }, 650);
   }
   say('hide ' + p.code + ' (' + why + ')');
   emit('hide', { code: p.code, why });
@@ -3566,6 +3600,9 @@ function step() {
     return;
   }
   step.closed = 0;
+  if (live.panel && live.panel.bornT != null && (t >= live.panel.bornT + live.panel.stay + 0.5 || t < live.panel.bornT - 3)) {
+    drop('panel', 'done', jump);
+  }
 
   ['tag', 'button', 'above', 'below', 'offer', 'pin', 'dm'].forEach(spot => {
     const s = plan.filter(x => x.spot === spot && x.at <= t && t < x.to && allowed(x.code)).pop();

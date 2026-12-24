@@ -66,9 +66,21 @@
     for (const [oldEl, oldV] of held.entries()) {
       if (oldEl !== el && oldV.full === full && oldV.goneAt && Date.now() - oldV.goneAt < 950) {
         held.delete(oldEl);
-        held.set(el, { full, code, goneAt: 0 });
+        // If this sticky/offer container previously held a DIFFERENT tag code, hide the previous code if no other held node uses it!
+    const prevHeld = held.get(el);
+    if (prevHeld && prevHeld.code && prevHeld.code !== code) {
+      const stillUsed = [...held.entries()].some(([kEl, kV]) => kEl !== el && kV.code === prevHeld.code);
+      if (!stillUsed) K().hide(prevHeld.code);
+    }
+    held.set(el, { full, code, goneAt: 0 });
         return;
       }
+    }
+    // If this sticky/offer container previously held a DIFFERENT tag code, hide the previous code if no other held node uses it!
+    const prevHeld = held.get(el);
+    if (prevHeld && prevHeld.code && prevHeld.code !== code) {
+      const stillUsed = [...held.entries()].some(([kEl, kV]) => kEl !== el && kV.code === prevHeld.code);
+      if (!stillUsed) K().hide(prevHeld.code);
     }
     held.set(el, { full, code, goneAt: 0 });
     fire(code, { stay: +hold || 86400, text, count, _fromTags: true, ...(timerSec != null ? { timer: timerSec } : {}) });
