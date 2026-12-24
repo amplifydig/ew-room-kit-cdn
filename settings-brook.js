@@ -3,7 +3,7 @@
 window.ROOM_KIT_SETTINGS = {
   id: 'ht-one-order-away',
   enabled: true,
-  assets: 'https://cdn.jsdelivr.net/gh/amplifydig/ew-room-kit-cdn@v3.1.0/', // web address of the hosted "dist" folder, ending in /
+  assets: 'https://cdn.jsdelivr.net/gh/amplifydig/ew-room-kit-cdn@v3.1.1/', // web address of the hosted "dist" folder, ending in /
 
   /* ============ SWAP THESE FOR EVERY PROJECT ============ */
   attendee: {
@@ -97,3 +97,4 @@ window.ROOM_KIT_SETTINGS = {
   /* JOINED POP on real chats. Put the tag at the end of the chat text in EverWebinar. The tag is never seen */
   joins: { off: true, tag: '[IN]', wait: 3, name: '', text: '' }
 };
+if (window.RoomKit && window.RoomKit.init) window.RoomKit.init(window.ROOM_KIT_SETTINGS);
