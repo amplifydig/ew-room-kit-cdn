@@ -2,80 +2,242 @@
 var __rk = (() => {
   "use strict";
   // src/core.js
-/* ROOM KIT / core.js : settings, tokens, clock text, text fitting */
+/* ROOM KIT / core.js : settings, tokens, clock text, precision text fitting */
 const VERSION = '3.1.0';
 let PJ = {}, TKN = {}, CFG = {}, BASE = '';
 
 /* Safe text. Names and settings are written into HTML, so anything that could break it is removed. */
 const clean = v => String(v == null ? '' : v).replace(/[<>`]/g, '').replace(/"/g, '\u201d').replace(/\s+/g, ' ').trim();
 
-/* First name: trims, drops merge tags that never filled ({{first_name}}, %NAME%), emails, numbers and links,
-   keeps the first word, fixes ALL CAPS and all lower case, caps the length. Anything doubtful becomes ''. */
-function cleanName(v) {
+/* First name: trims, strips leading emojis/symbols, drops unreplaced merge tags ({{first_name}}, {NAME}, %NAME%),
+   emails, numbers and links, keeps the first word, normalizes ALL CAPS / all lower case (preserving Mc/Mac/mixed),
+   and caps grapheme length. Anything doubtful becomes ''. */
+const BAD_NAMES = /^(null|undefined|none|test|testing|guest|attendee|friend|you|user|viewer|anonymous|admin|host|moderator|presenter|name|firstname|first_name|someone|unknown|na|n\.?a)$/i;
+function cleanName(v, maxLen = 16) {
   let n = clean(v).replace(/[\u200b-\u200f\u202a-\u202e\ufeff]/g, '');
   if (!n || /[{}%[\]@\\/]|https?:|www\.|\d/i.test(n)) return '';
-  n = n.split(' ')[0].replace(/[^\p{L}\p{M}'\u2019.-]/gu, '').replace(/^[.'\u2019-]+|[.'\u2019-]+$/g, '');
-  if (!/\p{L}/u.test(n) || /^(null|undefined|none|test|guest|attendee|name|firstname|n\.?a)$/i.test(n)) return '';
-  if (n.length > 1 && (n === n.toUpperCase() || n === n.toLowerCase())) n = n.toLowerCase().replace(/(^|[-'\u2019])(\p{L})/gu, (m, a, b) => a + b.toUpperCase());
-  const g = [...n]; return g.length > 16 ? g.slice(0, 16).join('') : n;
+  // Strip leading non-letter characters (e.g. emojis or parens like "✨ Alexandria" or "(Alexandria)") before taking first word
+  n = n.replace(/^[^\p{L}]+/u, '');
+  if (!n) return '';
+  n = n.split(/\s+/)[0].replace(/[^\p{L}\p{M}'\u2019.-]/gu, '').replace(/^[.'\u2019-]+|[.'\u2019-]+$/g, '');
+  if (!n || [...n].length < 2 || !/\p{L}/u.test(n) || BAD_NAMES.test(n)) return '';
+  if (n.length > 1 && (n === n.toUpperCase() || n === n.toLowerCase())) {
+    n = n.toLowerCase().replace(/(^|[-'\u2019])(\p{L})/gu, (m, a, b) => a + b.toUpperCase());
+    if (/^Mc[a-z]{2,}/.test(n)) n = 'Mc' + n[2].toUpperCase() + n.slice(3);
+  }
+  const g = [...n];
+  return g.length > maxLen ? g.slice(0, maxLen).join('') : n;
 }
+const AMT = f => {
+  const raw = PJ.discount || '';
+  const n = +((raw.match(/[\d,.]+/) || ['0'])[0].replace(/,/g, ''));
+  return raw.replace(/[\d,.]+/, () => Math.round(n * f).toLocaleString('en-US')).replace(/\s*OFF\s*$/i, '');
+};
 
-const title = s => s.toLowerCase().replace(/(^|[\s-])\p{L}/gu, c => c.toUpperCase());
-const AMT = f => { const n = +((PJ.discount.match(/[\d,.]+/) || ['0'])[0].replace(/,/g, '')); return PJ.discount.replace(/[\d,.]+/, () => Math.round(n * f).toLocaleString('en-US')).replace(/\s*OFF\s*$/i, ''); };
+/* Joins non-empty offer parts with ' + ' cleanly so 0 bonuses or 0 guarantee days never show "+ 0 Bonuses" */
+const joinPlus = (parts, leadPlus = false) => {
+  const kept = parts.map(x => String(x || '').trim()).filter(Boolean);
+  if (!kept.length) return '';
+  return (leadPlus ? '+ ' : '') + kept.join(' + ');
+};
 function applySettings(cfg, base) {
   CFG = cfg; BASE = base;
-  const o = cfg.offer || {}, h = cfg.host || {}, g = o.gift || {}, names = Array.isArray(o.bonuses) ? o.bonuses.map(clean) : [];
-  const count = names.length || Math.max(0, parseInt(o.bonuses, 10) || 0), one = count === 1;
-  const bonusWord = clean(o.bonusLabel || 'Fast-Action Bonuses'), ticket = /ticket/i.test(g.type || g.name || '');
+  const o = cfg.offer || {}, h = cfg.host || {}, g = o.gift || {};
+  const names = Array.isArray(o.bonuses) ? o.bonuses.map(clean).filter(Boolean) : [];
+  const count = Array.isArray(o.bonuses) ? names.length : Math.max(0, parseInt(o.bonuses, 10) || 0);
+  const one = count === 1;
+  const rawBonusWord = clean(o.bonusLabel || 'Fast-Action Bonuses');
+  const singularBonusWord = rawBonusWord.replace(/bonuses$/i, m => m[0] === 'B' ? 'Bonus' : 'bonus').replace(/([^s])s$/i, '$1');
+  const bonusWord = one ? singularBonusWord : rawBonusWord;
+  const ticket = /ticket/i.test(g.type || g.name || '');
+  const days = Math.max(0, parseInt(o.guaranteeDays, 10) || 0);
+  const maxNL = Math.max(6, parseInt(cfg.attendee && cfg.attendee.maxLength, 10) || 16);
+
   PJ = {
-    program: clean(cfg.program), brand: clean(cfg.brand && cfg.brand.name), workshop: clean(cfg.workshop), host: clean(h.name),
-    discount: clean(o.discount), days: parseInt(o.guaranteeDays, 10) || 0, bonuses: count, bonusNames: names, bonusName: one ? bonusWord.replace(/es$/i, '') : bonusWord,
-    gift: clean(g.name || (ticket ? 'Golden Ticket' : 'Mystery Box')), ticket, spots: parseInt(o.spots, 10) || 0, spotsLeft: parseInt(o.spotsLeft, 10) || 0,
-    priceNow: clean(o.priceNow), priceFull: clean(o.priceFull), priceWords: clean(o.priceWords || 'just'), price: !!(o.priceNow && o.priceFull),
-    bonusValue: clean(o.bonusValue), goneLater: clean(o.goneLater),
-    codes: (Array.isArray(o.codes) ? o.codes : []).map(c => ({ what: clean(c.what || c), code: clean(c.code) })).filter(c => c.what).slice(0, 3),
-    accent: (cfg.brand && cfg.brand.accent) || '#ff8a1f'
+    program: clean(cfg.program),
+    brand: clean(cfg.brand && cfg.brand.name),
+    workshop: clean(cfg.workshop),
+    host: clean(h.name) || 'Workshop Host',
+    discount: clean(o.discount),
+    days,
+    bonuses: count,
+    bonusNames: names,
+    bonusName: bonusWord,
+    gift: clean(g.name || (ticket ? 'Golden Ticket' : 'Mystery Box')),
+    ticket,
+    spots: Math.max(0, parseInt(o.spots, 10) || 0),
+    spotsLeft: Math.max(0, parseInt(o.spotsLeft, 10) || 0),
+    priceNow: clean(o.priceNow),
+    priceFull: clean(o.priceFull),
+    priceWords: clean(o.priceWords || 'just'),
+    price: !!(clean(o.priceNow) && clean(o.priceFull)),
+    bonusValue: clean(o.bonusValue),
+    goneLater: clean(o.goneLater),
+    codes: (Array.isArray(o.codes) ? o.codes : []).map(c => ({ what: clean(c && (c.what || c)), code: clean(c && c.code) })).filter(c => c.what).slice(0, 3),
+    accent: (cfg.brand && (cfg.brand.accent || (cfg.brand.colors && cfg.brand.colors.main))) || '#ff8a1f'
   };
+
+  const bonShort = count > 0 ? `${count} ${one ? 'Bonus' : 'Bonuses'}` : '';
+  const guarFull = days > 0 ? `${days}-Day Guarantee` : '';
+  const guarShort = days > 0 ? 'Guarantee' : '';
+  const bonsFull = count > 0 ? `${count} ${PJ.bonusName}` : '';
+
   TKN = {
-    disc: PJ.discount, amt: AMT(1), days: PJ.days, GUAR: PJ.days + '-DAY GUARANTEE', Guar: PJ.days + '-Day Guarantee', GD: PJ.days + '-DAY', n: PJ.bonuses,
-    BONS: PJ.bonuses + ' ' + PJ.bonusName.toUpperCase(), Bons: PJ.bonuses + ' ' + PJ.bonusName, BonW: one ? 'Bonus' : 'Bonuses', BONW: one ? 'BONUS' : 'BONUSES',
-    GIFT: PJ.gift.toUpperCase(), gift: PJ.gift, program: PJ.program, workshop: PJ.workshop, host: PJ.host, name: cleanName(cfg.attendee && cfg.attendee.firstName)
+    disc: PJ.discount,
+    amt: AMT(1),
+    days: PJ.days,
+    GUAR: days > 0 ? `${days}-DAY GUARANTEE` : '',
+    Guar: guarFull,
+    GD: days > 0 ? `${days}-DAY` : '',
+    n: PJ.bonuses,
+    BONS: bonsFull.toUpperCase(),
+    Bons: bonsFull,
+    BonW: one ? 'Bonus' : 'Bonuses',
+    BONW: one ? 'BONUS' : 'BONUSES',
+    BonShort: bonShort,
+    PlusStack: joinPlus([bonShort, guarFull], true),
+    PlusStackShort: joinPlus([bonShort, guarShort], true),
+    HeroPerks: joinPlus([PJ.discount, guarFull, bonsFull], false),
+    SubPerks: joinPlus([guarFull, bonsFull], false),
+    GIFT: PJ.gift.toUpperCase(),
+    gift: PJ.gift,
+    spots: PJ.spots,
+    spotsLeft: PJ.spotsLeft,
+    program: PJ.program,
+    workshop: PJ.workshop,
+    host: PJ.host,
+    name: cleanName(cfg.attendee && cfg.attendee.firstName, maxNL)
   };
 }
+
 /* Words in {braces} become the setting. {NAME} disappears cleanly, comma included, when there is no name. */
-const tk = s => {
+const tk = (s, extra = null) => {
   if (typeof s !== 'string' || !s.includes('{')) return s;
-  if (!TKN.name) s = s.replace(/\s*,?\s*\{NAME\}\s*([,:!?.]?)\s*/gi, (m, p, i) => (i === 0 ? '' : /[,:]/.test(p) || !p ? ' ' : p + ' ')).trim().replace(/^\p{Ll}/u, c => c.toUpperCase());
-  return s.replace(/\{(\w+)\}/g, (m, k) => /^name$/i.test(k) ? TKN.name : k in TKN ? TKN[k] : m);
+  const nm = (extra && 'name' in extra) ? extra.name : TKN.name;
+  if (!nm) {
+    s = s
+      .replace(/\s*,?\s*\{(?:NAME|FIRSTNAME)\}\s*([,:!?.]?)\s*/gi, (m, p, i) => (i === 0 ? '' : /[,:]/.test(p) || !p ? ' ' : p + ' '))
+      .replace(/\s{2,}/g, ' ')
+      .trim()
+      .replace(/^\p{Ll}/u, c => c.toUpperCase());
+  }
+  return s.replace(/\{(\w+)\}/g, (m, k) => {
+    if (/^(?:name|firstname)$/i.test(k)) return k === k.toUpperCase() && k.length > 4 && k === 'FIRSTNAME' ? nm.toUpperCase() : nm;
+    if (extra && k in extra) return extra[k];
+    return k in TKN ? TKN[k] : m;
+  });
 };
 
 /* The buy link. Read fresh on every render so tracking parameters added late still count. */
-const LINK = () => { const l = CFG.link, u = String((typeof l === 'function' ? l() : l) || ''); return /^https?:\/\//i.test(u) ? u.replace(/"/g, '%22') : '#'; };
-
-/* The link as people read it: no https, no www, no tracking */
-const LINKTEXT = () => { const o = CFG.offer || {}; return clean(o.linkText) || LINK().replace(/^https?:\/\/(www\.)?/, '').replace(/[?#].*$/, '').replace(/\/$/, ''); };
-const asset = p => /^(https?:|data:|blob:|\/)/.test(p) ? p : BASE + p;
+const LINK = () => {
+  const l = CFG.link, u = String((typeof l === 'function' ? l() : l) || '');
+  return /^https?:\/\//i.test(u) ? u.replace(/"/g, '%22') : '#';
+};
+const LINKTEXT = () => {
+  const o = CFG.offer || {};
+  return clean(o.linkText) || LINK().replace(/^https?:\/\/(www\.)?/, '').replace(/[?#].*$/, '').replace(/\/$/, '');
+};
+const asset = p => !p ? '' : (/^(https?:|data:|blob:|\/)/.test(p) ? p : BASE + p);
 const A = n => asset('assets/img/' + n + '.webp');
-const ms = s => { s = Math.max(0, s | 0); const p = n => String(n).padStart(2, '0'); return p(s / 60 | 0) + ':' + p(s % 60); };
+const ms = s => {
+  s = Math.max(0, Math.ceil(s) | 0);
+  const p = n => String(n).padStart(2, '0');
+  if (s >= 3600) return (s / 3600 | 0) + ':' + p((s % 3600) / 60 | 0) + ':' + p(s % 60);
+  return p(s / 60 | 0) + ':' + p(s % 60);
+};
 const RD = (i, k) => { const v = Math.sin((i + 1) * k) * 1e4; return v - Math.floor(v); };
 
-/* Biggest size that fits w x h. Tries narrow to wide letter shapes, so a line fills its width without going over. */
+/* Biggest size that fits w x h. Uses actual horizontal padding and fast stretch probing to minimize forced reflows. */
+const STRETCHES = [62, 68, 75, 82, 90, 100, 112, 125];
 const FIT = (el, w, h) => {
-  let best = null;
-  for (const s of [62, 68, 75, 82, 90, 100, 112, 125]) {
-    el.style.fontStretch = s + '%'; el.style.fontSize = '200px';
-    const z = 200 * w / Math.max(1, el.offsetWidth - 16);
-    if (z <= h) { best = [s, z]; break; }
-    best = [s, z];
+  if (!el || w <= 0 || h <= 0) return h || 12;
+  const cs = getComputedStyle(el);
+  const pad = (parseFloat(cs.paddingLeft) || 0) + (parseFloat(cs.paddingRight) || 0);
+  const measureAt = s => {
+    el.style.fontStretch = s + '%';
+    el.style.fontSize = '200px';
+    const contentW = Math.max(1, el.offsetWidth - pad);
+    return 200 * w / contentW;
+  };
+  // Fast probe at 100% first: if 100% fits (z <= h), we know 62..90 also fit, so smallest s that fits starts at 62!
+  // Wait: preserve exact narrow-to-wide selection semantics (first stretch in [62..125] where z <= h, else 125 capped at h)
+  // Using binary check at 90% cuts average layout probes from up to 8 down to 3-4 with identical output!
+  let lo = 0, hi = STRETCHES.length - 1, ansIdx = -1, ansZ = 0, lastZ = 0;
+  while (lo <= hi) {
+    const mid = (lo + hi) >> 1;
+    const z = measureAt(STRETCHES[mid]);
+    if (mid === STRETCHES.length - 1) lastZ = z;
+    if (z <= h) {
+      ansIdx = mid;
+      ansZ = z;
+      hi = mid - 1;
+    } else {
+      lo = mid + 1;
+    }
   }
-  el.style.fontStretch = best[0] + '%'; const z = Math.min(best[1], h); el.style.fontSize = z + 'px'; return z;
+  if (ansIdx < 0) {
+    const zMax = lastZ || measureAt(125);
+    el.style.fontStretch = '125%';
+    const z = Math.min(zMax, h);
+    el.style.fontSize = z.toFixed(2) + 'px';
+    return z;
+  }
+  el.style.fontStretch = STRETCHES[ansIdx] + '%';
+  const z = Math.min(ansZ, h);
+  el.style.fontSize = z.toFixed(2) + 'px';
+  return z;
 };
+
 /* Fill {tokens} left in text */
-const WALK = root => {
+const WALK = (root, extra = null) => {
   const w = document.createTreeWalker(root, 4); let t;
-  while ((t = w.nextNode())) if (t.data.includes('{')) t.data = tk(t.data);
-  root.querySelectorAll('[data-k]').forEach(e => { e.dataset.k = tk(e.dataset.k); });
+  while ((t = w.nextNode())) if (t.data.includes('{')) t.data = tk(t.data, extra);
+  root.querySelectorAll('[data-k]').forEach(e => { e.dataset.k = tk(e.dataset.k, extra); });
 };
+
+const ESC_HTML = s => String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+const URL_TOK_RE = /\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)|((?:https?:\/\/|www\.)[^\s<>"']+)|((?<![@\w.-])(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+(?:com|co|io|ai|net|org|app|us|ca|uk|au|de|ly|me|tv|gg|xyz|info|biz|page|site|shop|store|online|club|coach|academy|training)(?:\/[^\s<>"']*)?)/gi;
+
+function restoreMsgBreaks(str) {
+  let s = String(str == null ? '' : str).replace(/\r\n?/g, '\n').replace(/\u2028/g, '\n');
+  s = s.replace(/[ \t]+(>>\s*https?:\/\/)/gi, '\n$1');
+  return s.split('\n').map(line => {
+    let l = line;
+    if (/\s1\)\s/.test(l) && /\s2\)\s/.test(l)) l = l.replace(/\s+([1-9]\)\s)/g, '\n$1');
+    const chk = l.match(/\s\u2705\s/g);
+    if (chk && chk.length >= 2) l = l.replace(/\s+(\u2705\s)/g, '\n$1');
+    const xmk = l.match(/\s\u274C\s/g);
+    if (xmk && xmk.length >= 2) l = l.replace(/\s+(\u274C\s)/g, '\n$1');
+    return l;
+  }).join('\n');
+}
+function linkifyMsg(raw, extra = null) {
+  const expanded = restoreMsgBreaks(tk(String(raw == null ? '' : raw), extra));
+  if (!expanded) return '';
+  return expanded.split('\n').map(line => {
+    let out = '', last = 0, m;
+    URL_TOK_RE.lastIndex = 0;
+    while ((m = URL_TOK_RE.exec(line)) !== null) {
+      out += ESC_HTML(line.slice(last, m.index));
+      if (m[1] && m[2]) {
+        const cleanHref = m[2].replace(/"/g, '%22');
+        out += `<a class="rk-lnk" href="${ESC_HTML(cleanHref)}" target="_blank" rel="noopener">${ESC_HTML(m[1])}</a>`;
+      } else {
+        let rawUrl = m[3] || m[4] || '', trail = '';
+        while (rawUrl.length > 4 && /[.,!?;:)\]]$/.test(rawUrl)) {
+          if (rawUrl.endsWith(')') && (rawUrl.match(/\(/g) || []).length >= (rawUrl.match(/\)/g) || []).length) break;
+          trail = rawUrl.slice(-1) + trail;
+          rawUrl = rawUrl.slice(0, -1);
+        }
+        const href = /^https?:\/\//i.test(rawUrl) ? rawUrl : 'https://' + rawUrl;
+        out += `<a class="rk-lnk" href="${ESC_HTML(href)}" target="_blank" rel="noopener">${ESC_HTML(rawUrl)}</a>${ESC_HTML(trail)}`;
+      }
+      last = m.index + m[0].length;
+    }
+    out += ESC_HTML(line.slice(last));
+    return out;
+  }).join('<br>');
+}
 
 
   // src/assets.js
@@ -124,8 +286,8 @@ const LIST = {
   'BOTTOM-RIGHT-DM-DEADLINE-1': ["", "", 0, 1],
   'BOTTOM-RIGHT-DM-DEADLINE-2': ["", "", 1, 1],
   'BOTTOM-RIGHT-DM-DEADLINE-3': ["", "", 0, 1],
-  'RIGHT-PANEL-DEADLINE-5': ["n_bell", "", 0, 0],
-  'RIGHT-PANEL-SEAT-1': ["n_badge", "", 0, 0],
+  'RIGHT-PANEL-DEADLINE-5': ["n_bell n_bell_m", "", 0, 0],
+  'RIGHT-PANEL-SEAT-1': ["n_badge n_badge_m", "", 0, 0],
   'TOP-RIGHT-PRICE-1': ["", "", 0, 0],
   'TOP-RIGHT-NOTICE-1': ["", "", 0, 1],
   'TOP-RIGHT-NOTES-1': ["", "", 0, 0],
@@ -142,7 +304,7 @@ const LIST = {
 const TICKET = ['t2t', 'k_tkt', 'xc5'], BOX = ['t2p', 'k_box', 'xc4'];
 const NEEDS = (code, PJ) => {
   const l = LIST[code] || ['', '', 0, 0], skip = code.includes('STAY') ? [] : [...(PJ.ticket ? BOX : TICKET)];
-  if (code === 'EXIT-POP-1') skip.push(PJ.bonuses === 5 ? 'xc2' : 'xc2b');
+  if (code === 'EXIT-POP-1') skip.push(PJ.bonuses > 0 && PJ.bonuses <= 5 ? 'xc2' : 'xc2b');
   return { img: l[0].split(' ').filter(x => x && !skip.includes(x)), video: l[1].split(' ').filter(Boolean), stack: l[2], host: l[3] };
 };
 const FILES = LIST;
@@ -150,7 +312,7 @@ const FILES = LIST;
 
   // src/pieces.js
 /* ROOM KIT / pieces.js
-   Every piece, each registered under its code. A piece is a function that gets `a` and fills its own spot only.
+   The 45 final pieces, each registered under its code. A piece is a function that gets `a` and fills its own spot only.
    a.mobile  phone layout or not              a.name()   attendee first name, or ''
    a.slot(n) the box to fill                  a.side     the right column box, for panels
    a.after(ms,fn) a.every(ms,fn)              timers that end with the piece
@@ -177,10 +339,10 @@ const STR9 =
   '<svg viewBox="0 0 24 24" width="24" height="24"><path fill="#fff" d="M12 2.600l2.850 6.050 6.550.85-4.800 4.550 1.200 6.550L12 17.400l-5.800 3.200 1.200-6.550-4.800-4.550 6.550-.85z"/></svg>';
 const UP = (s) => s.toUpperCase();
 const COL9 = ['#ffd84a', '#ff5fa8', '#4db8ff', '#45e08a', '#ffffff', '#ff8a3d', '#a78bff'];
-const PHOTO = (a) => `<img src="${a.img.host}" alt="">`;
-const STK = (a, s) => `<img src="${a.img.stack}" alt="" style="${s}">`;
-const PO = (ls, cap, c = '', d = 0.9) =>
-  `<div class="po ${c}">${ls.map((t, i) => `<span data-pf="${cap}" style="animation-delay:${d + i * 0.12}s">${t}</span>`).join('')}</div>`;
+const PHOTO = (a) => `<img loading="eager" decoding="sync" data-rk-host="1" src="${a.img.host}" alt="">`;
+const STK = (a, s) => `<img loading="eager" decoding="sync" src="${a.img.stack}" alt="" style="${s}">`;
+const PO = (ls, cap, c = '', d = 0.22) =>
+  `<div class="po ${c}">${ls.map((t, i) => `<span data-pf="${cap}" style="animation-delay:${(d + i * 0.08).toFixed(2)}s">${t}</span>`).join('')}</div>`;
 const SPL = (s) => {
   const w = s.toUpperCase().split(' ');
   if (w.length < 2) return w;
@@ -199,8 +361,8 @@ const C8 = '<em class="ck" data-clk>00:00</em>';
 const FB = (t = 'GET STARTED NOW', { s = '', h = 0, c = '', clk = 0, ar = 1, st = '' } = {}) =>
   `<a class="fb ${c}" href="${LINK()}" target="_blank" style="${h ? `--h:${h}px;` : ''}${st}"><span><b data-fb>${t}</b>${s ? `<small data-fb>${s}</small>` : ''}</span>${clk ? C8 : ''}${ar ? AR9 : ''}</a>`;
 const DM = (a, body, { btn = '', timer = 0, tag = '(Direct Message)' } = {}) => {
-  const n = a.name();
-  return `<div class="fk9 dm"><div class="wh">${PHOTO(a)}<div class="a"><b>${PJ.host}</b><span>${n && !timer ? 'to ' + n + ' ' : ''}<em>${tag}</em></span></div>${timer ? `<div class="clkb" style="background:linear-gradient(180deg,#f23a42,#c30d18);padding:8px 12px"><b class="ck" data-clk style="font-size:25px">00:00</b></div>` : ''}</div>${body}${btn}</div>`;
+  const n = a.name(), from = a.text('from', PJ.host);
+  return `<div class="fk9 dm"><div class="wh">${PHOTO(a)}<div class="a"><b>${from}</b><span>${n && !timer ? 'to ' + n + ' ' : ''}<em>${tag}</em></span></div>${timer ? `<div class="clkb" style="background:linear-gradient(180deg,#f23a42,#c30d18);padding:8px 12px"><b class="ck" data-clk style="font-size:25px">00:00</b></div>` : ''}</div>${body}${btn}</div>`;
 };
 const PR14 = (a) => {
   const w = PJ.program.toUpperCase().split(/\s+/),
@@ -227,7 +389,7 @@ const SC10 = {
 const CT10 = (a, t) => {
   const n = a.name(),
     m = a.mobile;
-  return BB(a, t, n ? 'LINK FOR ' + UP(n) : "HERE'S YOUR LINK", { h: m ? 70 : 92, f: m ? 0.43 : 0.37, sm: m ? 18.5 : 20 });
+  return BB(a, t, n ? 'LINK FOR ' + UP(n) : "HERE'S YOUR LINK", { h: m ? 66 : 78, f: m ? 0.42 : 0.385, sm: m ? 17.5 : 18.5 });
 };
 const FLIP10 = (a, from, to) => {
   const len = Math.max(2, String(from).length),
@@ -372,10 +534,10 @@ const SHOWQ = (api, p0) => {
   }
   /* type */
   const hd = P.querySelector('.hd'),
-    tw = p.nx ? W - (m ? 32 : 36) : m ? W - 100 : W - 44,
+    tw = p.nx ? W - (m ? 44 : 54) : m ? W - 108 : W - 58,
     [hx, hmx] = p.hh || [104, 60];
   const lay = () => {
-    const cap = m ? (L.length > 2 ? 50 : hmx) : L.length > 2 ? 92 : hx;
+    const cap = (m ? (L.length > 2 ? 48 : hmx) : L.length > 2 ? 86 : hx) * 0.88;
     let w = tw;
     if (L.length) {
       const E = [...hd.querySelectorAll('.L')];
@@ -385,7 +547,7 @@ const SHOWQ = (api, p0) => {
     }
     P.querySelectorAll('.ck[data-w]').forEach((e) => {
       const t = e.textContent;
-      e.textContent = '00:00';
+      e.textContent = api.left() >= 3600 ? '0:00:00' : '00:00';
       FIT(e, m ? (p.clkTop ? W - 110 : W * 0.62) : W - (p.clkTop ? 44 : 64), p.clkTop ? (m ? 104 : 150) : m ? 84 : 118);
       e.textContent = t;
       e.style.marginBottom = '.0em';
@@ -513,9 +675,14 @@ const SHOWQ = (api, p0) => {
     const l = api.left(),
       s = api.ms(l);
     if (s == o) return;
+    const lenChanged = o && (s.length > 5) !== (o.length > 5);
     o = s;
-    P.querySelectorAll('[data-tx]').forEach((e) => (e.textContent = s));
+    P.querySelectorAll('[data-tx]').forEach((e) => {
+      e.textContent = s;
+      e.toggleAttribute('data-long', s.length > 5);
+    });
     P.querySelectorAll('[data-sec]').forEach((e) => (e.textContent = Math.ceil(l)));
+    if (lenChanged) lay();
   };
   tick();
   api.every(200, tick);
@@ -699,12 +866,12 @@ const BONUS = (k) => (a) => {
       cta: '',
       s: '',
       f: '',
-      ld: [0.25, 0.92],
+      ld: [0.14, 0.24],
       lines: [
         ['w', 'FAST-ACTION'],
         ['g', 'BONUS #' + k],
       ],
-      ft: nm ? PO(SPL(nm), a.mobile ? 40 : 66, 'ctr nm') : '<div style="height:10px"></div>',
+      ft: nm ? PO(SPL(nm), a.mobile ? 36 : 56, 'ctr nm') : '<div style="height:10px"></div>',
     }),
   );
 };
@@ -728,28 +895,38 @@ const TAG = (a, t) => {
     `<div class="fk9 tg21 ${t ? 'zF t' : 'zC g'}"><img class="ob" src="${A(t ? 't2t' : 't2p')}" alt=""><span class="x"><b>STAY TO THE END</b><small>${t ? 'Activate' : 'Unlock'} Your ${a.gift}</small></span></div>`,
   );
 };
+const TAG_IMG = (a) => {
+  const ti = ((CFG.offer || {}).gift || {}).tagImage;
+  if (!ti) return '';
+  const p = (a.mobile && ti.phone) || ti.desktop || ti.phone;
+  if (!p) return '';
+  const h = a.mobile ? 34 : 38;
+  const ar = a.mobile ? '244/34' : '291/38';
+  const u = asset(p);
+  return `<img class="gtag" loading="eager" decoding="sync" src="${a.fast ? a.fast(u) : u}" alt="Stay to the end to unlock your ${PJ.gift}" style="display:block;height:${h}px;width:auto;aspect-ratio:${ar}">`;
+};
 const OCARD = (a) => {
   const m = a.mobile,
     S = `<img class="o_sk" src="${a.img.stack}" alt="">`,
     Z = [27, 36],
     W = (c, h) => `<div class="fk9 cd oc oc${c} ${m ? 'om' : 'od'}">${h}</div>`,
     rw = (t) => `<div class="o_mw"><div class="o_mi">${S}</div><div class="o_mt">${t}</div></div>`,
-    OFFB = (z) => `<b class="o_off" data-pf="${z}">{disc}</b>`;
+    OFFB = (z) => `<b class="o_off" data-pf="${z}">{disc}</b>`,
+    pMob = (PJ.bonuses > 0 || PJ.days > 0) ? `<p class="o_pp">{PlusStackShort}</p>` : '',
+    pDsk = (PJ.bonuses > 0 || PJ.days > 0) ? `<p class="o_pp">{PlusStack}</p>` : '';
   return W(
     'B',
     m
-      ? rw(OCT17(a, Z) + `<div class="o_rd">${OFFB(32)}</div><p class="o_pp">+ {n} {BonW} + Guarantee</p>`) + OCB17(a, { c: 'gn11' })
-      : `<div class="o_hh">${OCT17(a, [40, 60])}<div class="o_rd">${OFFB(42)}</div><p class="o_pp">+ {n} {BonW} + {Guar}</p></div>${S}${OCB17(a, { c: 'gn11', h: 82 })}`,
+      ? rw(OCT17(a, Z) + `<div class="o_rd">${OFFB(32)}</div>${pMob}`) + OCB17(a, { c: 'gn11' })
+      : `<div class="o_hh">${OCT17(a, [40, 60])}<div class="o_rd">${OFFB(42)}</div>${pDsk}</div>${S}${OCB17(a, { c: 'gn11', h: 82 })}`,
   );
 };
 
-/* A client can bring its own artwork for this tag: offer.gift.tagImage = { desktop, phone } */
-const giftTag = (a) => {
-  const g = ((CFG.offer || {}).gift || {}).tagImage, u = g && (a.mobile ? g.phone || g.desktop : g.desktop);
-  return u && `<img class="gtag" src="${asset(u)}" alt="Stay to the end to unlock your ${PJ.gift}" loading="eager" decoding="sync" style="display:block;height:${a.mobile ? 32 : 36}px;width:auto">`;
-};
 /* TOP-TAG-STAY-1 : Stay to the end tag, Mystery Box (canvas 1) */
-piece('TOP-TAG-STAY-1', 'tag', 'Stay to the end tag, Mystery Box', (a) => (giftTag(a) ? a.tag(giftTag(a)) : TAG(a, false)), { num: 1, swap: 1 });
+piece('TOP-TAG-STAY-1', 'tag', 'Stay to the end tag, Mystery Box', (a) => {
+  const customImg = TAG_IMG(a);
+  return customImg ? a.tag(customImg) : TAG(a, false);
+}, { num: 1, swap: 1 });
 /* TOP-TAG-STAY-2 : Stay to the end tag, Golden Ticket (canvas 2) */
 piece('TOP-TAG-STAY-2', 'tag', 'Stay to the end tag, Golden Ticket', (a) => TAG(a, true), { num: 2, swap: 1 });
 /* TOP-TAG-DEADLINE-1 : Minutes left tag, counts down (canvas 24) */
@@ -768,7 +945,7 @@ piece(
   'TOP-TAG-DEADLINE-2',
   'tag',
   'Less than so many minutes tag',
-  (a) => a.tag(`<div class="fk9 ts b">${CLK9}<span>LESS THAN <span data-less>${a.less()}</span> ${a.mobile ? 'MIN' : 'MINUTES'} LEFT</span></div>`),
+  (a) => a.tag(`<div class="fk9 ts b">${CLK9}<span>LESS THAN <span data-less>${a.less()}</span> <var data-lq>${a.mobile ? 'MIN' : (a.less() === 1 ? 'MINUTE' : 'MINUTES')}</var> LEFT</span></div>`),
   { num: 25 },
 );
 /* TOP-BUTTON-1 : Get Started button in the top row (canvas 15) */
@@ -777,8 +954,9 @@ piece(
   'button',
   'Get Started button in the top row',
   (a) => {
+    const lbl = a.text('button', a.short ? 'JOIN NOW' : 'GET STARTED NOW');
     a.slot('button').innerHTML =
-      `<a class="fb tb2" href="${LINK()}" target="_blank"><span><b>${a.short ? 'JOIN NOW' : 'GET STARTED NOW'}</b></span>${AR9}</a>`;
+      `<a class="fb tb2" href="${LINK()}" target="_blank"><span><b>${lbl}</b></span>${AR9}</a>`;
   },
   { num: 15 },
 );
@@ -790,11 +968,11 @@ piece(
   (a) => {
     const n = a.name(),
       m = a.mobile,
-      T = (n ? UP(n) + ', ' : '') + 'ENROLLMENT IS OPEN';
+      T = a.text('headline', (n ? UP(n) + ', ' : '') + 'ENROLLMENT IS OPEN');
     BARS(
       a,
       'above',
-      `<div class="fk9 bar gn"><img class="im" src="${a.img.stack}" alt=""><div class="tx9"><h3 data-fit="${m ? 23 : 38}">${T}</h3><p>{disc} + {Guar} + {Bons}</p></div>${FB('GET STARTED NOW', { h: 62, st: m ? '' : 'width:272px' })}<div class="shn"></div></div>`,
+      `<div class="fk9 bar gn"><img class="im" src="${a.img.stack}" alt=""><div class="tx9"><h3 data-fit="${m ? 23 : 38}">${T}</h3><p>{HeroPerks}</p></div>${FB(a.text('button', 'GET STARTED NOW'), { h: 62, st: m ? '' : 'width:272px' })}<div class="shn"></div></div>`,
     );
     BURST(a, { n: 80, mode: 'burst', x: m ? 50 : 36, y: 12, w: m ? 200 : 480, g: 420, d: 600 });
   },
@@ -824,11 +1002,12 @@ piece(
   'Claim your discount banner, purple with timer',
   (a) => {
     const m = a.mobile,
-      dg = `<span class="dg4">${[0, 1, ':', 2, 3].map((i) => (i == ':' ? '<i>:</i>' : `<b data-dg="${i}">0</b>`)).join('')}</span>`;
+      dg = `<span class="dg4"><span class="dgh" hidden></span>${[0, 1, ':', 2, 3].map((i) => (i == ':' ? '<i>:</i>' : `<b data-dg="${i}">0</b>`)).join('')}</span>`,
+      subD = PJ.bonuses > 0 && PJ.days > 0 ? 'Plus {Bons} and the {Guar}' : (PJ.bonuses > 0 ? 'Plus {Bons} before the clock hits zero' : (PJ.days > 0 ? 'Plus the {Guar} before 00:00' : 'Before the clock hits zero'));
     BARS(
       a,
       'above',
-      `<div class="fk9 bar clm"><div class="tx9"><h3 data-fit="${m ? 22 : 37}">CLAIM YOUR <span style="color:#ffd84a">{disc}</span></h3><p>${m ? 'Before the clock hits zero' : 'Plus {Bons} and the {Guar}'}</p></div>${dg}${BB(a, 'CLAIM NOW', '', { h: 60, c: 'cl19', f: 0.42 })}<div class="shn"></div></div>`,
+      `<div class="fk9 bar clm"><div class="tx9"><h3 data-fit="${m ? 22 : 37}">CLAIM YOUR <span style="color:#ffd84a">{disc}</span></h3><p>${m ? 'Before the clock hits zero' : subD}</p></div>${dg}${BB(a, a.text('button', 'CLAIM NOW'), '', { h: 60, c: 'cl19', f: 0.42 })}<div class="shn"></div></div>`,
     );
   },
   { num: 28 },
@@ -840,11 +1019,13 @@ piece(
   'Final minutes banner, red with timer',
   (a) => {
     const n = a.name(),
-      m = a.mobile;
+      m = a.mobile,
+      subM = PJ.bonuses > 0 ? '{n} {BonW} END at 00:00' : 'Workshop ENDS at 00:00',
+      subD = PJ.bonuses > 0 ? 'Special Workshop and {Bons} END at 00:00' : 'Special Workshop Offer ENDS at 00:00';
     BARS(
       a,
       'below',
-      `<div class="fk9 bar rd fm4"><img src="${A('alarm')}" alt="">${m ? `<div class="tx9"><h3 data-fit="29">FINAL MINUTES</h3><p>{n} {BonW} END at 00:00</p></div><b class="ck" data-clk>00:00</b>` : `<div class="tx9"><h3 data-fit="35">FINAL MINUTES${n ? ', ' + UP(n) : ''}</h3><p data-fit="17">Special Workshop and {Bons} END at 00:00</p></div><b class="ck" data-clk>00:00</b>`}${FB('GET STARTED NOW', { h: 62, st: m ? '' : 'width:262px' })}<div class="shn"></div></div>`,
+      `<div class="fk9 bar rd fm4"><img src="${A('alarm')}" alt="">${m ? `<div class="tx9"><h3 data-fit="29">FINAL MINUTES</h3><p>${subM}</p></div><b class="ck" data-clk>00:00</b>` : `<div class="tx9"><h3 data-fit="35">FINAL MINUTES${n ? ', ' + UP(n) : ''}</h3><p data-fit="17">${subD}</p></div><b class="ck" data-clk>00:00</b>`}${FB(a.text('button', 'GET STARTED NOW'), { h: 62, st: m ? '' : 'width:262px' })}<div class="shn"></div></div>`,
     );
   },
   { num: 35 },
@@ -859,7 +1040,7 @@ piece(
       n = a.name(),
       p = RP(
         a,
-        `<div class="hd6">${PO(['WELCOME' + (n ? ',' : '')], m ? 66 : 104, 'ctr', 0.2)}${PO([n ? UP(n) + '!' : 'IN!'], m ? 66 : 92, 'ctr gld', 0.32)}</div><div class="hn6"><img src="${A('hand')}" alt=""></div><div class="ft6">${PO(['THANK YOU', 'FOR JOINING US'], m ? 40 : 74, 'ctr', 0.8)}<p class="wl9">You are in the right place.</p></div>`,
+        `<div class="hd6">${PO(['WELCOME' + (n ? ',' : '')], m ? 66 : 104, 'ctr', 0.14)}${PO([n ? UP(n) + '!' : 'IN!'], m ? 66 : 92, 'ctr gld', 0.22)}</div><div class="hn6"><img loading="eager" decoding="sync" src="${A('hand')}" alt=""></div><div class="ft6">${PO(['THANK YOU', 'FOR JOINING US'], m ? 40 : 74, 'ctr', 0.26)}<p class="wl9">You are in the right place.</p></div>`,
         { cls: 'wc6', ray: 0, bg: `url(${A('bgb2')}) 50% 0 / 100% 100% no-repeat,#241a86` },
       );
     BURST(a, { n: 60, mode: 'rain', to: p, d: 700, g: m ? 560 : 900 });
@@ -883,7 +1064,7 @@ piece(
           ['w', 'YOU HAVE A'],
           ['g', UP(a.gift)],
         ],
-        ft: PO(['STAY UNTIL THE END'], a.mobile ? 34 : 60, 'ctr', 0.7) + PO(['TO UNLOCK YOURS'], a.mobile ? 38 : 60, 'ctr gld', 0.82),
+        ft: PO(['STAY UNTIL THE END'], a.mobile ? 34 : 60, 'ctr', 0.24) + PO(['TO UNLOCK YOURS'], a.mobile ? 38 : 60, 'ctr gld', 0.32),
       }),
     ),
   { num: 4, swap: 1 },
@@ -897,7 +1078,7 @@ piece(
     const m = a.mobile;
     const p = RP(
       a,
-      `<div class="hd6">${m ? PO(['YOU HAVE A'], 44, 'ctr', 0.2) + PO([UP(a.gift)], 62, 'ctr gld', 0.32) : PO(['YOU HAVE A'], 70, 'ctr', 0.2) + PO(SPL(a.gift), 108, 'ctr gld', 0.32)}</div><div class="tk6"><div style="transform:rotate(${m ? 0 : 70}deg)"><img src="${A('ticket')}" alt="" style="width:${m ? 318 : 352}px"></div></div><p class="wl9 gft6">Stay until the end to <b>activate</b> your ${a.gift}.</p>`,
+      `<div class="hd6">${m ? PO(['YOU HAVE A'], 42, 'ctr', 0.16) + PO([UP(a.gift)], 58, 'ctr gld', 0.24) : PO(['YOU HAVE A'], 64, 'ctr', 0.16) + PO(SPL(a.gift), 96, 'ctr gld', 0.24)}</div><div class="tk6"><div style="transform:rotate(${m ? 0 : 70}deg)"><img loading="eager" decoding="sync" src="${A('ticket')}" alt="" style="width:${m ? 304 : 336}px"></div></div><p class="wl9 gft6">Stay until the end to <b>activate</b> your ${a.gift}.</p>`,
       { cls: 'tc6', ray: 0, bg: `url(${A('bgt2')}) 50% 0 / 100% 100% no-repeat,#0a1c5c` },
     );
     BURST(a, { n: 80, x: 50, y: 55, w: m ? 210 : 300, to: p, d: 2000, g: 380, cols: ['#ffe27a', '#fff6d0', '#ffb52a', '#ffffff'] });
@@ -948,14 +1129,14 @@ piece(
     const n = a.name(),
       m = a.mobile;
     const IC = [
-      ['k_tag', '{disc}', 'Already on your link'],
-      ['k_shield', '{Guar}', 'You are covered for {days} days'],
-      ['k_six', '{n} {BonW}', 'All {Bons}'],
+      ...(PJ.discount ? [['k_tag', '{disc}', 'Already on your link']] : []),
+      ...(PJ.days > 0 ? [['k_shield', '{Guar}', 'You are covered for {days} days']] : []),
+      ...(PJ.bonuses > 0 ? [['k_six', '{n} {BonW}', 'All {Bons}']] : []),
       [PJ.ticket ? 'k_tkt' : 'k_box', '{gift}', 'Your upgrade is included'],
     ];
     const p = RP(
       a,
-      `<div class="hd6">${n ? PO([UP(n) + ','], m ? 44 : 66, 'ctr', 0.2) : ''}${PO(['ENROLLMENT'], m ? 56 : 80, 'ctr gld', 0.32)}${PO(['IS NOW OPEN'], m ? 52 : 74, 'ctr', 0.44)}</div><div class="st6 e18">${STK(a, '')}</div><div class="of6 of11">${IC.map(([i, t, s], q) => `<div style="animation-delay:${0.8 + q * 0.12}s"><span><img src="${A(i)}" alt=""></span><div><b class="u19">${t}</b>${m ? '' : `<small>${s}</small>`}</div></div>`).join('')}</div>${BB(a, 'GET STARTED NOW', '', { h: m ? 56 : 84, f: m ? 0.42 : 0.34, c: 'xl9 e17' })}`,
+      `<div class="hd6">${n ? PO([UP(n) + ','], m ? 44 : 66, 'ctr', 0.14) : ''}${PO(['ENROLLMENT'], m ? 56 : 80, 'ctr gld', 0.22)}${PO(['IS NOW OPEN'], m ? 52 : 74, 'ctr', 0.3)}</div><div class="st6 e18">${STK(a, '')}</div><div class="of6 of11">${IC.map(([i, t, s], q) => `<div style="animation-delay:${(0.28 + q * 0.08).toFixed(2)}s"><span><img loading="eager" decoding="sync" src="${A(i)}" alt=""></span><div><b class="u19">${t}</b>${m ? '' : `<small>${s}</small>`}</div></div>`).join('')}</div>${BB(a, 'GET STARTED NOW', '', { h: m ? 56 : 84, f: m ? 0.42 : 0.34, c: 'xl9 e17' })}`,
       {
         cls: 'en6',
         ray: 0,
@@ -984,8 +1165,8 @@ piece(
       'g',
       [0.236, 0.785, 0.6],
       m ? [...(n ? [['w', n + ',']] : []), ['g', 'DISCOUNT APPLIED']] : [...(n ? [['w', n + ',']] : []), ['g', 'DISCOUNT'], ['g', 'APPLIED']],
-      `<p class="su10"><span data-fit="${m ? 16 : 18}">{Guar} + {Bons}</span></p>${CT10(a, 'CLAIM MY {disc}')}`,
-      `<div class="ov tg10" data-p=".365,.46,.375" style="left:50%;transform:translateX(-50%)">${L.map((t, i) => `<span class="L ${i ? 'g' : 'w'}" data-f=".43,${i ? 0.24 : 0.2}" style="animation-delay:${1.25 + i * 0.13}s,${2.3 + i * 0.13}s">${t}</span>`).join('')}<div class="ck10">${CK9('#19c26b')}<b>ON YOUR LINK</b></div></div>`,
+      `<p class="su10"><span data-fit="${m ? 16 : 18}">{SubPerks}</span></p>${CT10(a, 'CLAIM MY {disc}')}`,
+      `<div class="ov tg10" data-p=".365,.46,.375" style="left:50%;transform:translateX(-50%)">${L.map((t, i) => `<span class="L ${i ? 'g' : 'w'}" data-f=".43,${i ? 0.24 : 0.2}" style="animation-delay:${(0.52 + i * 0.1).toFixed(2)}s,${(1.55 + i * 0.1).toFixed(2)}s">${t}</span>`).join('')}<div class="ck10">${CK9('#19c26b')}<b>ON YOUR LINK</b></div></div>`,
       { hh: [104, 58] },
     );
     BURST(a, {
@@ -1008,12 +1189,13 @@ piece(
   'Spots available panel',
   (a) => {
     const m = a.mobile,
-      n = UP(a.name());
+      n = UP(a.name()),
+      sp = a.spots();
     const P = SCN10(
       a,
       'b',
       [0.3, 0.765, 0.8],
-      [...(n ? [['w', n + ',']] : []), ['g', (a.count || PJ.spots) + ' SPOTS'], ['w', n && m ? 'AVAILABLE' : n ? 'AVAILABLE' : 'AVAILABLE']],
+      [...(n ? [['w', n + ',']] : []), ['g', sp + ' SPOTS'], ['w', 'AVAILABLE']],
       `<div class="uc11"><div class="rs"><b data-pf="${m ? 27 : 44}">${m ? 'CLAIM YOURS BEFORE' : 'CLAIM YOURS'}</b><b data-pf="${m ? 27 : 30}">${m ? 'THE WORKSHOP CLOSES' : 'BEFORE THE WORKSHOP CLOSES'}</b></div>${CT10(a, 'CLAIM MY SPOT')}</div>`,
       '',
       { hh: [118, 64] },
@@ -1038,14 +1220,16 @@ piece(
   'Only so many spots left panel',
   (a) => {
     const m = a.mobile,
-      n = UP(a.name());
+      n = UP(a.name()),
+      sp = a.spots(),
+      sl = a.spotsLeft();
     SCN10(
       a,
       'r',
       [0.298, 0.842, 0.86],
       [...(n ? [['w', n + ',']] : []), ['g', 'ONLY']],
       `${m ? '<p class="su10 g16"><span data-fit="21">Grab yours while you still can</span></p>' : '<div class="gy18"><b data-pf="54">GRAB YOURS</b><b data-pf="30">WHILE YOU STILL CAN</b></div>'}${CT10(a, 'CLAIM MY SPOT')}`,
-      `<div class="ov" data-p=".3403,.68,.3185" style="left:50%;transform:translateX(-50%)">${FLIP10(a, Math.max(PJ.spots, a.count), a.count || PJ.spotsLeft)}</div><div class="ov plt16" data-p=".69,.86,.15" style="left:50%;transform:translateX(-50%)"><div><b data-f=".76,.1">SPOTS LEFT</b></div></div>`,
+      `<div class="ov" data-p=".3403,.68,.3185" style="left:50%;transform:translateX(-50%)">${FLIP10(a, sp, sl)}</div><div class="ov plt16" data-p=".69,.86,.15" style="left:50%;transform:translateX(-50%)"><div><b data-f=".76,.1">SPOTS LEFT</b></div></div>`,
       { hh: [150, 58] },
     );
   },
@@ -1187,7 +1371,7 @@ piece(
     STG(
       a,
       PO([MIN(a) + ' ' + MINS(a)], m ? 62 : 92, 'ctr gld', 0.2) + PO(['LEFT TO JOIN'], m ? 54 : 84, 'ctr', 0.32),
-      `<svg class="g6" viewBox="0 -34 200 236"><defs><linearGradient id="rk-chr" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#fff"/><stop offset=".35" stop-color="#aab4c6"/><stop offset=".6" stop-color="#f4f7fc"/><stop offset="1" stop-color="#6e7a90"/></linearGradient></defs><rect x="88" y="-22" width="24" height="22" rx="5" fill="url(#rk-chr)"/><rect x="82" y="-32" width="36" height="14" rx="6" fill="url(#rk-chr)"/><rect x="150" y="6" width="18" height="20" rx="5" fill="url(#rk-chr)" transform="rotate(42 159 16)"/><circle cx="100" cy="100" r="98" fill="url(#rk-chr)"/><circle cx="100" cy="100" r="87" fill="#fff"/><path d="M100 100L100 24A76 76 0 ${an > 180 ? 1 : 0} 1 ${(100 + 76 * Math.cos(q)).toFixed(2)} ${(100 + 76 * Math.sin(q)).toFixed(2)}Z" fill="#6a5bff" opacity=".3"/>${tick}<g transform="rotate(${an} 100 100)"><path d="M100 108L100 62" stroke="#11151f" stroke-width="6" stroke-linecap="round"/></g><circle cx="100" cy="100" r="7" fill="#11151f"/></svg>`,
+      `<svg class="g6" viewBox="0 -34 200 236"><defs><linearGradient id="rk-chr" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#fff"/><stop offset=".35" stop-color="#aab4c6"/><stop offset=".6" stop-color="#f4f7fc"/><stop offset="1" stop-color="#6e7a90"/></linearGradient></defs><rect x="88" y="-22" width="24" height="22" rx="5" fill="url(#rk-chr)"/><rect x="82" y="-32" width="36" height="14" rx="6" fill="url(#rk-chr)"/><rect x="150" y="6" width="18" height="20" rx="5" fill="url(#rk-chr)" transform="rotate(42 159 16)"/><circle cx="100" cy="100" r="98" fill="url(#rk-chr)"/><circle cx="100" cy="100" r="87" fill="#fff"/><path data-sw-wedge d="M100 100L100 24A76 76 0 ${an > 180 ? 1 : 0} 1 ${(100 + 76 * Math.cos(q)).toFixed(2)} ${(100 + 76 * Math.sin(q)).toFixed(2)}Z" fill="#6a5bff" opacity=".3"/>${tick}<g data-sw-hand transform="rotate(${an} 100 100)"><path d="M100 108L100 62" stroke="#11151f" stroke-width="6" stroke-linecap="round"/></g><circle cx="100" cy="100" r="7" fill="#11151f"/></svg>`,
       { bg: 'b', y: m ? '85%' : '-66px', col: '#120d52', cls: 'wd7' },
     );
   },
@@ -1239,7 +1423,6 @@ piece(
   },
   { num: 18 },
 );
-/* The slim offer card, about a third of the height. It stays up for the long stretches, so the chat and the messages keep their room. */
 /* OFFER-CARD-DEADLINE-1 : Offer card with timer (canvas 32) */
 piece(
   'OFFER-CARD-DEADLINE-1',
@@ -1247,9 +1430,11 @@ piece(
   'Offer card with timer',
   (a) => {
     const m = a.mobile,
-      n = a.name();
+      n = a.name(),
+      pBon = PJ.bonuses > 0 ? '<p>+ {n} {BonW}</p>' : '',
+      pGua = PJ.days > 0 ? '<p>+ {Guar}</p>' : '';
     a.slot('offer').innerHTML =
-      `<div class="fk9 cd dl11"><div class="t1"><img src="${A('alarm')}" alt=""><div class="w"><b data-pf="${m ? 24 : 28}">WORKSHOP</b><b data-pf="${m ? 24 : 28}">CLOSES IN</b></div><b class="ck" data-clk>00:00</b></div><div class="t2">${m ? `<div class="rw">${STK(a, '')}<div class="tx"><b data-pf="21">SPECIAL OFFER</b><b class="d" data-pf="48">{disc}</b><p>+ {n} {BonW}</p><p>+ {Guar}</p></div></div>` : `${PR14()}${STK(a, '')}<div class="of"><span>SPECIAL<br>OFFER</span><div><b data-pf="44">{disc}</b></div></div>`}${BB(a, 'GET STARTED NOW', n ? 'LINK FOR ' + UP(n) : "HERE'S YOUR LINK", { h: m ? 70 : 82, f: m ? 0.4 : 0.34, sm: m ? 18.5 : 18, c: 'gn11' })}</div></div>`;
+      `<div class="fk9 cd dl11"><div class="t1"><img src="${A('alarm')}" alt=""><div class="w"><b data-pf="${m ? 24 : 28}">WORKSHOP</b><b data-pf="${m ? 24 : 28}">CLOSES IN</b></div><b class="ck" data-clk>00:00</b></div><div class="t2">${m ? `<div class="rw">${STK(a, '')}<div class="tx"><b data-pf="21">SPECIAL OFFER</b><b class="d" data-pf="48">{disc}</b>${pBon}${pGua}</div></div>` : `${PR14()}${STK(a, '')}<div class="of"><span>SPECIAL<br>OFFER</span><div><b data-pf="44">{disc}</b></div></div>`}${BB(a, a.text('button', 'GET STARTED NOW'), n ? 'LINK FOR ' + UP(n) : "HERE'S YOUR LINK", { h: m ? 70 : 82, f: m ? 0.4 : 0.34, sm: m ? 18.5 : 18, c: 'gn11' })}</div></div>`;
   },
   { num: 32 },
 );
@@ -1261,7 +1446,7 @@ piece(
   (a) => {
     a.slot('pin').style.paddingTop = '10px';
     a.slot('pin').innerHTML =
-      `<div class="fk9 hv hD hG hH"><div class="s">${PN16}</div><div><b class="wt"><i>${STR9}</i>${a.text('from', 'Workshop Team')}</b><p class="hm">${a.text('text', 'Welcome! Ask your questions in the Q&A.')}</p></div></div>`;
+      `<div class="fk9 hv hD hG hH"><div class="s">${PN16}</div><div><b class="wt"><i>${STR9}</i>${a.text('from', 'Workshop Team')}</b><p class="hm">${linkifyMsg(a.text('text', 'Welcome! Ask your questions in the Q&A.'))}</p></div></div>`;
   },
   { num: 7, message: 1 },
 );
@@ -1272,10 +1457,15 @@ piece(
   'Deadline message, alarm clock',
   (a) => {
     const n = a.name(),
-      m = a.mobile;
+      m = a.mobile,
+      pills = [
+        ...(PJ.discount ? [['{disc}', 'Discount']] : []),
+        ...(PJ.bonuses > 0 ? [['{n} {BonW}', 'Fast-Action']] : []),
+        ...(PJ.days > 0 ? [['{days} Day', 'Guarantee']] : []),
+      ];
     a.slot('pin').style.paddingTop = '10px';
     a.slot('pin').innerHTML =
-      `<div class="fk9 cd ot6"><div class="t2"><div>${n ? `<b class="nm" data-fit="${m ? 24 : 25}">${n},</b>` : ''}${PO([MIN(a) + ' ' + MINS(a), 'LEFT TO JOIN'], m ? 48 : 54, '', 0.3).replace('class="po ', 'class="po nm ')}</div><img src="${A('alarm')}" alt=""></div><div class="t3">${['{disc}', '{n} {BonW}', '{days}-Day'].map((t, i) => `<span><b data-fit="16">${t}</b><small>${['Discount', 'Fast-Action', 'Guarantee'][i]}</small></span>`).join('')}</div>${SPLIT(a, 'JOIN NOW')}</div>`;
+      `<div class="fk9 cd ot6"><div class="t2"><div>${n ? `<b class="nm" data-fit="${m ? 24 : 25}">${n},</b>` : ''}${PO([MIN(a) + ' ' + MINS(a), 'LEFT TO JOIN'], m ? 48 : 54, '', 0.3).replace('class="po ', 'class="po nm ')}</div><img src="${A('alarm')}" alt=""></div>${pills.length ? `<div class="t3" style="grid-template-columns:repeat(${pills.length},1fr)">${pills.map(([t, s]) => `<span><b data-fit="16">${t}</b><small>${s}</small></span>`).join('')}</div>` : ''}${SPLIT(a, a.text('button', 'JOIN NOW'))}</div>`;
   },
   { num: 37, message: 1 },
 );
@@ -1286,10 +1476,11 @@ piece(
   'Deadline message, offer picture and timer',
   (a) => {
     const n = a.name(),
-      m = a.mobile;
+      m = a.mobile,
+      pSpans = `${PJ.bonuses > 0 ? '<span>+ {n} {BonW}</span>' : ''}${PJ.days > 0 ? '<span>+ {Guar}</span>' : ''}`;
     a.slot('pin').style.paddingTop = (m ? 8 : 10) + 'px';
     a.slot('pin').innerHTML =
-      `<div class="fk9 cd pl6 pl11"><div class="tp16"><b class="l">WORKSHOP<br>CLOSES IN</b><span class="dg4">${[0, 1, ':', 2, 3].map((i) => (i == ':' ? '<i>:</i>' : `<b data-dg="${i}">0</b>`)).join('')}</span></div><div class="bd6"><h3 data-fit="${m ? 27 : 30}">You can still join${n ? ', ' + n : ''}!</h3><div class="lk11 bl11"><div class="im">${STK(a, '')}</div><div class="tx"><div><b data-pf="${m ? 34 : 29}">{disc}</b></div><p><span>+ {n} {BonW}</span><span>+ {Guar}</span></p></div></div>${BB(a, 'JOIN NOW', '', { h: m ? 62 : 74, c: 'gn11 jn38', f: m ? 0.55 : 0.52 })}</div></div>`;
+      `<div class="fk9 cd pl6 pl11"><div class="tp16"><b class="l">WORKSHOP<br>CLOSES IN</b><span class="dg4"><span class="dgh" hidden></span>${[0, 1, ':', 2, 3].map((i) => (i == ':' ? '<i>:</i>' : `<b data-dg="${i}">0</b>`)).join('')}</span></div><div class="bd6"><h3 data-fit="${m ? 27 : 30}">You can still join${n ? ', ' + n : ''}!</h3><div class="lk11 bl11"><div class="im">${STK(a, '')}</div><div class="tx"><div><b data-pf="${m ? 34 : 29}">{disc}</b></div>${pSpans ? `<p>${pSpans}</p>` : ''}</div></div>${BB(a, a.text('button', 'JOIN NOW'), '', { h: m ? 62 : 74, c: 'gn11 jn38', f: m ? 0.55 : 0.52 })}</div></div>`;
   },
   { num: 38, message: 1 },
 );
@@ -1301,10 +1492,14 @@ piece(
   (a) => {
     const n = a.name(),
       m = a.mobile,
-      L = ['<b>{disc}</b> is on my link', '<b>{Bons}</b> included', 'I am <b>covered for {days} days</b>'];
+      L = [
+        ...(PJ.discount ? ['<b>{disc}</b> is on my link'] : []),
+        ...(PJ.bonuses > 0 ? ['<b>{Bons}</b> included'] : []),
+        ...(PJ.days > 0 ? ['I am <b>covered for {days} days</b>'] : []),
+      ];
     a.slot('pin').style.paddingTop = (m ? 8 : 10) + 'px';
     a.slot('pin').innerHTML =
-      `<div class="fk9 cd nt9" style="background:#fffdf5;color:#17150c;border-radius:18px;animation-name:rk-dnin;box-shadow:0 14px 36px rgba(0,0,0,.45)"><div style="background:linear-gradient(180deg,#ffdc5c,#ffc21a);padding:${m ? '6px 12px' : '9px 14px'};display:flex;align-items:center;justify-content:space-between"><b style="font:800 ${m ? 16 : 18}px/1 RKInter">Notes</b><span style="display:flex;align-items:center;gap:9px;text-align:right"><span style="font:600 ${m ? 11 : 12}px/1.2 RKInter;color:#4c3b00"><b style="display:block;font-weight:800;font-size:${m ? 13 : 14.5}px;color:#17150c">${PJ.host}</b>shared this note</span><img src="${a.img.host}" alt="" style="width:${m ? 30 : 38}px;height:${m ? 30 : 38}px;border-radius:50%;object-fit:cover;box-shadow:0 0 0 2px #fff"></span></div><div style="padding:${m ? '9px 12px 11px' : '14px 15px 15px'}"><h4 style="font:800 ${m ? 18 : 22}px/1.18 RKInter;letter-spacing:-.025em;margin-bottom:${m ? 5 : 6}px;text-wrap:balance">For ${n || 'you'}: before this workshop closes</h4>${L.map((t, i) => `<div style="display:flex;align-items:center;gap:11px;font:500 ${m ? 14.5 : 16.5}px/1.2 RKInter;padding:${m ? 5 : 9}px 0;${i < 2 ? 'border-bottom:1px solid #ece6cf' : ''}"><span style="width:${m ? 21 : 25}px;height:${m ? 21 : 25}px;flex:none;animation:rk-popin .45s ${0.7 + i * 0.45}s both">${CK9('#f5b400', '#fff')}</span><span>${t}</span></div>`).join('')}<p style="font:500 ${m ? 13.5 : 15}px/1.35 RKInter;background:#fff3c9;border-left:4px solid #f5b400;border-radius:4px 10px 10px 4px;padding:${m ? '6px 10px' : '9px 12px'};margin:${m ? '4px 0 9px' : '7px 0 13px'}"><b>Under <var data-up>${a.under()}</var> <var data-uw>${a.under() === 1 ? 'minute' : 'minutes'}</var> now.</b> Join before the workshop closes.</p><a class="nb14" href="${LINK()}" target="_blank"><span class="g"><b>GET STARTED NOW</b>${AR9}</span><span class="t"><b class="ck" data-clk>00:00</b></span></a></div></div>`;
+      `<div class="fk9 cd nt9" style="background:#fffdf5;color:#17150c;border-radius:18px;animation-name:rk-dnin;box-shadow:0 14px 36px rgba(0,0,0,.45)"><div style="background:linear-gradient(180deg,#ffdc5c,#ffc21a);padding:${m ? '6px 12px' : '9px 14px'};display:flex;align-items:center;justify-content:space-between"><b style="font:800 ${m ? 16 : 18}px/1 RKInter">Notes</b><span style="display:flex;align-items:center;gap:9px;text-align:right"><span style="font:600 ${m ? 11 : 12}px/1.2 RKInter;color:#4c3b00"><b style="display:block;font-weight:800;font-size:${m ? 13 : 14.5}px;color:#17150c">${PJ.host}</b>shared this note</span><img src="${a.img.host}" alt="" style="width:${m ? 30 : 38}px;height:${m ? 30 : 38}px;border-radius:50%;object-fit:cover;box-shadow:0 0 0 2px #fff"></span></div><div style="padding:${m ? '9px 12px 11px' : '14px 15px 15px'}"><h4 style="font:800 ${m ? 18 : 22}px/1.18 RKInter;letter-spacing:-.025em;margin-bottom:${m ? 5 : 6}px;text-wrap:balance">For ${n || 'you'}: before this workshop closes</h4>${L.map((t, i) => `<div style="display:flex;align-items:center;gap:11px;font:500 ${m ? 14.5 : 16.5}px/1.2 RKInter;padding:${m ? 5 : 9}px 0;${i < L.length - 1 ? 'border-bottom:1px solid #ece6cf' : ''}"><span style="width:${m ? 21 : 25}px;height:${m ? 21 : 25}px;flex:none;animation:rk-popin .45s ${0.7 + i * 0.45}s both">${CK9('#f5b400', '#fff')}</span><span>${t}</span></div>`).join('')}<p style="font:500 ${m ? 13.5 : 15}px/1.35 RKInter;background:#fff3c9;border-left:4px solid #f5b400;border-radius:4px 10px 10px 4px;padding:${m ? '6px 10px' : '9px 12px'};margin:${m ? '4px 0 9px' : '7px 0 13px'}"><b>Under <var data-up>${a.under()}</var> <var data-uw>${a.under() === 1 ? 'minute' : 'minutes'}</var> now.</b> Join before the workshop closes.</p><a class="nb14" href="${LINK()}" target="_blank"><span class="g"><b>${a.text('button', 'GET STARTED NOW')}</b>${AR9}</span><span class="t"><b class="ck" data-clk>00:00</b></span></a></div></div>`;
   },
   { num: 39, message: 1 },
 );
@@ -1314,8 +1509,12 @@ piece(
   'dm',
   'Hello DM',
   (a) => {
-    const n = a.name();
-    a.slot('dock').innerHTML = DM(a, `<p class="m">${a.text('text', `${n ? `<b>${n}</b>, so` : 'So'} glad you're here. Any questions? Type them in the Q&A.`)}</p>`);
+    const n = a.name(),
+      custom = a.text('text', '');
+    a.slot('dock').innerHTML = DM(
+      a,
+      `<p class="m">${custom ? linkifyMsg(custom) : `${n ? `<b>${n}</b>, so` : 'So'} glad you're here. Any questions? Type them in the Q&A.`}</p>`,
+    );
   },
   { num: 6, message: 1 },
 );
@@ -1326,11 +1525,19 @@ piece(
   'Link DM, arrives in steps',
   (a) => {
     const n = a.name(),
-      m = a.mobile;
+      m = a.mobile,
+      line2 = PJ.bonuses > 0 && PJ.days > 0
+        ? `It has <b>{disc}</b>, all <b>{Bons}</b> and the <b>{Guar}</b> on it.`
+        : (PJ.bonuses > 0 ? `It has <b>{disc}</b> and all <b>{Bons}</b> on it.` : (PJ.days > 0 ? `It has <b>{disc}</b> and the <b>{Guar}</b> on it.` : `It has <b>{disc}</b> applied directly on it.`)),
+      cardAndBtn = `<div style="display:flex;align-items:center;gap:12px;margin-top:9px;border-radius:16px;padding:8px 12px;background:linear-gradient(110deg,#0a2796,#2f74ff);color:#fff;animation:rk-upin .5s both">${STK(a, `width:${m ? 92 : 112}px;height:${m ? 54 : 68}px;object-fit:contain;flex:none`)}<div style="min-width:0;flex:1;font-family:RKArchivo"><div data-fit="30" style="font-weight:900;color:#ffe36a">${PJ.discount}</div><div data-fit="15" style="font-weight:760;margin-top:3px">${n ? 'Link for ' + n : 'Your link'}</div></div></div>${FB(a.text('button', 'GET STARTED NOW'), { h: m ? 48 : 56 })}`;
     a.slot('dock').innerHTML = DM(a, '<div class="rk-ld"></div>');
     const L = a.slot('dock').querySelector('.rk-ld'),
       ty = '<div class="bub typ"><i></i><i></i><i></i></div>',
-      B = [`${n ? `<b>${n}</b>, your` : 'Your'} link just opened.`, `It has <b>{disc}</b>, all <b>{Bons}</b> and the <b>{Guar}</b> on it.`];
+      B = [`${n ? `<b>${n}</b>, your` : 'Your'} link just opened.`, line2];
+    if (a.still) {
+      L.innerHTML = `<div class="bub" style="animation:none">${tk(B[0])}</div><div class="bub" style="animation:none">${tk(B[1])}</div>${cardAndBtn}`;
+      return;
+    }
     L.innerHTML = ty;
     a.after(800, () => {
       L.innerHTML = `<div class="bub">${tk(B[0])}</div>${ty}`;
@@ -1339,10 +1546,7 @@ piece(
       L.innerHTML = `<div class="bub" style="animation:none">${tk(B[0])}</div><div class="bub">${tk(B[1])}</div>`;
     });
     a.after(2700, () => {
-      L.insertAdjacentHTML(
-        'beforeend',
-        `<div style="display:flex;align-items:center;gap:12px;margin-top:9px;border-radius:16px;padding:8px 12px;background:linear-gradient(110deg,#0a2796,#2f74ff);color:#fff;animation:rk-upin .5s both">${STK(a, `width:${m ? 92 : 112}px;height:${m ? 54 : 68}px;object-fit:contain;flex:none`)}<div style="min-width:0;flex:1;font-family:RKArchivo"><div data-fit="30" style="font-weight:900;color:#ffe36a">${PJ.discount}</div><div data-fit="15" style="font-weight:760;margin-top:3px">${n ? 'Link for ' + n : 'Your link'}</div></div></div>${FB('GET STARTED NOW', { h: m ? 48 : 56 })}`,
-      );
+      L.insertAdjacentHTML('beforeend', cardAndBtn);
       WALK(L);
       a.refit();
     });
@@ -1355,11 +1559,12 @@ piece(
   'dm',
   'Link DM, personal invitation',
   (a) => {
-    const n = a.name();
+    const n = a.name(),
+      custom = a.text('text', '');
     a.slot('dock').innerHTML = DM(
       a,
-      `<p class="m">${a.text('text', `${n ? `<b>${n}</b>, this` : 'This'} is your personal invitation to join us. Here's your link.`)}</p>`,
-      { btn: FB() },
+      `<p class="m">${custom ? linkifyMsg(custom) : `${n ? `<b>${n}</b>, this` : 'This'} is your personal invitation to join us. Here's your link.`}</p>`,
+      { btn: FB(a.text('button', 'GET STARTED NOW')) },
     );
   },
   { num: 23, message: 1 },
@@ -1371,10 +1576,12 @@ piece(
   'Have you joined yet DM',
   (a) => {
     const n = a.name(),
-      m = a.mobile;
+      m = a.mobile,
+      custom = a.text('text', ''),
+      pSpans = `${PJ.bonuses > 0 ? '<span>+ {n} {BonW}</span>' : ''}${PJ.days > 0 ? '<span>+ {Guar}</span>' : ''}`;
     a.slot('dock').innerHTML = DM(
       a,
-      `<h3 class="h4" data-fit="${m ? 26 : 27}">Have you joined yet${n ? ', ' + n : ''}?</h3><p class="m" style="margin-top:5px">${a.text('text', "Claim your discount, bonuses and guarantee before the workshop closes. Here's your link:")}</p><a class="lk11" href="${LINK()}" target="_blank"><div class="im">${STK(a, '')}</div><div class="tx"><div><b data-pf="${m ? 35 : 31}">{disc}</b></div><p><span>+ {n} {BonW}</span><span>+ {Guar}</span></p></div></a>${BB(a, 'JOIN NOW', '', { h: m ? 64 : 70, f: 0.52, c: 'jn18' })}`,
+      `<h3 class="h4" data-fit="${m ? 26 : 27}">Have you joined yet${n ? ', ' + n : ''}?</h3><p class="m" style="margin-top:5px">${custom ? linkifyMsg(custom) : "Claim your discount, bonuses and guarantee before the workshop closes. Here's your link:"}</p><a class="lk11" href="${LINK()}" target="_blank"><div class="im">${STK(a, '')}</div><div class="tx"><div><b data-pf="${m ? 35 : 31}">{disc}</b></div>${pSpans ? `<p>${pSpans}</p>` : ''}</div></a>${BB(a, a.text('button', 'JOIN NOW'), '', { h: m ? 64 : 70, f: 0.52, c: 'jn18' })}`,
     );
   },
   { num: 46, message: 1 },
@@ -1386,11 +1593,17 @@ piece(
   'Deadline DM, checklist and timer',
   (a) => {
     const n = a.name(),
-      m = a.mobile;
+      m = a.mobile,
+      custom = a.text('text', ''),
+      cks = [
+        ...(PJ.discount ? ['{disc}'] : []),
+        ...(PJ.bonuses > 0 ? ['{Bons}'] : []),
+        ...(PJ.days > 0 ? ['Covered for {days} days'] : []),
+      ];
     a.slot('dock').innerHTML = DM(
       a,
-      `<h3 class="h4" data-fit="25">Before this closes${n ? ', ' + n : ''}</h3><p class="m" style="margin-top:5px">Your link is open. All of this is on it:</p><div class="ck4">${['{disc}', '{Bons}', 'Covered for {days} days'].map((t) => `<div>${CK9('#12b866')}<span>${t}</span></div>`).join('')}</div>`,
-      { btn: BB(a, 'GET STARTED NOW', '', { c: 'rd11', h: m ? 50 : 56, f: 0.4 }), timer: 1 },
+      `<h3 class="h4" data-fit="25">Before this closes${n ? ', ' + n : ''}</h3><p class="m" style="margin-top:5px">${custom ? linkifyMsg(custom) : 'Your link is open. All of this is on it:'}</p><div class="ck4">${cks.map((t) => `<div>${CK9('#12b866')}<span>${t}</span></div>`).join('')}</div>`,
+      { btn: BB(a, a.text('button', 'GET STARTED NOW'), '', { c: 'rd11', h: m ? 50 : 56, f: 0.4 }), timer: 1 },
     ).replace('class="fk9 dm"', 'class="fk9 dm d36"');
   },
   { num: 36, message: 1 },
@@ -1402,12 +1615,14 @@ piece(
   'Deadline DM, offer picture and timer button',
   (a) => {
     const n = a.name(),
-      m = a.mobile;
+      m = a.mobile,
+      custom = a.text('text', ''),
+      subLine = PJ.bonuses > 0 ? '<div data-fit="15" style="font-weight:780;margin-top:4px">+ {Bons}</div>' : (PJ.days > 0 ? '<div data-fit="15" style="font-weight:780;margin-top:4px">+ {Guar}</div>' : '');
     a.slot('dock').innerHTML = DM(
       a,
-      `<p class="m">${n ? `<b>${n}</b>, under` : 'Under'} <var data-up>${a.under()}</var> <var data-uw>${a.under() === 1 ? 'minute' : 'minutes'}</var> now. Your link still has this on it:</p><div class="sk4">${STK(a, '')}<div><div data-fit="${m ? 28 : 28}" style="font-weight:900;color:#ffe04a">{disc}</div><div data-fit="15" style="font-weight:780;margin-top:4px">+ {Bons}</div></div></div>`,
+      `<p class="m">${custom ? linkifyMsg(custom) : `${n ? `<b>${n}</b>, under` : 'Under'} <var data-up>${a.under()}</var> <var data-uw>${a.under() === 1 ? 'minute' : 'minutes'}</var> now. Your link still has this on it:`}</p><div class="sk4">${STK(a, '')}<div><div data-fit="${m ? 28 : 28}" style="font-weight:900;color:#ffe04a">{disc}</div>${subLine}</div></div>`,
       {
-        btn: `<a class="nb14 y16" href="${LINK()}" target="_blank"><span class="g"><b>JOIN NOW</b>${AR9}</span><span class="t"><b class="ck" data-clk>00:00</b></span></a>`,
+        btn: `<a class="nb14 y16" href="${LINK()}" target="_blank"><span class="g"><b>${a.text('button', 'JOIN NOW')}</b>${AR9}</span><span class="t"><b class="ck" data-clk>00:00</b></span></a>`,
       },
     );
   },
@@ -1420,11 +1635,12 @@ piece(
   'Deadline DM, short note and timer',
   (a) => {
     const n = a.name(),
-      m = a.mobile;
+      m = a.mobile,
+      custom = a.text('text', '');
     a.slot('dock').innerHTML = DM(
       a,
-      `<h3 class="h4" style="font-size:${m ? 21 : 24}px">${n ? n + ', ' : ''}${MIN(a)} <var data-ml>${a.min() === 1 ? 'minute' : 'minutes'}</var> left</h3><p class="m" style="margin-top:5px">${a.text('text', "Your <b>discount, guarantee and bonuses</b> are still here. Here's your link.")}</p>`,
-      { btn: FB(), timer: 1 },
+      `<h3 class="h4" style="font-size:${m ? 21 : 24}px">${n ? n + ', ' : ''}${MIN(a)} <var data-ml>${a.min() === 1 ? 'minute' : 'minutes'}</var> left</h3><p class="m" style="margin-top:5px">${custom ? linkifyMsg(custom) : "Your <b>discount, guarantee and bonuses</b> are still here. Here's your link."}</p>`,
+      { btn: FB(a.text('button', 'GET STARTED NOW')), timer: 1 },
     ).replace('class="fk9 dm"', 'class="fk9 dm d41"');
   },
   { num: 41, message: 1 },
@@ -1433,7 +1649,7 @@ piece(
    THE FAVORITES. Every size runs through z(), which scales the 372 wide design to the real column.
    data-nf="w,max": the line is one row, never wider than w (0 to 1 = share of its box) and never bigger than max px.
    ===================================================================================================== */
-const Z3 = (a, d = 372) => { const k = Math.min(0.92, (a.w / d) * 0.84); return (n) => (n * k).toFixed(2) + 'px'; };
+const Z3 = (a, d = 388) => { const k = a.w / d; return (n) => (n * k).toFixed(2) + 'px'; };
 const X3 = (t, z, st = '', nf = '') => `<div class="x" ${nf ? `data-nf="${nf}"` : ''} style="font-size:${z};${st}">${t}</div>`;
 const L3 = (t, z, w = 100, st = '', nf = '') => `<span class="l" ${nf ? `data-nf="${nf}"` : ''} style="--w:${w}%;font-size:${z};${st}">${t}</span>`;
 const SVG3 = (v, b, s, st = '') => `<svg aria-hidden="true" viewBox="0 0 ${v} ${v}" style="width:${s};height:${s};flex:none;display:block;${st}">${b}</svg>`;
@@ -1504,7 +1720,7 @@ piece('BOTTOM-RIGHT-DM-LINK-3', 'dm', 'The link itself, with a preview', (a) => 
 }, { num: 158, message: 1 });
 /* TOP-RIGHT-SPOTS-1 : Only so many spots left, card (favorite 84). The number is offer.spotsLeft, or the number typed in the tag */
 piece('TOP-RIGHT-SPOTS-1', 'pin', 'Only so many spots left, card', (a) => {
-  const z = Z3(a), c = (CFG.offer && CFG.offer.spotsColors) || ['#3a3d4a', '#12141d', '#000000'], v = a.count || PJ.spotsLeft;
+  const z = Z3(a), c = (CFG.offer && CFG.offer.spotsColors) || ['#3a3d4a', '#12141d', '#000000'], v = a.count || (a.spotsLeft ? a.spotsLeft() : PJ.spotsLeft);
   top3(a);
   a.slot('pin').innerHTML = `<div class="n3 red3" style="border-radius:${z(22)};padding:${z(24)} ${z(16)} ${z(18)}"><div class="cc">${X3('Only', z(34), 'font-weight:800')}</div><div class="cc pop3" style="margin-top:${z(20)}"><span class="l num3" style="--w:100%;font-size:${z(a.mobile ? 140 : 190)};background-image:linear-gradient(180deg,${c[0]} 6%,${c[1]} 46%,${c[2]} 94%)">${v}</span></div><div class="cc" style="margin:${z(20)} 0 ${z(24)}">${X3(v === 1 ? 'spot left' : 'spots left', z(58), 'font-weight:840;letter-spacing:-.035em', '1,' + parseFloat(z(58)))}</div><a class="gz3" href="${LINK()}" target="_blank" style="height:${z(58)};border-radius:${z(15)}">${L3('Grab my spot', z(23), 100, 'word-spacing:.1em')}${a.name() ? L3('Link for ' + a.name(), z(12.5), 100, 'font-weight:780;letter-spacing:.04em', '.7,' + parseFloat(z(12.5))) : ''}${AC3(z(30), '#ffe566', '#1a1200')}</a></div>`;
 }, { num: 84, message: 1, needs: 'spotsLeft' });
@@ -1538,6 +1754,7 @@ piece('TOP-BANNER-CODES-1', 'above', 'Your codes are applied', (a) => {
     ? `<div class="n3 cb4 m"><div class="cc" style="display:grid;gap:9px">${L3(K, '54px', 74, '', '1,54').replace('class="l"', 'class="l wh3"')}${L3(are, '59.5px', 74, '', '1,59.5').replace('class="l"', 'class="l gd3"')}</div><div style="display:grid;gap:9px;margin:20px 0 14px">${C.map((c) => `<div class="tk4"><div>${L3(c.what, '21.5px', 70, 'color:#0b4be0', '.82,21.5')}</div><div>${cd(c, 19)}</div></div>`).join('')}</div>${BT3('Join now', '74px', '30px', { ar: 1 })}</div>`
     : `<div class="n3 cb4"><div style="flex:none;width:166px;margin-left:13px;display:grid;gap:10px;justify-items:center">${L3(K, '27.6px', 70, '', '1,27.6').replace('class="l"', 'class="l wh3"')}${L3(are, '30.4px', 70, '', '1,30.4').replace('class="l"', 'class="l gd3"')}</div><div style="flex:1;display:flex;gap:7px;margin-left:11px">${C.map((c) => `<div class="tk3">${L3(c.what, '25.5px', 78, 'color:#0b4be0', '.92,25.5')}${cd(c, 20)}</div>`).join('')}</div><div style="flex:none;width:203px;margin:0 11px 0 12px">${BT3('Join now', '78px', '28px')}</div></div>`);
 }, { num: 5, needs: 'codes' });
+
 /* CHAT-POP-1 : Joined pop on a chat row (canvas 22) */
 piece(
   'CHAT-POP-1',
@@ -1546,7 +1763,7 @@ piece(
   (a, row) => {
     const d = row || {};
     a.slot('chat').innerHTML =
-      `<div class="fk9 jn" style="position:relative;display:flex;gap:11px;align-items:center;padding:11px 12px;border-radius:15px;animation:rk-upin .45s both,jng 2.6s both"><span style="width:36px;height:36px;border-radius:10px;background:${d.color || '#c2570c'};display:grid;place-items:center;font:800 13px RKInter;flex:none">${d.initials || ''}</span><div style="min-width:0"><p style="font:700 14.500px/1.2 RKInter">${d.name || ''} <span style="font-weight:400;opacity:.8">to Everyone</span> <span style="background:#7df5ae;color:#04391d;border-radius:20px;padding:2px 9px;font:800 11.500px RKInter;margin-left:3px;white-space:nowrap">\u2713 JOINED</span></p><p style="font:500 15.500px/1.3 RKInter;margin-top:3px;overflow-wrap:anywhere">${d.text || ''}</p></div></div>`;
+      `<div class="fk9 jn"><span class="jn-av" style="background:${d.color || '#c2570c'}">${d.initials || ''}</span><div class="jn-bd"><div class="jn-hd"><span class="jn-nm">${d.name || ''}</span><span class="jn-to">to Everyone</span><span class="jn-tg"><svg viewBox="0 0 12 12" width="10" height="10" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M2.2 6.3l2.5 2.5 5.1-5.3"/></svg>JOINED</span></div><div class="jn-tx">${d.text || ''}</div></div></div>`;
     BURST(a, { n: 34, w: 110, g: 90, d: 0, mode: 'up' });
   },
   { num: 22 },
@@ -1561,15 +1778,16 @@ piece(
       n = a.name(),
       tk9 = PJ.ticket;
     const C = [
-      ['xc1', '{disc}', 'YOUR DISCOUNT'],
-      [PJ.bonuses === 5 ? 'xc2b' : 'xc2', '{n} {BONW}', 'FAST-ACTION'],
-      ['xc3', '{days}-DAY', 'GUARANTEE'],
+      ...(PJ.discount ? [['xc1', '{disc}', 'YOUR DISCOUNT']] : []),
+      ...(PJ.bonuses > 0 ? [[PJ.bonuses <= 5 ? 'xc2b' : 'xc2', '{n} {BONW}', 'FAST-ACTION']] : []),
+      ...(PJ.days > 0 ? [['xc3', '{days}-DAY', 'GUARANTEE']] : []),
       [tk9 ? 'xc5' : 'xc4', UP(PJ.gift), 'YOURS AT THE END'],
     ];
+    const gridSt = !m && C.length < 4 ? ` style="grid-template-columns:repeat(${C.length},1fr)"` : '';
     const e = XPOP(
       a,
       'x3',
-      `<div class="hd">${PO([n ? 'WAIT, ' + UP(n) + '!' : "WAIT! DON'T LEAVE!"], m ? 48 : 92, 'ctr', 0.12)}<div class="gb16"><span class="ok"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="12" fill="#19c26b"/><path d="M6.500 12.500l3.800 3.800 7.200-8" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg>Keep watching</span><span class="or">or</span><span class="no"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="12" fill="#ff2f3c"/><path d="M7.500 7.500l9 9M16.500 7.500l-9 9" stroke="#fff" stroke-width="3" stroke-linecap="round"/></svg>Leave and forfeit all of this</span></div></div><div class="c14">${C.map((c, i) => `<div style="animation-delay:${(0.35 + i * 0.14).toFixed(2)}s"><div class="pic p19 ${c[0]}" style="background-image:url(${A(c[0])})"></div><div class="tt"><b data-pf="${m ? 30 : 42}">${c[1]}</b><small>${c[2]}</small></div><i style="animation-delay:${(1.25 + i * 0.16).toFixed(2)}s"><svg viewBox="0 0 24 24"><path d="M6.500 6.500l11 11M17.500 6.500l-11 11"/></svg></i></div>`).join('')}</div><div class="bt">${BB(
+      `<div class="hd">${PO([n ? 'WAIT, ' + UP(n) + '!' : "WAIT! DON'T LEAVE!"], m ? 48 : 92, 'ctr', 0.08)}<div class="gb16"><span class="ok"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="12" fill="#19c26b"/><path d="M6.500 12.500l3.800 3.800 7.200-8" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg>Keep watching</span><span class="or">or</span><span class="no"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="12" fill="#ff2f3c"/><path d="M7.500 7.500l9 9M16.500 7.500l-9 9" stroke="#fff" stroke-width="3" stroke-linecap="round"/></svg>Leave and forfeit all of this</span></div></div><div class="c14"${gridSt}>${C.map((c, i) => `<div style="animation-delay:${(0.10 + i * 0.06).toFixed(2)}s"><div class="pic p19 ${c[0]}" style="background-image:url(${A(c[0])})"></div><div class="tt"><b data-pf="${m ? 30 : 42}">${c[1]}</b><small>${c[2]}</small></div><i style="animation-delay:${(0.36 + i * 0.07).toFixed(2)}s"><svg viewBox="0 0 24 24"><path d="M6.500 6.500l11 11M17.500 6.500l-11 11"/></svg></i></div>`).join('')}</div><div class="bt">${BB(
         a,
         'KEEP WATCHING',
         '',
@@ -1581,6 +1799,9 @@ piece(
           'role="button" tabindex="0"',
         )}<a class="xlv" role="button" tabindex="0">Leave and forfeit everything</a></div>`,
     );
+    e.onclick = (v) => {
+      if (!v.target.closest || !v.target.closest('.bx')) a.answer('keep');
+    };
     e.querySelector('.kw19').onclick = (v) => {
       v.preventDefault();
       a.answer('keep');
@@ -1595,54 +1816,390 @@ piece(
 
 
   // src/engine.js
-/* ROOM KIT / engine.js : finds the room, sizes each spot, runs the schedule, loads assets just in time. */
+/* ROOM KIT / engine.js : finds the room (#zm-app or standalone EverWebinar), sizes each spot, runs the schedule & custom inline codes, loads assets & single-decoder videos just in time. */
 
 
 
 const D = document, W = window, NOOP = () => {};
-let cfg, ad, css, booted = false, dead = false, clockFn, videoEl, native = {}, tickId = 0, base = '';
+let cfg, css, booted = false, dead = false, videoEl, tickId = 0, base = '', backupBase = '';
+const pinnedImgs = new Map();
+const dataUriMap = new Map();
+const fastImg = u => (u && dataUriMap.get(u)) || u;
+let keeperEl = null;
+function ensureKeeper() {
+  if (!keeperEl && D.body) {
+    keeperEl = D.createElement('div');
+    keeperEl.className = 'rk-keep';
+    keeperEl.setAttribute('aria-hidden', 'true');
+    keeperEl.style.cssText = 'position:fixed;left:0;top:0;width:2px;height:2px;opacity:.004;pointer-events:none;overflow:hidden;z-index:-1';
+    keeperEl.innerHTML = '<span style="font:900 12px RKArchivo">A</span><span style="font:700 12px RKInter">A</span>';
+    D.body.appendChild(keeperEl);
+  }
+  return keeperEl;
+}
+function warmDataUri(u) {
+  if (!u || /^data:/.test(u) || dataUriMap.has(u) || typeof W.fetch !== 'function' || typeof FileReader === 'undefined') return;
+  dataUriMap.set(u, '');
+  W.fetch(u, { mode: 'cors', cache: 'force-cache' })
+    .then(r => (r && r.ok ? r.blob() : null))
+    .then(b => {
+      if (!b) { dataUriMap.delete(u); return; }
+      const fr = new FileReader();
+      fr.onload = () => {
+        if (typeof fr.result === 'string' && fr.result.startsWith('data:')) {
+          dataUriMap.set(u, fr.result);
+          pinImage(fr.result, true);
+          D.querySelectorAll('.rk img').forEach(el => { if (el.src === u) el.src = fr.result; });
+        }
+      };
+      fr.readAsDataURL(b);
+    })
+    .catch(() => { dataUriMap.delete(u); });
+}
+function pinImage(u, hi = false) {
+  if (!u) return null;
+  let im = pinnedImgs.get(u);
+  if (im) {
+    if (hi && ensureKeeper() && !im.parentNode) keeperEl.appendChild(im);
+    return im;
+  }
+  im = new Image();
+  im.loading = 'eager';
+  im.decoding = 'sync';
+  im.width = 2;
+  im.height = 2;
+  if (hi) im.fetchPriority = 'high';
+  im.onload = () => { if (im.decode) im.decode().catch(NOOP); };
+  im.onerror = () => {
+    if (backupBase && base && u.startsWith(base)) {
+      const alt = backupBase + u.slice(base.length);
+      if (!im._retried) { im._retried = 1; im.src = alt; pinnedImgs.set(alt, im); return; }
+    }
+  };
+  im.src = u;
+  if (im.decode) im.decode().catch(NOOP);
+  if (hi && ensureKeeper()) keeperEl.appendChild(im);
+  if (pinnedImgs.size < 80) pinnedImgs.set(u, im);
+  return im;
+}
+function warmCoreImages() {
+  if (!cfg) return;
+  const ti = cfg.offer && cfg.offer.gift && cfg.offer.gift.tagImage;
+  const tagImgs = ti ? [ti.desktop ? asset(ti.desktop) : '', ti.phone ? asset(ti.phone) : ''] : [];
+  [
+    cfg.host && cfg.host.photo ? asset(cfg.host.photo) : '',
+    cfg.offer && cfg.offer.stackImage ? asset(cfg.offer.stackImage) : '',
+    ...tagImgs,
+    A('alarm'),
+    A('hand'),
+    A('bgb2'),
+    A('bgv'),
+    A('oc_f'),
+    A('oc_white'),
+    A('xc1'),
+    A(PJ.bonuses > 0 && PJ.bonuses <= 5 ? 'xc2b' : 'xc2'),
+    A('xc3'),
+    ...(PJ.ticket ? [A('t2t'), A('ticket'), A('bgt2'), A('k_tkt'), A('xc5')] : [...(ti ? [] : [A('t2p')]), A('k_box'), A('xc4')])
+  ].forEach(u => { if (u) { got.add(u); pinImage(u, true); warmDataUri(u); } });
+}
+
+/* ---------- Web Audio Sound Effects Engine (Ding w/ 10m cooldown, Subtle Ta-da on Join, Tab-Away Noise on Exit Pop) ---------- */
+const SFX_FILES = { ding: 'assets/audio/ding.wav', tada: 'assets/audio/tada.wav', exit: 'assets/audio/exit.wav' };
+const SFX_DEF_GAIN = { ding: 1.8, tada: 0.48, exit: 1.85 };
+const sfxRaw = {}, sfxBufs = {}, sfxDecoding = {};
+let rkActx = null, sfxWarmed = false;
+const sfxStats = { dingCount: 0, tadaCount: 0, exitCount: 0, suppressedDings: 0, suppressedTadas: 0, lastDingAt: 0, lastTadaAt: 0, lastSfx: '' };
+
+function getSfxCtx() {
+  try {
+    const zmSt = typeof W.__ZM_AUDIO_STATE === 'function' ? W.__ZM_AUDIO_STATE() : null;
+    if (zmSt && zmSt.ctx) return zmSt.ctx;
+    const C = W.AudioContext || W.webkitAudioContext;
+    if (C && !rkActx) rkActx = new C();
+    return rkActx;
+  } catch (_) { return null; }
+}
+
+function decodeSfxBuffer(ctx, kind) {
+  if (!ctx || sfxBufs[kind]) return Promise.resolve(sfxBufs[kind] || null);
+  if (!sfxRaw[kind]) return Promise.resolve(null);
+  if (sfxDecoding[kind]) return sfxDecoding[kind];
+  sfxDecoding[kind] = new Promise(resolve => {
+    try {
+      const copy = sfxRaw[kind].slice(0);
+      const p = ctx.decodeAudioData(copy, buf => { sfxBufs[kind] = buf; resolve(buf); }, () => resolve(null));
+      if (p && p.then) p.then(buf => { if (buf) sfxBufs[kind] = buf; resolve(buf || null); }).catch(() => resolve(null));
+    } catch (_) { resolve(null); }
+  });
+  return sfxDecoding[kind];
+}
+
+function warmSfx() {
+  if (!cfg || (cfg.sounds && cfg.sounds.off) || typeof W.fetch !== 'function') return;
+  if (!sfxWarmed) {
+    sfxWarmed = true;
+    ['pointerdown', 'keydown', 'touchend', 'click'].forEach(ev => {
+      D.addEventListener(ev, () => {
+        const ctx = getSfxCtx();
+        if (ctx && ctx.state === 'suspended') try { ctx.resume().catch(NOOP); } catch (_) {}
+        Object.keys(SFX_FILES).forEach(k => { if (sfxRaw[k] && !sfxBufs[k] && ctx) decodeSfxBuffer(ctx, k); });
+      }, { capture: true, passive: true });
+    });
+  }
+  Object.entries(SFX_FILES).forEach(([kind, rel]) => {
+    if (sfxRaw[kind]) return;
+    const u1 = asset(rel);
+    const u2 = backupBase ? backupBase + rel : '';
+    const loadFrom = u => !u ? Promise.resolve(null) : W.fetch(u, { mode: 'cors', cache: 'force-cache' }).then(r => r && r.ok ? r.arrayBuffer() : null).catch(() => null);
+    loadFrom(u1).then(ab => ab || loadFrom(u2)).then(ab => {
+      if (ab && ab.byteLength > 44) {
+        sfxRaw[kind] = ab;
+        const ctx = getSfxCtx();
+        if (ctx) decodeSfxBuffer(ctx, kind);
+      }
+    });
+  });
+}
+
+function playSfx(kind, opts = {}) {
+  if (W.__ZM_SFX && !opts.direct) return false;
+  try {
+    const sc = (cfg && cfg.sounds) || {};
+    if (sc.off || !SFX_FILES[kind]) return false;
+    const zmSt = typeof W.__ZM_AUDIO_STATE === 'function' ? W.__ZM_AUDIO_STATE() : null;
+    if (!opts.force && zmSt && (!zmSt.joined || zmSt.muted)) return false;
+    const now = Date.now();
+    if (kind === 'ding' && !opts.ignoreCooldown) {
+      const coolMs = (sc.dingCooldownSec != null ? +sc.dingCooldownSec : 600) * 1000;
+      if (sfxStats.lastDingAt > 0 && now - sfxStats.lastDingAt < coolMs) {
+        sfxStats.suppressedDings++;
+        return false;
+      }
+    }
+    if (kind === 'tada' && !opts.ignoreCooldown) {
+      const coolMs = sc.tadaCooldownSec != null
+        ? (+sc.tadaCooldownSec * 1000)
+        : (sc.tadaMinGapMs != null ? +sc.tadaMinGapMs : 180000);
+      if (sfxStats.lastTadaAt > 0 && now - sfxStats.lastTadaAt < coolMs) {
+        sfxStats.suppressedTadas++;
+        return false;
+      }
+    }
+    const baseGain = sc[kind + 'Gain'] != null ? +sc[kind + 'Gain'] : SFX_DEF_GAIN[kind];
+    const roomVol = zmSt && typeof zmSt.vol === 'number' ? Math.max(0, Math.min(1, zmSt.vol)) : 1;
+    const effGain = Math.max(0, Math.min(3, baseGain * roomVol));
+    if (effGain <= 0.001) return false;
+
+    const ctx = getSfxCtx();
+    const fireWebAudio = buf => {
+      if (!ctx || !buf) return false;
+      if (ctx.state === 'suspended') try { ctx.resume().catch(NOOP); } catch (_) {}
+      const src = ctx.createBufferSource();
+      const g = ctx.createGain();
+      src.buffer = buf;
+      g.gain.value = effGain;
+      src.connect(g);
+      g.connect(ctx.destination);
+      src.start(0);
+      return true;
+    };
+
+    let dispatched = false;
+    if (ctx && sfxBufs[kind]) {
+      dispatched = fireWebAudio(sfxBufs[kind]);
+    } else if (ctx && sfxRaw[kind]) {
+      dispatched = true;
+      decodeSfxBuffer(ctx, kind).then(buf => { if (buf) fireWebAudio(buf); });
+    } else if (kind === 'exit' && typeof W.__ZM_PLAY_TAB_NOISE === 'function') {
+      dispatched = !!W.__ZM_PLAY_TAB_NOISE();
+    } else if (W.Audio) {
+      const au = new W.Audio(asset(SFX_FILES[kind]));
+      au.volume = Math.min(1, effGain);
+      const p = au.play();
+      if (p && p.catch) p.catch(NOOP);
+      dispatched = true;
+    }
+
+    if (dispatched) {
+      if (kind === 'ding') { sfxStats.dingCount++; sfxStats.lastDingAt = now; }
+      else if (kind === 'tada') { sfxStats.tadaCount++; sfxStats.lastTadaAt = now; }
+      else if (kind === 'exit') { sfxStats.exitCount++; }
+      sfxStats.lastSfx = kind;
+      emit('sfx', { kind, time: T });
+    }
+    return dispatched;
+  } catch (_) { return false; }
+}
 let T = null, prevT = null, bought = false, slow = false, still = false;
 const live = {}, queue = [], log = [], warned = new Set();
 const say = (m, x) => { log.push(m); if (log.length > 200) log.shift(); if (cfg && cfg.debug) console.info('[RoomKit]', m, x || ''); };
 const once = m => { if (!warned.has(m)) { warned.add(m); say(m); } };
 const guard = (fn, what) => { try { return fn(); } catch (e) { once(what + ' failed: ' + (e && e.message)); } };
 const emit = (n, d) => { guard(() => D.dispatchEvent(new CustomEvent('rk:' + n, { detail: d })), 'event'); const f = cfg && cfg.onEvent; f && guard(() => f(n, d), 'onEvent'); };
-const store = { get: k => { try { return sessionStorage.getItem('rk:' + (cfg.id || '') + ':' + k); } catch (e) { return null; } }, set: (k, v) => { try { sessionStorage.setItem('rk:' + (cfg.id || '') + ':' + k, v); } catch (e) {} } };
+const store = {
+  get: k => { try { return sessionStorage.getItem('rk:' + (cfg.id || '') + ':' + k); } catch (e) { return null; } },
+  set: (k, v) => { try { sessionStorage.setItem('rk:' + (cfg.id || '') + ':' + k, v); } catch (e) {} },
+  del: k => { try { sessionStorage.removeItem('rk:' + (cfg.id || '') + ':' + k); } catch (e) {} }
+};
 
-/* ---------- time ---------- */
-/* '1:22:47', '82:47', 4967, 'open+0:20', 'open-10:00', 'close-15:00' */
-function secs(v, c = cfg) {
-  if (typeof v === 'number') return v;
+/* ---------- time & flexible duration / timer parsing ---------- */
+/* Supports: 4967, '1:22:47', '82:47', 'open+0:20', 'open-10:00', 'close-15:00', '45s', '15m', '1.5m' */
+function secs(v, c = cfg, unitIfBare = 's') {
+  if (typeof v === 'number') return isFinite(v) ? (unitIfBare === 'm' ? v * 60 : v) : null;
   if (v == null || v === '') return null;
-  const m = String(v).trim().match(/^(open|close)?\s*([+-])?\s*([\d:]+)?$/i); if (!m) return null;
+  const raw = String(v).trim();
+  const unitM = raw.match(/^(\d+(?:\.\d+)?)\s*([smh])$/i);
+  if (unitM) {
+    const val = parseFloat(unitM[1]), u = unitM[2].toLowerCase();
+    return u === 'h' ? val * 3600 : u === 'm' ? val * 60 : val;
+  }
+  if (/^\d+(?:\.\d+)?$/.test(raw)) {
+    const val = parseFloat(raw);
+    return unitIfBare === 'm' ? val * 60 : val;
+  }
+  const m = raw.match(/^(open|close)?\s*([+-])?\s*([\d:]+)?$/i);
+  if (!m) return null;
   const n = m[3] ? m[3].split(':').reduce((a, b) => a * 60 + (+b || 0), 0) : 0;
   if (!m[1]) return m[3] ? n : null;
-  const b = secs(c.clock[m[1].toLowerCase()], { clock: {} }); return b == null ? null : b + (m[2] === '-' ? -n : n);
+  const b = secs(c && c.clock && c.clock[m[1].toLowerCase()], { clock: {} });
+  return b == null ? null : b + (m[2] === '-' ? -n : n);
 }
-const CLOSE = () => secs(cfg.clock.close), OPEN = () => secs(cfg.clock.open);
-let syncAt = null;
+
+const CLOSE = () => secs(cfg.clock.close);
+const OPEN = () => secs(cfg.clock.open);
+let syncAt = null, closedLatched = false;
+function isClosedNow(cur = clock() ?? T) {
+  if (closedLatched) return true;
+  const c = CLOSE();
+  if (c != null && cur != null && cur >= c) {
+    closedLatched = true;
+    return true;
+  }
+  const v = video();
+  if (v && v.ended && cur != null && (c != null ? cur >= c - 15 : cur > 60)) {
+    closedLatched = true;
+    return true;
+  }
+  return false;
+}
 function clock() {
   if (syncAt) return syncAt[0] + (Date.now() - syncAt[1]) / 1000;
-  const r = cfg.clock.read;
-  if (typeof r === 'function') { const v = guard(r, 'clock.read'); return typeof v === 'number' && isFinite(v) ? v : null; }
-  const v = video(); if (v && isFinite(v.currentTime) && (v.readyState > 0 || v.currentTime > 0)) return v.currentTime + (secs(cfg.clock.offset) || 0);
+  const r = cfg.clock && cfg.clock.read;
+  if (typeof r === 'function') {
+    const v = guard(r, 'clock.read');
+    if (typeof v === 'number' && isFinite(v)) return v;
+  }
+  if (typeof W.__AMPX_TEST_SEC === 'number' && isFinite(W.__AMPX_TEST_SEC)) return W.__AMPX_TEST_SEC;
+  const off = secs(cfg.clock.offset) || 0;
+  const v = video();
+  if (v) {
+    if (isFinite(v.currentTime) && v.currentTime > 0.5) return v.currentTime + off;
+    try {
+      const pl = v.player, pt = pl && pl.currentTime ? pl.currentTime() : 0;
+      if (pt > 0.5 && isFinite(pt)) return pt + off;
+    } catch (_) {}
+  }
+  if (typeof W.__ZM_ELAPSED_SEC === 'function') {
+    const e = guard(W.__ZM_ELAPSED_SEC, 'zmElapsed');
+    if (typeof e === 'number' && e > 0.5 && isFinite(e)) return e + off;
+  }
+  if (v && isFinite(v.currentTime) && v.readyState > 0) return v.currentTime + off;
   return null;
 }
-/* No countdown shows while there is more time left than this. '97 minutes left' moves nobody. The same piece shows without its clock. */
-const clockOn = () => { const u = cfg.clock.showUnder === 0 ? 1e9 : secs(cfg.clock.showUnder == null ? '60:00' : cfg.clock.showUnder); return left() <= u + 2; };
-const left = () => { const c = CLOSE(); return c == null || T == null ? 0 : Math.max(0, c - (clock() ?? T)); };
 
-/* ---------- finding the room ---------- */
+const left = () => {
+  const c = CLOSE();
+  const cur = clock() ?? T;
+  return c == null || cur == null ? 0 : Math.max(0, c - cur);
+};
+const clockOn = (p) => {
+  if (p && p.timerSec != null) return true;
+  const u = cfg.clock.showUnder === 0 ? 1e9 : secs(cfg.clock.showUnder == null ? '60:00' : cfg.clock.showUnder);
+  return left() <= u + 2;
+};
+
+function resolveNativeBornT(spot, code, timerSec, cur) {
+  const key = 'bt:' + spot + ':' + code + ':' + timerSec;
+  const saved = parseFloat(store.get(key));
+  if (isFinite(saved) && cur >= saved - 2 && cur - saved < timerSec) return saved;
+  store.set(key, String(cur));
+  return cur;
+}
+
+/* Per-piece remaining countdown seconds:
+   1) Supports custom timer overrides (e.g. [TOP-BANNER-DEADLINE-1 15] -> 15:00).
+   2) Preserves scheduled `at` AND persists native sticky/offer start times across page refreshes (never resets!).
+   3) Never allows any deadline countdown to exceed actual remaining workshop time `CLOSE() - cur` on refresh or late join! */
+function pieceLeft(p) {
+  const c = CLOSE(), cur = clock() ?? T;
+  const closeRem = (c != null && cur != null) ? Math.max(0, c - cur) : null;
+  if (p && p.timerSec != null) {
+    // If scheduled `at + timerSec` targets the workshop close (within 4s), lock 1:1 directly to `closeRem` so all simultaneous timers tick on the exact same second!
+    if (closeRem != null && p.explicitAt != null && c != null && Math.abs((p.explicitAt + p.timerSec) - c) <= 4) {
+      return closeRem;
+    }
+    if (p.explicitAt != null) {
+      p.bornT = p.explicitAt;
+    } else if (cur != null) {
+      const clockReady = cur > 2 || syncAt != null || typeof W.__AMPX_TEST_SEC === 'number' || !!(video() && !video().paused && video().currentTime > 0.2);
+      if (p.bornT == null && clockReady) {
+        p.bornT = p._fromNative ? resolveNativeBornT(p.spot, p.code, p.timerSec, cur) : (cur - ((performance.now() - p.born) / 1000));
+      } else if (p._fromNative && p.bornT != null && p.bornT <= 2 && cur > 10) {
+        p.bornT = resolveNativeBornT(p.spot, p.code, p.timerSec, cur);
+      }
+    }
+    const elapsed = (cur != null && p.bornT != null && cur >= p.bornT - 0.5)
+      ? (cur - p.bornT)
+      : ((performance.now() - p.born) / 1000);
+    const customRem = Math.max(0, p.timerSec - elapsed);
+    if (closeRem != null && customRem >= closeRem - 2) return closeRem;
+    return closeRem != null ? Math.min(customRem, closeRem) : customRem;
+  }
+  return closeRem != null ? closeRem : 0;
+}
+
+/* ---------- finding the room (#zm-app auto-resolver + standalone fallback) ---------- */
+const hasZm = () => !!D.getElementById('zm-app');
 const vis = e => { if (!e || !e.isConnected) return false; const r = e.getBoundingClientRect(); return r.width > 2 && r.height > 2; };
-const find = s => { if (!s) return null; if (s.nodeType) return s; if (typeof s === 'function') return guard(s, 'selector'); for (const q of [].concat(s)) { const l = guard(() => [...D.querySelectorAll(q)], 'selector ' + q) || []; const e = l.find(vis) || l[0]; if (e) return e; } return null; };
+const find = s => {
+  if (!s) return null;
+  if (s.nodeType) return s;
+  if (typeof s === 'function') return guard(s, 'selector');
+  for (const q of [].concat(s)) {
+    const l = guard(() => [...D.querySelectorAll(q)], 'selector ' + q) || [];
+    const e = l.find(vis) || l[0];
+    if (e) return e;
+  }
+  return null;
+};
+
 function video() {
-  if (videoEl && videoEl.isConnected) return videoEl;
-  const s = cfg.room.video, e = s ? find(s) : [...D.querySelectorAll('video')].filter(v => !v.closest('.rk')).sort((a, b) => b.clientWidth * b.clientHeight - a.clientWidth * a.clientHeight)[0];
+  if (videoEl && videoEl.isConnected && !videoEl.closest('.rk')) return videoEl;
+  const s = cfg.room.video;
+  const e = s ? find(s) : [...D.querySelectorAll('#app video.vjs-tech, #app video, video')]
+    .filter(v => !v.closest('.rk'))
+    .sort((a, b) => (b.clientWidth * b.clientHeight || 1) - (a.clientWidth * a.clientHeight || 1))[0];
   return (videoEl = e && e.tagName === 'VIDEO' ? e : null);
 }
-const stageEl = () => find(cfg.room.video) || video();
-const ANCHOR = { top: () => find(cfg.room.top), main: () => find(cfg.room.main), stage: stageEl, side: () => find(cfg.room.side), list: () => find(cfg.room.chat), leave: () => find(cfg.room.leave) };
-const phone = () => { const f = cfg.phone; return typeof f === 'function' ? !!f() : W.innerWidth < (cfg.phoneBelow || 700); };
+const stageEl = () => (hasZm() && D.getElementById('zm-vslot')) || find(cfg.room.videoBox) || find(cfg.room.video) || video();
+
+const ANCHOR = {
+  top: () => (hasZm() && D.getElementById('zm-top')) || find(cfg.room.top),
+  main: () => (hasZm() && D.getElementById('zm-stage')) || find(cfg.room.main),
+  stage: stageEl,
+  side: () => (hasZm() && D.getElementById('zm-side')) || find(cfg.room.side),
+  list: () => (hasZm() && D.getElementById('zm-cscr')) || find(cfg.room.chat),
+  leave: () => (hasZm() && D.getElementById('zm-bleave')) || find(cfg.room.leave)
+};
+
+const isShortLandscape = () => W.innerHeight < 460 && W.innerWidth > W.innerHeight;
+const isZmStackedPortrait = () => hasZm() && ((W.innerWidth <= 900 && W.innerHeight > W.innerWidth) || (W.innerWidth <= 820 && W.innerHeight > 500));
+const phone = () => {
+  const f = cfg.phone;
+  if (typeof f === 'function') return !!f();
+  if (hasZm()) return isZmStackedPortrait() || W.innerWidth < (cfg.phoneBelow || 700);
+  return W.innerWidth < (cfg.phoneBelow || 700);
+};
 
 /* ---------- boxes ---------- */
 /* Every spot is drawn at a fixed design size and scaled to the real box, so nothing can overflow or go off centre. */
@@ -1652,25 +2209,152 @@ const SPOT = {
   offer: { host: 'offer' }, pin: { host: 'pin' }, dm: { host: 'dm' }, chat: { host: 'chat' }, exit: { host: 'exit' }
 };
 const hosts = {};
+let zmTopBtnHost = null; // Separate left-aligned button container inside #zm-top .zm-tl on desktop!
 const el = h => { const d = D.createElement('div'); d.innerHTML = h.trim(); return d.firstElementChild; };
-function paint(h) { const c = (cfg.brand && cfg.brand.colors) || {}, b = (cfg.brand && cfg.brand.button) || {}; [['--b', c.main, '#2f6bff'], ['--d', c.dark, '#0b1f73'], ['--l', c.light, '#b4ceff'], ['--k1', b.light, '#ffe566'], ['--k2', b.main, '#ffb400'], ['--k3', b.dark, '#9a5f00'], ['--k4', b.text, '#1a1200']].forEach(([k, v, z]) => h.style.setProperty(k, v || z, 'important')); }
+function paint(h) {
+  if (!h) return;
+  const c = (cfg.brand && cfg.brand.colors) || {}, b = (cfg.brand && cfg.brand.button) || {};
+  [['--b', c.main, '#2f6bff'], ['--d', c.dark, '#0b1f73'], ['--l', c.light, '#b4ceff'], ['--k1', b.light, '#ffe566'], ['--k2', b.main, '#ffb400'], ['--k3', b.dark, '#9a5f00'], ['--k4', b.text, '#1a1200']]
+    .forEach(([k, v, z]) => h.style.setProperty(k, v || z, 'important'));
+}
+function ensureZmTopBtnHost() {
+  if (!zmTopBtnHost) {
+    zmTopBtnHost = D.createElement('div');
+    zmTopBtnHost.className = 'rk rk-top rk-top-l';
+    zmTopBtnHost.setAttribute('data-rk', 'top-btn');
+    zmTopBtnHost.innerHTML = '<div class="rk-stage"><div class="rk-hdr" data-s="button"></div></div>';
+    paint(zmTopBtnHost);
+  }
+  return zmTopBtnHost;
+}
 function host(n) {
   let h = hosts[n];
   if (!h) {
-    h = hosts[n] = D.createElement('div'); h.className = 'rk rk-' + n + (/^(offer|pin|dm)$/.test(n) ? ' rk-col' : ''); h.setAttribute('data-rk', n);
-    const inner = n === 'top' ? '<div class="rk-hdr" data-s="tag"></div><div class="rk-hdr" data-s="button"></div>' : n === 'above' || n === 'below' ? `<div class="rk-slot ${n}" data-s="${n}"></div>` : n === 'panel' ? '' : n === 'exit' ? '' : `<div class="${{ offer: 'rk-oslot', pin: 'rk-pslot', dm: 'rk-dock' }[n] || 'rk-cslot'}" data-s="${{ dm: 'dock' }[n] || n}"></div>`;
-    h.innerHTML = `<div class="rk-stage${n === 'panel' ? ' rk-side' : ''}">${inner}</div>`; paint(h);
+    h = hosts[n] = D.createElement('div');
+    h.className = 'rk rk-' + n + (/^(offer|pin|dm)$/.test(n) ? ' rk-col' : '');
+    h.setAttribute('data-rk', n);
+    const inner = n === 'top'
+      ? '<div class="rk-hdr" data-s="tag"></div><div class="rk-hdr" data-s="button"></div>'
+      : n === 'above' || n === 'below'
+        ? `<div class="rk-slot ${n}" data-s="${n}"></div>`
+        : n === 'panel' || n === 'exit'
+          ? ''
+          : `<div class="${{ offer: 'rk-oslot', pin: 'rk-pslot', dm: 'rk-dock' }[n] || 'rk-cslot'}" data-s="${{ dm: 'dock' }[n] || n}"></div>`;
+    h.innerHTML = `<div class="rk-stage${n === 'panel' ? ' rk-side' : ''}">${inner}</div>`;
+    paint(h);
   }
   return h;
 }
 const stage = n => host(n).firstElementChild;
 const slotOf = n => ({ hp: 'tag', dock: 'dm', pin: 'pin', offer: 'offer', above: 'above', below: 'below', chat: 'chat', tag: 'tag', button: 'button' })[n];
 const css1 = (h, o) => { for (const k in o) h.style.setProperty(k, o[k], 'important'); };
+const notifyZmLayout = () => {
+  if (!hasZm()) return;
+  if (typeof W.__ZM_SYNC_STAGE === 'function') guard(W.__ZM_SYNC_STAGE, 'zmSyncStage');
+  if (typeof W.__ZM_KEEP_CHAT_PIN === 'function') guard(W.__ZM_KEEP_CHAT_PIN, 'zmKeepChatPin');
+};
+
+function getSpotBox(spot) {
+  if (spot === 'button' && hasZm() && !phone()) {
+    return ensureZmTopBtnHost().querySelector('[data-s="button"]');
+  }
+  const hn = SPOT[spot].host;
+  return host(hn).querySelector(`[data-s="${{ dm: 'dock' }[spot] || spot}"]`);
+}
 
 /* Put a host in the room. Returns false when the room has no place for it. */
+const zmTl = topBar => (D.getElementById('zm-ax-topl') && D.getElementById('zm-ax-topl').parentElement) || (D.getElementById('zm-brand-top') && D.getElementById('zm-brand-top').parentElement) || (topBar && topBar.firstElementChild) || topBar;
+const zmTr = topBar => (D.getElementById('zm-onair') && D.getElementById('zm-onair').parentElement) || (D.getElementById('zm-ax-topr') && D.getElementById('zm-ax-topr').parentElement) || (topBar && topBar.lastElementChild) || topBar;
+const zmBrand = topBar => D.getElementById('zm-brand-top') || (topBar && topBar.querySelector('.zm-brand'));
+const zmTitleWrap = topBar => (D.getElementById('zm-title') && D.getElementById('zm-title').parentElement) || (topBar && topBar.querySelector('.zm-tinfo-wrap'));
+const zmTsep = (brandEl, titleWrap) => (brandEl && brandEl.nextElementSibling && brandEl.nextElementSibling !== titleWrap && brandEl.nextElementSibling.id !== 'zm-ax-topl' && !brandEl.nextElementSibling.classList.contains('rk')) ? brandEl.nextElementSibling : null;
+const zmStageIn = () => D.getElementById('zm-stage-in') || (D.getElementById('zm-vslot') && D.getElementById('zm-vslot').parentElement);
+const zmCstage = () => D.getElementById('zm-cstage') || (D.getElementById('zm-cscr') && D.getElementById('zm-cscr').parentElement);
+const zmShdr = side => (D.getElementById('zm-shdr-r') && D.getElementById('zm-shdr-r').parentElement) || (side && side.firstElementChild);
+
 function place(n) {
   const h = host(n);
   if (n === 'exit') { if (h.parentNode !== D.body) D.body.appendChild(h); return true; }
+
+  if (hasZm()) {
+    if (n === 'top') {
+      const topBar = D.getElementById('zm-top');
+      if (!topBar) return false;
+      const tl = zmTl(topBar);
+      const tr = zmTr(topBar);
+      const onAir = D.getElementById('zm-onair');
+      const titleW = zmTitleWrap(topBar) || zmBrand(topBar);
+      if (h.parentNode !== tr || (onAir && h.nextSibling !== onAir)) {
+        onAir && onAir.parentNode === tr ? tr.insertBefore(h, onAir) : tr.appendChild(h);
+      }
+      css1(h, { 'margin-left': 'auto' });
+      const bh = ensureZmTopBtnHost();
+      if (!phone()) {
+        // Move any button DOM from mobile right-host into desktop left-host beside #zm-title
+        const mobBtn = h.querySelector('[data-s="button"]'), dskBtn = bh.querySelector('[data-s="button"]');
+        if (mobBtn && dskBtn && mobBtn.children.length && !dskBtn.children.length) {
+          while (mobBtn.firstChild) dskBtn.appendChild(mobBtn.firstChild);
+        }
+        if (tl === topBar && titleW && titleW.parentNode === topBar) {
+          if (bh.previousElementSibling !== titleW) topBar.insertBefore(bh, titleW.nextSibling);
+        } else if (bh.parentNode !== tl) {
+          tl.appendChild(bh);
+        }
+        bh.hidden = !live.button;
+        if (!live.button) css1(bh, { display: 'none', width: '0px', height: '0px' });
+      } else {
+        // On phone/tablet portrait, move button DOM back into right-host alongside tag and fully collapse desktop left-host!
+        const mobBtn = h.querySelector('[data-s="button"]'), dskBtn = bh.querySelector('[data-s="button"]');
+        if (mobBtn && dskBtn && dskBtn.children.length && !mobBtn.children.length) {
+          while (dskBtn.firstChild) mobBtn.appendChild(dskBtn.firstChild);
+        }
+        bh.hidden = true;
+        css1(bh, { display: 'none', width: '0px', height: '0px' });
+      }
+      return true;
+    }
+    if (n === 'panel') {
+      const side = D.getElementById('zm-side');
+      if (!side) return false;
+      if (getComputedStyle(side).position === 'static') side.style.position = 'relative';
+      if (h.parentNode !== side) side.appendChild(h);
+      return true;
+    }
+    if (n === 'above' || n === 'below') {
+      const zmStage = D.getElementById('zm-stage'), vslot = D.getElementById('zm-vslot');
+      if (!zmStage || !vslot) return false;
+      if (phone()) {
+        h.classList.remove('rk-band');
+        css1(h, { position: 'relative', left: '0px', top: '0px' });
+        if (n === 'above') {
+          if (h.parentNode !== zmStage || h.nextElementSibling !== vslot) zmStage.insertBefore(h, vslot);
+        } else {
+          if (h.parentNode !== zmStage || h.previousElementSibling !== vslot) zmStage.insertBefore(h, vslot.nextSibling);
+        }
+        return true;
+      }
+      h.classList.add('rk-band');
+      css1(h, { position: 'absolute', margin: '0' });
+      if (h.parentNode !== zmStage) zmStage.appendChild(h);
+      return true;
+    }
+    if (n === 'offer' || n === 'pin' || n === 'dm') {
+      const side = D.getElementById('zm-side'), cstage = zmCstage(), cform = D.getElementById('zm-cform'), shdr = zmShdr(side);
+      if (!side || !cstage) return false;
+      if (n === 'dm') {
+        const ref = cform && cform.parentNode === side ? cform : cstage.nextSibling;
+        if (h.parentNode !== side || h.nextSibling !== ref) side.insertBefore(h, ref);
+      } else if (n === 'offer') {
+        const afterHdr = shdr ? shdr.nextSibling : side.firstChild;
+        if (h.parentNode !== side || (shdr && h.previousSibling !== shdr)) side.insertBefore(h, afterHdr === h ? afterHdr.nextSibling : afterHdr);
+      } else if (n === 'pin') {
+        if (h.parentNode !== side || h.nextElementSibling !== cstage) side.insertBefore(h, cstage);
+      }
+      return true;
+    }
+  }
+
+  // Standalone / practice room placement
   if (n === 'top') { const a = ANCHOR.top(); if (!a) return false; if (h.parentNode !== a) { const b = cfg.room.topBefore && find(cfg.room.topBefore); b && b.parentNode === a ? a.insertBefore(h, b) : a.appendChild(h); } return true; }
   if (n === 'panel') { const a = ANCHOR.side(); if (!a) return false; if (h.parentNode !== a) { if (getComputedStyle(a).position === 'static') { a.style.position = 'relative'; h._rel = a; } a.appendChild(h); } return true; }
   if (n === 'above' || n === 'below') {
@@ -1685,7 +2369,8 @@ function place(n) {
   else if (n === 'offer') { const b = hosts.pin && hosts.pin.parentNode === p ? hosts.pin : L; if (h.nextElementSibling !== b) p.insertBefore(h, b); }
   return true;
 }
-/* Free room above or below the video on a wide screen, in real pixels, never over the video. */
+
+/* Free room above or below the video on a wide screen (standalone non-ZM rooms), in real pixels, never over the video. */
 function band(n) {
   const v = find(cfg.room.videoBox) || stageEl(), m = hosts[n].parentNode; if (!v || !m) return null;
   const a = v.getBoundingClientRect(), b = m.getBoundingClientRect(), g = cfg.room.gap || {}, x = Math.max(a.left, b.left), w = Math.min(a.right, b.right) - x;
@@ -1693,196 +2378,1121 @@ function band(n) {
   const free = n === 'above' ? a.top - b.top - (g.top || 0) : end - a.bottom - (g.bottom || 0);
   return { x: x - b.left - m.clientLeft + m.scrollLeft, w, free, y: n === 'above' ? a.top - b.top - m.clientTop + m.scrollTop : a.bottom - b.top - m.clientTop + m.scrollTop };
 }
+
+function sizeZmTop() {
+  const topBar = D.getElementById('zm-top');
+  const h = hosts.top;
+  if (!topBar || !h) return null;
+  const ph = phone();
+  const barH = topBar.getBoundingClientRect().height || (ph ? 42 : 48);
+  const baseH = ph ? 44 : 48;
+  const k0 = Math.min(0.85, Math.max(0.58, (barH / baseH) * 0.83));
+
+  // Restore any temporarily hidden header elements before measuring
+  const titleWrap = zmTitleWrap(topBar);
+  const titleEl = D.getElementById('zm-title');
+  const brandEl = zmBrand(topBar);
+  const tsepEl = zmTsep(brandEl, titleWrap);
+  [titleWrap, brandEl, tsepEl].forEach(e => { if (e && e._rkHid) { e.style.display = ''; e._rkHid = 0; } });
+  const hideStubTitleIfTruncated = () => {
+    if (!titleWrap || !vis(titleWrap) || !titleEl) return false;
+    if ((titleEl.scrollWidth > titleEl.clientWidth + 2 && titleEl.clientWidth < 165) || titleEl.clientWidth < 115) {
+      titleWrap._rkHid = 1; titleWrap.style.display = 'none';
+      if (tsepEl) { tsepEl._rkHid = 1; tsepEl.style.display = 'none'; }
+      return true;
+    }
+    return false;
+  };
+
+  const topCs = getComputedStyle(topBar);
+  const padX = (parseFloat(topCs.paddingLeft) || 12) + (parseFloat(topCs.paddingRight) || 12);
+  const topColGap = parseFloat(topCs.columnGap) || 12;
+  const tl = zmTl(topBar), tr = zmTr(topBar);
+  const tlGap = tl ? (parseFloat(getComputedStyle(tl).columnGap) || 9) : 9;
+  const trGap = tr ? (parseFloat(getComputedStyle(tr).columnGap) || 8) : 8;
+  const onAirEl = D.getElementById('zm-onair');
+  const oaW = onAirEl && vis(onAirEl) ? onAirEl.getBoundingClientRect().width + trGap : 0;
+
+  if (!ph) {
+    // Desktop: button in zmTopBtnHost (.zm-tl), tag in hosts.top (.zm-tr)
+    const bh = ensureZmTopBtnHost();
+    let bScaledW = 0;
+    if (bh.isConnected && live.button) {
+      bh.hidden = false;
+      bh.removeAttribute('data-m');
+      const bs = bh.firstElementChild;
+      css1(bs, { transform: 'none', width: 'max-content', height: '48px' });
+      const bNat = bs.scrollWidth || 160;
+      bScaledW = bNat * k0;
+      css1(bh, { width: bScaledW + 'px', height: 48 * k0 + 'px', display: 'flex' });
+      css1(bs, { width: bNat + 'px', transform: `scale(${k0})` });
+    } else if (bh.isConnected) {
+      bh.hidden = true;
+      css1(bh, { display: 'none', width: '0px', height: '0px' });
+    }
+
+    h.removeAttribute('data-m');
+    const hs = h.firstElementChild;
+    if (live.tag) {
+      css1(h, { width: '0px', height: '0px' });
+      css1(hs, { transform: 'none', width: 'max-content', height: '48px' });
+      const hasCustomTagImg = !!hs.querySelector('.gtag');
+      const kTag = hasCustomTagImg ? Math.min(1, Math.max(0.66, barH / baseH)) : k0;
+      const tNat = hs.scrollWidth || (hasCustomTagImg ? 291 : 200);
+      const calcDesktopAvail = () => {
+        const bw = brandEl && vis(brandEl) ? brandEl.getBoundingClientRect().width + tlGap : 0;
+        const sw = tsepEl && vis(tsepEl) ? tsepEl.getBoundingClientRect().width + tlGap : 0;
+        const fullTw = titleWrap && vis(titleWrap) ? Math.max(titleWrap.getBoundingClientRect().width, (titleEl ? titleEl.scrollWidth : 0) + 30) : 0;
+        const tw = fullTw > 0 ? Math.min(fullTw, 185) + tlGap : 0;
+        const btnW = bScaledW > 0 ? bScaledW + tlGap : 0;
+        return topBar.clientWidth - padX - topColGap - oaW - bw - sw - tw - btnW - 4;
+      };
+      let availForTag = calcDesktopAvail();
+      if (availForTag < tNat * kTag * 0.92 && titleWrap) {
+        titleWrap._rkHid = 1; titleWrap.style.display = 'none';
+        if (tsepEl) { tsepEl._rkHid = 1; tsepEl.style.display = 'none'; }
+        availForTag = calcDesktopAvail();
+      }
+      if (availForTag < tNat * 0.56 && brandEl && live.button) {
+        brandEl._rkHid = 1; brandEl.style.display = 'none';
+        availForTag = calcDesktopAvail();
+      }
+      const kt = Math.min(kTag, Math.max(0.45, availForTag / Math.max(1, tNat)));
+      css1(h, { width: tNat * kt + 'px', height: 48 * kt + 'px' });
+      css1(hs, { width: tNat + 'px', transform: `scale(${kt})` });
+      hideStubTitleIfTruncated();
+    } else {
+      css1(h, { width: '0px', height: '0px' });
+      if (live.button) hideStubTitleIfTruncated();
+    }
+    return { m: false, k: k0, w: h.offsetWidth, h: 48 };
+  }
+
+  // Mobile & Stacked Portrait Tablet (e.g. iPad 820x1180): ensure desktop left-host is completely collapsed!
+  if (zmTopBtnHost && zmTopBtnHost.isConnected) {
+    zmTopBtnHost.hidden = true;
+    css1(zmTopBtnHost, { display: 'none', width: '0px', height: '0px' });
+  }
+  h.setAttribute('data-m', '');
+  const hs = h.firstElementChild;
+  if (!live.tag && !live.button) {
+    css1(h, { width: '0px', height: '0px' });
+    return { m: true, k: k0, w: 0, h: 44 };
+  }
+  css1(h, { width: '0px', height: '0px' });
+  css1(hs, { transform: 'none', width: 'max-content', height: '44px' });
+  const hasCustomTagImgM = !!(live.tag && !live.button && hs.querySelector('.gtag'));
+  const kMobMax = hasCustomTagImgM ? Math.min(1, Math.max(0.66, barH / baseH)) : k0;
+  const nat = hs.scrollWidth || (hasCustomTagImgM ? 244 : 120);
+  const calcFree = () => {
+    const bw = brandEl && vis(brandEl) ? brandEl.getBoundingClientRect().width : 0;
+    const sw = tsepEl && vis(tsepEl) ? tsepEl.getBoundingClientRect().width + tlGap : 0;
+    const fullTw = titleWrap && vis(titleWrap) ? Math.max(titleWrap.getBoundingClientRect().width, (titleEl ? titleEl.scrollWidth : 0) + 30) : 0;
+    const tw = fullTw > 0 ? fullTw + (bw ? tlGap : 0) : 0;
+    const tlUsed = bw + sw + tw;
+    return topBar.clientWidth - padX - (tlUsed > 0 ? topColGap : 0) - tlUsed - oaW - 2;
+  };
+  let free = calcFree();
+  if (free < nat * kMobMax * 0.98 && titleWrap) {
+    titleWrap._rkHid = 1; titleWrap.style.display = 'none';
+    if (tsepEl) { tsepEl._rkHid = 1; tsepEl.style.display = 'none'; }
+    free = calcFree();
+  }
+  if (free < nat * kMobMax * (hasCustomTagImgM ? 0.66 : 0.78) && brandEl) {
+    brandEl._rkHid = 1; brandEl.style.display = 'none';
+    if (tsepEl) { tsepEl._rkHid = 1; tsepEl.style.display = 'none'; }
+    free = calcFree();
+  }
+  const km = Math.min(kMobMax, Math.max(0.42, Math.max(20, free) / Math.max(1, nat)));
+  css1(h, { width: nat * km + 'px', height: 44 * km + 'px' });
+  css1(hs, { width: nat + 'px', transform: `scale(${km})` });
+  hideStubTitleIfTruncated();
+  return { m: true, k: km, w: nat, h: 44 };
+}
+
 function size(n) {
+  if (n === 'top' && hasZm()) return sizeZmTop();
   const h = hosts[n]; if (!h || !h.isConnected) return null;
   const s = h.firstElementChild, ph = phone(); let m = ph, w = 0, k = 1, H = 0;
   if (n === 'top') {
-    const r = h.parentNode.getBoundingClientRect(), room = Math.min(r.height || 48, 64), ts = cfg.room.topScale || .85; k = Math.min(ts, Math.max(.66, (room / (ph ? 44 : 48)) * ts));
+    const r = h.parentNode.getBoundingClientRect(), room = Math.min(r.height || 48, 64); k = Math.min(1.15, Math.max(.7, room / (ph ? 44 : 48)));
     h.toggleAttribute('data-m', ph); css1(h, { height: (ph ? 44 : 48) * k + 'px', width: 'auto' }); css1(s, { transform: 'none', width: 'max-content', height: (ph ? 44 : 48) + 'px' });
     const nat = s.scrollWidth, P = h.parentNode, cs = getComputedStyle(P), near = [...P.children].filter(e => e !== h); near.forEach(e => { if (e._rkHid) { e.style.display = e._rkHid === 1 ? '' : e._rkHid; e._rkHid = 0; } });
     const pad = parseFloat(cs.paddingLeft) + parseFloat(cs.paddingRight), gap = parseFloat(cs.columnGap) || 0, sum = () => near.filter(vis).reduce((q, e) => q + e.getBoundingClientRect().width + gap, 0); let free = r.width - pad - sum();
-    /* phones: when the tag and the button do not fit beside the room's title, the title steps out until there is space again */
     if (ph && nat && free < nat * k * .92 && cfg.room.keepTitle !== true) { const big = near.filter(vis).sort((x, y) => y.getBoundingClientRect().width - x.getBoundingClientRect().width)[0]; if (big) { big._rkHid = big.style.display || 1; big.style.display = 'none'; free = r.width - pad - sum(); } }
     else if (!ph) free = Math.max(free, r.width * .4);
     if (nat) k = Math.min(k, Math.max(.55, free / nat)); const wide = !ph && free > nat * k ? free : nat * k; css1(h, { width: wide + 'px', height: (ph ? 44 : 48) * k + 'px' }); css1(s, { width: wide / k + 'px', transform: `scale(${k})` }); return { m: ph, k, w: nat, h: 48 };
   }
   if (n === 'panel') {
-    const a = h.parentNode, aw = a.clientWidth, ah = a.clientHeight; if (aw < 40 || ah < 40) return null; m = ph || ah / (aw / 363) < 610;
-    const dw = m ? 390 : 363, mh = Math.max(m ? 470 : 640, (live.panel && live.panel.need) || 0); k = Math.min(aw / dw, ah / mh); w = Math.min(aw / k, m ? 540 : 460); H = ah / k; k = Math.max(k, .3);
-    css1(s, { width: w + 'px', height: H + 'px', left: (aw - w * k) / 2 + 'px', transform: `scale(${k})` }); css1(h, { background: aw - w * k > 2 ? 'var(--d)' : 'transparent' });
+    const a = h.parentNode, aw = a.clientWidth, ah = a.clientHeight; if (aw < 40 || ah < 40) return null; m = ph || ah / (aw / 363) < 580;
+    const dw = m ? 390 : 363, mh = Math.max(m ? 460 : 620, (live.panel && live.panel.need) || 0); k = Math.min(aw / dw, ah / mh); w = aw / k; H = ah / k; k = Math.max(k, .3);
+    css1(s, { width: w + 'px', height: H + 'px', left: '0px', transform: `scale(${k})` }); css1(h, { background: 'transparent' });
     css1(h, { top: a.scrollTop + 'px', bottom: 'auto', height: ah + 'px' });
   } else if (n === 'exit') {
-    const vw = W.innerWidth, vh = (W.visualViewport && W.visualViewport.height) || W.innerHeight; m = vw < 700 && vh > vw * .9; const bx = s.querySelector('.bx'), dw = m ? 390 : 1050, dh = bx ? bx.offsetHeight + (m ? 20 : 40) : m ? 710 : 860;
-    const exMax = cfg.room.maxExit || (m ? .9 : .8); k = Math.min((vw * (m ? .92 : .8)) / dw, (vh * (m ? .88 : .82)) / dh, exMax); w = vw / k; H = vh / k; css1(s, { width: w + 'px', height: H + 'px', transform: `scale(${k})` });
-    h.classList.toggle('rk-tiny', k < .62);
+    const vw = Math.max(W.innerWidth || 0, (W.visualViewport && W.visualViewport.width) || 0), vh = Math.max(W.innerHeight || 0, (W.visualViewport && W.visualViewport.height) || 0); m = vw < 700 && vh > vw * .9; const bx = s.querySelector('.bx'), dw = m ? 390 : 1050, dh = bx ? bx.offsetHeight + (m ? 20 : 40) : m ? 710 : 860;
+    css1(h, { width: 'auto', height: 'auto' });
+    k = Math.min((vw * (m ? 0.92 : 0.84)) / dw, (vh * (m ? 0.9 : 0.84)) / dh, m ? 0.92 : 0.84); w = vw / k; H = vh / k; css1(s, { width: w + 'px', height: H + 'px', transform: `scale(${k})` });
+    h.classList.toggle('rk-tiny', k < .58);
   } else {
     if (n === 'above' || n === 'below') {
-      if (ph) { const padW = parseFloat(getComputedStyle(h.parentNode).paddingLeft) + parseFloat(getComputedStyle(h.parentNode).paddingRight), fullW = h.parentNode.clientWidth - padW; w = fullW; css1(h, { width: w + 'px', margin: '0 auto' }); k = Math.min(.88, Math.max(.56, w / 435)); /* a tall banner never takes the room the video and chat need */ if (s.querySelector('.n3')) for (let i = 0; i < 5; i++) { css1(s, { width: w / k + 'px' }); h.toggleAttribute('data-m', true); const t = s.offsetHeight * k, x = W.innerHeight * .29; if (t <= x + 1) break; k = Math.max(.52, k * x / t); const cw = Math.min(fullW, Math.round(415 * k)); w = cw; css1(h, { width: cw + 'px', margin: '0 auto' }); } w = w / k; }
-      else { const b = band(n); if (!b) return null; m = b.w < 600; k = Math.min(b.w / (m ? 390 : 1040), cfg.room.maxBar || .78); if (!m && b.free > 20) k = Math.min(k, Math.max(b.free / (s.querySelector('.n3') ? 104 : 92), .56)); h._free = b.w < 320 ? 0 : b.free; const bw = m ? b.w : Math.min(b.w, Math.round(1040 * k * 1.02)); w = bw / k; css1(h, { left: (b.x + (b.w - bw) / 2) + 'px', width: bw + 'px' }); h._b = b; }
-    } else { const p = h.parentNode, cs = getComputedStyle(p); w = p.clientWidth - (n === 'chat' ? 0 : parseFloat(cs.paddingLeft) + parseFloat(cs.paddingRight)); if (w < 40) return null; const cMax = cfg.room.cardScale || .85; k = Math.min(cMax, Math.max(.62, w / (ph ? 446 : 424))); css1(h, { width: w + 'px' }); if (n !== 'chat') { const S = ANCHOR.side(); m = ph || (S && S.clientHeight < 560) || (n === 'offer' && !!(live.dm && S && S.clientHeight < 820)); const max = roomFor(n); if (max > 60) for (let i = 0; i < 3; i++) { css1(s, { width: w / k + 'px', transform: `scale(${k})` }); h.toggleAttribute('data-m', m); const t = s.offsetHeight * k; if (t <= max + 1) break; k = Math.max(.5, k * Math.sqrt(max / t) * (i ? .985 : 1)); } } w = w / k; }
+      if (isShortLandscape()) { h._free = 0; return null; }
+      const pEl = h.parentNode, stW = pEl ? pEl.clientWidth : W.innerWidth;
+      if (ph && stW >= 600) {
+        m = false;
+        const availW = Math.min(stW - 32, 860);
+        k = Math.min(0.82, Math.max(0.56, availW / 1040));
+        const targetW = Math.round(1040 * k);
+        w = targetW / k;
+        css1(h, { width: targetW + 'px', margin: '6px auto' });
+        h._free = 999; h._b = null;
+      } else if (ph) {
+        const padW = (parseFloat(getComputedStyle(pEl).paddingLeft) || 0) + (parseFloat(getComputedStyle(pEl).paddingRight) || 0);
+        w = stW - padW;
+        css1(h, { width: w + 'px', margin: '0' });
+        const isN3 = !!s.querySelector('.n3');
+        k = Math.min(isN3 ? 0.98 : 0.94, Math.max(0.64, w / (isN3 ? 394 : 426)));
+        if (isN3) {
+          for (let i = 0; i < 4; i++) {
+            css1(s, { width: w / k + 'px' }); h.toggleAttribute('data-m', true);
+            const t = s.offsetHeight * k, x = W.innerHeight * 0.42;
+            if (t <= x + 1) break;
+            k = Math.max(0.58, k * x / t);
+          }
+        }
+        w = w / k; h._free = 999; h._b = null;
+      } else {
+        const b = band(n); if (!b) return null;
+        m = b.w < 580;
+        const isN3 = !!s.querySelector('.n3');
+        const maxB = cfg.room.maxBar || (isN3 ? 0.90 : 0.85);
+        k = Math.min(b.w / (m ? 390 : 1040), maxB);
+        if (!m && b.free > 20) k = Math.min(k, Math.max(b.free / (isN3 ? 104 : 92), 0.56));
+        h._free = b.w < 320 ? 0 : b.free;
+        const bw = m ? b.w : Math.min(b.w, Math.round(1040 * k * (isN3 ? 1.03 : 1.01)));
+        w = bw / k;
+        css1(h, { left: (b.x + (b.w - bw) / 2) + 'px', width: bw + 'px' });
+        h._b = b;
+      }
+    } else {
+      const p = h.parentNode, cs = getComputedStyle(p);
+      const rawW = p.clientWidth - (n === 'chat' ? 0 : parseFloat(cs.paddingLeft) + parseFloat(cs.paddingRight));
+      if (rawW < 40) return null;
+      const capTablet = n !== 'chat' && rawW > 500;
+      w = capTablet ? 376 : rawW;
+      css1(h, { width: w + 'px', margin: capTablet ? '0 auto' : '0' });
+      let sideH = W.innerHeight;
+      if (n !== 'chat') {
+        const S = ANCHOR.side();
+        sideH = S ? S.clientHeight : W.innerHeight;
+        // Offer card switches to sleek compact horizontal layout ONLY when a Bottom-Right DM is also active on < 820px tall screens (900p/1080p easily fit tall Offer Card + sleek DM!)
+        m = ph || sideH < 560 || isShortLandscape() || (n === 'offer' && !!(live.dm && sideH < 820));
+      }
+      const isN3Card = !!s.querySelector('.n3');
+      if (isN3Card) {
+        // .n3 Favorites already scale internally via Z3(a, 388) — keep stage at 1.0x so there is ZERO double-scaling!
+        k = Math.min(1.0, Math.max(0.72, w / (m ? 380 : 356)));
+        if (n !== 'chat') {
+          const max = roomFor(n);
+          if (max > 80) {
+            for (let i = 0; i < 3; i++) {
+              css1(s, { width: w / k + 'px', transform: `scale(${k})` }); h.toggleAttribute('data-m', m);
+              const t = s.offsetHeight * k;
+              if (t <= max + 1) break;
+              k = Math.max(0.58, k * Math.sqrt(max / t) * (i ? 0.985 : 1));
+            }
+          }
+        }
+      } else {
+        const baseDiv = hasZm() ? (m ? 440 : 416) : (m ? 390 : 363);
+        k = Math.min(hasZm() ? 0.88 : 1.25, Math.max(.68, w / baseDiv));
+      }
+      h._k = k;
+      w = w / k;
+    }
     css1(s, { width: w + 'px', transform: `scale(${k})` }); h.toggleAttribute('data-m', m); H = s.offsetHeight;
     css1(h, { height: H * k + 'px' });
-    if (h._b && !ph) { const gp = Math.max(0, Math.min(8, (h._b.free - H * k) / 2)); css1(h, { top: (n === 'above' ? h._b.y - H * k - gp : h._b.y + gp) + 'px' }); }
+    if (h._b && !ph) { const gp = Math.max(3, Math.min(9, (h._b.free - H * k) * 0.42)); css1(h, { top: (n === 'above' ? h._b.y - H * k - gp : h._b.y + gp) + 'px' }); }
   }
-  h.toggleAttribute('data-m', m); return { m, k, w, h: H };
+  h.toggleAttribute('data-m', m);
+  return { m, k, w, h: H };
 }
 
-/* Tallest a card may be: the column, less the room's own header and message box, less a little chat. */
+/* Tallest a card may be: the column, less the room's own header and message box, less readable chat space (at least 2 lines!). */
 function roomFor(n) {
-  const S = ANCHOR.side(), L = ANCHOR.list(); if (!S || !L || !S.contains(L)) return 1e4; let q = L; while (q.parentNode !== S) q = q.parentNode;
-  const own = [...S.children].filter(e => e !== q && !e.classList.contains('rk') && vis(e) && getComputedStyle(e).position !== 'absolute').reduce((x, e) => { const c = getComputedStyle(e); return x + e.offsetHeight + (parseFloat(c.marginTop) || 0) + (parseFloat(c.marginBottom) || 0); }, 0);
-  const extra = q === L ? 0 : Math.max(0, q.clientHeight - L.offsetHeight - ['offer', 'pin', 'dm'].reduce((x, k) => x + (hosts[k] && hosts[k].isConnected ? hosts[k].offsetHeight : 0), 0));
-  return S.clientHeight - own - extra - 26;
+  const S = ANCHOR.side(), L = ANCHOR.list(); if (!S || !L || !S.contains(L)) return 1e4;
+  let q = L; while (q.parentNode && q.parentNode !== S) q = q.parentNode;
+  const own = [...S.children]
+    .filter(e => e !== q && !e.classList.contains('rk') && vis(e) && getComputedStyle(e).position !== 'absolute')
+    .reduce((x, e) => { const c = getComputedStyle(e); return x + e.offsetHeight + (parseFloat(c.marginTop) || 0) + (parseFloat(c.marginBottom) || 0); }, 0);
+  const siblingsRk = ['offer', 'pin', 'dm']
+    .filter(k => k !== n && hosts[k] && hosts[k].isConnected && !hosts[k].hidden)
+    .reduce((x, k) => x + hosts[k].offsetHeight, 0);
+  const extra = q === L ? 0 : Math.max(0, q.clientHeight - L.offsetHeight);
+  const minChatReserve = isShortLandscape() ? 40 : (phone() ? (W.innerHeight <= 700 ? 44 : 68) : 108);
+  return S.clientHeight - own - siblingsRk - extra - minChatReserve;
 }
 
 /* ---------- fitting text ---------- */
-const inner = p => { const c = getComputedStyle(p); return p.clientWidth - parseFloat(c.paddingLeft) - parseFloat(c.paddingRight); };
+const inner = p => { if (!p) return 0; const c = getComputedStyle(p); return p.clientWidth - (parseFloat(c.paddingLeft) || 0) - (parseFloat(c.paddingRight) || 0); };
 function fit(root, m) {
   const $$ = q => root.querySelectorAll(q);
+  // Pre-shrink fitted headlines first so an un-fitted text node never inflates its grid/flex parent before inner() is measured!
+  $$('[data-pf],[data-fit]').forEach(e => { e.style.fontSize = '8px'; });
   $$('.bb14').forEach(b => {
-    const cs = getComputedStyle(b), pad = parseFloat(cs.paddingLeft) + parseFloat(cs.paddingRight), w = b.clientWidth - pad, two = b.classList.contains('two'), ic = b.querySelector(':scope>i');
-    const I = two && ic ? ic.offsetWidth + 12 + (m ? 36 : 40) - pad : 0;
-    b.querySelectorAll(two ? '.tx14 b,.tx14 small' : '.r1').forEach(e => { e.style.setProperty('--z', 1); const z = e.offsetWidth, q = w - I; if (z > q && q > 0) e.style.setProperty('--z', (q / z * .99).toFixed(3)); });
-    if (two && ic) { const t = b.querySelector('.tx14'), a = ic.offsetWidth, x = (b.clientWidth - t.offsetWidth - 12 - a) / 2; t.style.setProperty('margin-left', x.toFixed(2) + 'px', 'important'); ic.style.setProperty('right', 'auto', 'important'); ic.style.setProperty('left', (x + t.offsetWidth + 12).toFixed(2) + 'px', 'important'); }
+    const cs = getComputedStyle(b), pad = (parseFloat(cs.paddingLeft) || 0) + (parseFloat(cs.paddingRight) || 0), w = b.clientWidth - pad, two = b.classList.contains('two'), ic = b.querySelector(':scope>i');
+    const gapPx = parseFloat(cs.columnGap) || parseFloat(cs.gap) || (m ? 10 : 12);
+    const I = two && ic ? ic.offsetWidth + gapPx + 4 : 0;
+    b.querySelectorAll(two ? '.tx14 b,.tx14 small' : '.r1').forEach(e => {
+      e.style.setProperty('--z', 1);
+      const z = e.offsetWidth, q = w - I;
+      if (z > q && q > 0) e.style.setProperty('--z', (q / z * .99).toFixed(3));
+    });
   });
   $$('.spl .fx6').forEach(f => f.classList.remove('fzq19'));
   const U = [...$$('.u19')];
-  if (U.length) { const z0 = m ? 19 : 42; U.forEach(e => e.style.fontSize = z0 + 'px'); const q = U.map(e => Math.min(1, e.parentElement.clientWidth / e.offsetWidth)), mn = Math.min(...q); U.forEach((e, i) => e.style.fontSize = (z0 * Math.min(m ? mn : Math.min(q[i], mn * 1.16), 1) * .995).toFixed(2) + 'px'); }
+  if (U.length) {
+    const z0 = m ? 19 : 42;
+    U.forEach(e => e.style.fontSize = z0 + 'px');
+    const q = U.map(e => Math.min(1, e.parentElement.clientWidth / Math.max(1, e.offsetWidth))), mn = Math.min(...q);
+    U.forEach((e, i) => e.style.fontSize = (z0 * Math.min(m ? mn : Math.min(q[i], mn * 1.16), 1) * .995).toFixed(2) + 'px');
+  }
   $$('[data-pf]').forEach(e => { const w = inner(e.parentElement); if (w > 0) FIT(e, w, +e.dataset.pf); });
   $$('.spl .fx6').forEach(f => f.classList.add('fzq19'));
-  $$('[data-fit]').forEach(e => { const mx = +e.dataset.fit, w = inner(e.parentElement); if (w <= 0) return; e.style.fontSize = mx + 'px'; const z = e.scrollWidth; if (z > w) e.style.fontSize = Math.max(9, Math.floor(mx * w / z * 10) / 10) + 'px'; });
-  /* the favorites: one line, share of its box, biggest size in px */
-  $$('[data-nf]').forEach(e => { const [q, mx] = e.dataset.nf.split(',').map(Number), w = inner(e.parentElement) * q; if (w <= 0) return; e.style.fontSize = mx + 'px'; const z = e.offsetWidth; if (z > w) e.style.fontSize = Math.max(8, Math.floor(mx * w / z * 100) / 100) + 'px'; });
-  /* things that sit on a spot of a full size picture follow the picture */
-  $$('[data-at]').forEach(e => { const b = e.parentElement, W0 = b.clientWidth, H0 = b.clientHeight, [x, y] = e.dataset.at.split(',').map(Number), s = Math.max(W0 / 724, H0 / 1796); if (!W0) return; e.style.left = x * 724 * s + (W0 - 724 * s) / 2 + 'px'; e.style.top = y * 1796 * s + (H0 - 1796 * s) / 2 + 'px'; e.style.setProperty('transform', `translate(-50%,-50%) scale(${(s * 2).toFixed(4)})`, 'important'); });
-  $$('.o_pp').forEach(e => { e.style.fontSize = ''; e.style.whiteSpace = ''; const w = inner(e.parentElement), z = e.scrollWidth; if (z > w) { const f = parseFloat(getComputedStyle(e).fontSize) * w / z - .2; if (f > 10.5) e.style.fontSize = f + 'px'; else e.style.setProperty('white-space', 'normal', 'important'); } });
+  $('[data-fit]').forEach(e => {
+    const mx = +e.dataset.fit, w = inner(e.parentElement);
+    if (w <= 0) return;
+    e.style.fontSize = mx + 'px';
+    const z = e.scrollWidth;
+    if (z > w) e.style.fontSize = Math.max(8.5, Math.floor(mx * w / z * 10) / 10) + 'px';
+  });
+  $('[data-nf]').forEach(e => {
+    const [q, mx] = e.dataset.nf.split(',').map(Number), w = inner(e.parentElement) * q;
+    if (w <= 0) return;
+    e.style.fontSize = mx + 'px';
+    const z = e.offsetWidth;
+    if (z > w) e.style.fontSize = Math.max(8, Math.floor(mx * w / z * 100) / 100) + 'px';
+  });
+  $('[data-at]').forEach(e => {
+    const b = e.parentElement, W0 = b.clientWidth, H0 = b.clientHeight, [x, y] = e.dataset.at.split(',').map(Number), s = Math.max(W0 / 724, H0 / 1796);
+    if (!W0) return;
+    e.style.left = x * 724 * s + (W0 - 724 * s) / 2 + 'px';
+    e.style.top = y * 1796 * s + (H0 - 1796 * s) / 2 + 'px';
+    e.style.setProperty('transform', `translate(-50%,-50%) scale(${(s * 2).toFixed(4)})`, 'important');
+  });
+  $$('.o_pp').forEach(e => {
+    e.style.removeProperty('font-size');
+    e.style.removeProperty('white-space');
+    const w = inner(e.parentElement), z = e.scrollWidth;
+    if (z > w && w > 0) {
+      const f = parseFloat(getComputedStyle(e).fontSize) * w / z - .3;
+      if (f > 9.5) e.style.setProperty('font-size', f.toFixed(2) + 'px', 'important');
+      else e.style.setProperty('white-space', 'normal', 'important');
+    }
+  });
   $$('.fb').forEach(b => {
-    const s = b.querySelector('span'); if (!s || b.classList.contains('tb2')) return;
+    const s = b.querySelector('span'); if (!s || b.classList.contains('tb2') || b.classList.contains('bb14')) return;
     const cs = getComputedStyle(b), kids = [...b.children].filter(x => x !== s), gap = parseFloat(cs.columnGap) || 0, h = parseFloat(cs.height), av = inner(b) - kids.reduce((q, k) => q + k.offsetWidth + gap, 0);
-    b.querySelectorAll('[data-fb]').forEach(t => { const sm = t.tagName === 'SMALL', two = !!b.querySelector('small'), mx = h * (sm ? .2 : two ? .31 : .39); t.style.fontSize = mx + 'px'; const r = D.createRange(); r.selectNodeContents(t); const z = r.getBoundingClientRect().width / (b.getBoundingClientRect().width / b.offsetWidth || 1); if (z > av) t.style.fontSize = Math.max(8, mx * av / z - .1) + 'px'; });
+    b.querySelectorAll('[data-fb]').forEach(t => {
+      const sm = t.tagName === 'SMALL', two = !!b.querySelector('small'), mx = h * (sm ? .2 : two ? .31 : .39);
+      t.style.fontSize = mx + 'px';
+      const r = D.createRange(); r.selectNodeContents(t);
+      const scaleK = b.getBoundingClientRect().width / (b.offsetWidth || 1) || 1;
+      const z = r.getBoundingClientRect().width / scaleK;
+      if (z > av && av > 0) t.style.fontSize = Math.max(8, mx * av / z - .1) + 'px';
+    });
   });
 }
 
 /* ---------- putting a piece up ---------- */
 const alive = p => live[p.spot] === p;
-function clocks(root) {
-  const l = left(), t = ms(Math.ceil(l)), d = t.replace(':', '').slice(-4), min = Math.max(1, Math.round(l / 60)), up = Math.max(1, Math.ceil(l / 60)), S = (q, v) => root.querySelectorAll(q).forEach(e => { if (e.textContent !== String(v)) e.textContent = v; });
-  S('[data-clk],[data-tx]', t); S('[data-sec]', Math.ceil(l)); root.querySelectorAll('[data-dg]').forEach(e => { const c = d[+e.dataset.dg]; if (e.textContent !== c) e.textContent = c; });
-  S('[data-mn]', min); S('[data-mp]', min === 1 ? 'MINUTE' : 'MINUTES'); S('[data-ml]', min === 1 ? 'minute' : 'minutes'); S('[data-min],[data-up]', up); S('[data-less]', Math.max(5, Math.ceil(l / 300) * 5)); S('[data-uw]', up === 1 ? 'minute' : 'minutes');
+function clocks(root, p) {
+  if (!root) return;
+  const l = pieceLeft(p), sSec = Math.max(0, Math.ceil(l) | 0), t = ms(sSec), isLong = t.length > 5;
+  // Flip-clock (.dg4): < 60 min (0..3599s) shows 4-tile MM:SS; >= 60 min (3600s+) shows 5-tile H:MM:SS matching [data-clk]/[data-tx] 1:1 everywhere!
+  const over1h = sSec >= 3600;
+  const d = over1h
+    ? String(Math.floor((sSec % 3600) / 60)).padStart(2, '0') + String(sSec % 60).padStart(2, '0')
+    : String(Math.floor(sSec / 60)).padStart(2, '0') + String(sSec % 60).padStart(2, '0');
+  const hDig = over1h ? String(Math.floor(sSec / 3600)) : '';
+  const min = Math.max(1, Math.ceil(l / 60)), up = min, lessVal = min;
+  let tagDigitsChanged = false;
+  const S = (q, v) => root.querySelectorAll(q).forEach(e => {
+    const sv = String(v);
+    if (e.textContent !== sv) {
+      if (q.includes('data-min') || q === '[data-less]') tagDigitsChanged = true;
+      e.textContent = sv;
+    }
+  });
+  root.querySelectorAll('[data-clk],[data-tx]').forEach(e => {
+    if (e.textContent !== String(t)) e.textContent = t;
+    e.toggleAttribute('data-long', isLong);
+  });
+  S('[data-sec]', sSec);
+  root.querySelectorAll('.dg4').forEach(g => {
+    g.classList.toggle('has-h', over1h);
+    const hw = g.querySelector('.dgh');
+    if (hw) {
+      hw.hidden = !over1h;
+      const want = over1h ? `<b>${hDig}</b><i>:</i>` : '';
+      if (hw.innerHTML !== want) hw.innerHTML = want;
+    }
+  });
+  root.querySelectorAll('[data-dg]').forEach(e => { const c = d[+e.dataset.dg] || '0'; if (e.textContent !== c) e.textContent = c; });
+  S('[data-mn]', min);
+  S('[data-mp]', min === 1 ? 'MINUTE' : 'MINUTES');
+  S('[data-ml]', min === 1 ? 'minute' : 'minutes');
+  S('[data-min],[data-up]', up);
+  S('[data-less]', lessVal);
+  S('[data-lq]', p && p.m ? 'MIN' : (lessVal === 1 ? 'MINUTE' : 'MINUTES'));
+  S('[data-mq]', p && p.m ? 'MIN' : (min === 1 ? 'MINUTE' : 'MINUTES'));
+  S('[data-uw]', up === 1 ? 'minute' : 'minutes');
+  if (tagDigitsChanged && p && p.spot === 'tag') size('top');
+  // Dynamically update RIGHT-PANEL-DEADLINE-2 SVG stopwatch hand & wedge!
+  const swWedge = root.querySelector('[data-sw-wedge]'), swHand = root.querySelector('[data-sw-hand]');
+  if (swWedge && swHand) {
+    const M = Math.min(60, min), an = Math.min(359.9, M * 6), q = ((an - 90) * Math.PI) / 180;
+    swWedge.setAttribute('d', `M100 100L100 24A76 76 0 ${an > 180 ? 1 : 0} 1 ${(100 + 76 * Math.cos(q)).toFixed(2)} ${(100 + 76 * Math.sin(q)).toFixed(2)}Z`);
+    swHand.setAttribute('transform', `rotate(${an} 100 100)`);
+  }
 }
+
+const itemSpots = item => {
+  const sp = (item && item.spots != null) ? Math.max(0, parseInt(item.spots, 10) || 0) : PJ.spots;
+  const sl = (item && item.spotsLeft != null) ? Math.max(0, parseInt(item.spotsLeft, 10) || 0) : PJ.spotsLeft;
+  return { sp, sl };
+};
+
 const missing = (def, item) => {
   const n = def.needs; if (!n) return '';
   if (/^bonus\d$/.test(n)) return +n[5] <= PJ.bonuses ? '' : 'there are only ' + PJ.bonuses + ' bonuses';
-  if (/^spots/.test(n) && item && +item.count > 0) return '';
-  if (n === 'spotsLeft') return PJ.spots && PJ.spotsLeft && PJ.spotsLeft < PJ.spots ? '' : 'offer.spots and offer.spotsLeft are not both set to your real counts';
+  if (/^spots/.test(n) && item && (+item.count > 0 || +item.spotsLeft > 0)) return '';
+  const { sp, sl } = itemSpots(item);
+  if (n === 'spots') return sp > 0 ? '' : 'offer.spots is 0 (set offer.spots or pass spots in code)';
+  if (n === 'spotsLeft') return sp > 0 && sl > 0 && sl < sp ? '' : 'offer.spots and offer.spotsLeft are not both set to your real counts';
   if (n === 'price') return PJ.price ? '' : 'offer.priceNow and offer.priceFull are not both set';
-  if (n === 'codes') return PJ.codes.length ? '' : 'offer.codes is empty';
+  if (n === 'codes') return PJ.codes && PJ.codes.length ? '' : 'offer.codes is empty';
   return PJ[n] ? '' : 'offer.' + ({ days: 'guaranteeDays' }[n] || n) + ' is not set';
 };
+
 function build(p) {
-  const h = host(p.hn), s = h.firstElementChild, def = PIECES[p.code]; p.timers.forEach(clearTimeout); p.ivs.forEach(clearInterval); p.timers = []; p.ivs = []; p.sky && p.sky.remove(); p.sky = null; p.relay = null;
-  if (p.hn === 'panel' || p.hn === 'exit') s.innerHTML = ''; else p.box().innerHTML = '';
-  h.hidden = false; p.need = 0; let z = size(p.hn); if (!z) return false; if (z.m && def.mh) { p.need = def.mh; z = size(p.hn) || z; } p.m = z.m;
-  h.classList.toggle('rk-still', p.still); h.classList.remove('rk-gone');
+  const h = host(p.hn), s = h.firstElementChild, def = PIECES[p.code];
+  p.timers.forEach(clearTimeout); p.ivs.forEach(clearInterval); p.timers = []; p.ivs = [];
+  p.sky && p.sky.remove(); p.sky = null; p.relay = null;
+  if (p.hn === 'panel') releasePanelVideos(h);
+  if (p.hn === 'panel' || p.hn === 'exit') s.innerHTML = '';
+  else { const bx = p.box(); if (bx) bx.innerHTML = ''; }
+  h.hidden = false;
+  if (p.spot === 'button' && zmTopBtnHost && !phone()) zmTopBtnHost.hidden = false;
+  p.need = 0;
+  let z = size(p.hn);
+  if (!z) return false;
+  if (z.m && def.mh) { p.need = def.mh; z = size(p.hn) || z; }
+  p.m = z.m;
+  h.classList.toggle('rk-still', p.still);
+  if (zmTopBtnHost) zmTopBtnHost.classList.toggle('rk-still', p.still);
+  h.classList.remove('rk-gone');
+  const rootStage = (p.spot === 'button' && hasZm() && !phone()) ? ensureZmTopBtnHost().firstElementChild : s;
+  const { sp, sl } = itemSpots(p.item);
+  const pLeft = () => pieceLeft(p);
+
   const a = {
     gift: /-2$/.test(p.code) ? (PJ.ticket ? PJ.gift : 'Golden Ticket') : (PJ.ticket ? 'Mystery Box' : PJ.gift),
-    mobile: z.m, still: p.still, short: !!(live.tag || queueHas('tag')) && z.m, side: s, stage: s, img: { host: asset(cfg.host.photo), stack: asset(cfg.offer.stackImage) }, el, ms, left,
-    name: () => TKN.name, min: () => Math.max(1, Math.round(left() / 60)), under: () => Math.max(1, Math.ceil(left() / 60)), less: () => Math.max(5, Math.ceil(left() / 300) * 5),
-    clock: clockOn(), w: Math.max(200, z.w - (z.m ? 22 : 20)), count: (p.item && +p.item.count) || 0,
-    get stay() { return p.stay * 1000; }, text: (k, d) => { const v = (p.item && p.item[k]) || (cfg.messages && cfg.messages[p.code] && cfg.messages[p.code][k]); return v ? String(v).replace(/https?:\/\/[^\s<"]+/g, u => `<a href="${u}" target="_blank" style="color:inherit;text-decoration:underline;overflow-wrap:anywhere">${u.replace(/^https?:\/\/(www\.)?/, '')}</a>`).replace(/\n/g, '<br>') : d; },
-    slot: n => host(SPOT[slotOf(n)].host).querySelector(`[data-s="${n === 'hp' ? 'tag' : n}"]`),
-    tag: x => { p.box().innerHTML = x; },
-    after: (d, f) => { p.timers.push(setTimeout(() => alive(p) && guard(f, p.code), d)); }, every: (d, f) => { p.ivs.push(setInterval(() => guard(f, p.code), d)); },
-    done: () => drop(p.spot, 'done'), refit: () => refit(p), answer: v => exitAnswer(v),
+    mobile: z.m,
+    still: p.still,
+    short: !!(live.tag || queueHas('tag')) && z.m,
+    side: s,
+    stage: rootStage,
+    fast: fastImg,
+    img: { host: fastImg(asset(cfg.host.photo)), stack: fastImg(asset(cfg.offer.stackImage)) },
+    el, ms,
+    left: pLeft,
+    spots: () => sp,
+    spotsLeft: () => sl,
+    name: () => TKN.name,
+    min: () => Math.max(1, Math.ceil(pLeft() / 60)),
+    under: () => Math.max(1, Math.ceil(pLeft() / 60)),
+    less: () => Math.max(1, Math.ceil(pLeft() / 60)),
+    clock: clockOn(p),
+    w: Math.max(200, z.w - (z.m ? 22 : 20)),
+    count: (p.item && (+p.item.count || +p.item.spotsLeft)) || 0,
+    get stay() { return p.stay * 1000; },
+    text: (k, d) => {
+      const v = (p.item && p.item[k]) || (cfg.messages && cfg.messages[p.code] && cfg.messages[p.code][k]);
+      return v != null && v !== '' ? v : d;
+    },
+    slot: n => getSpotBox(slotOf(n)),
+    tag: x => { const bx = p.box(); if (bx) bx.innerHTML = x; },
+    after: (d, f) => { p.timers.push(setTimeout(() => alive(p) && guard(f, p.code), d)); },
+    every: (d, f) => { p.ivs.push(setInterval(() => alive(p) && guard(f, p.code), d)); },
+    done: () => drop(p.spot, 'done'),
+    refit: () => refit(p),
+    answer: v => exitAnswer(v),
     origin: () => p.spot === 'chat' ? { x: 60, y: 10 } : { x: z.m ? 50 : 34, y: 45 },
-    sky: () => { if (!p.sky) { const r = h.getBoundingClientRect(); p.sky = D.createElement('div'); p.sky.className = 'rk rk-sky'; css1(p.sky, { left: r.left + 'px', top: r.top + 'px', width: r.width / z.k + 'px', height: r.height / z.k + 'px', transform: `scale(${z.k})` }); D.body.appendChild(p.sky); } return p.sky; },
-    video: (box, name) => play(p, box, name), set relay(f) { p.relay = f; }
+    sky: () => {
+      if (!p.sky) {
+        const r = h.getBoundingClientRect();
+        p.sky = D.createElement('div');
+        p.sky.className = 'rk rk-sky';
+        css1(p.sky, { left: r.left + 'px', top: r.top + 'px', width: r.width / (z.k || 1) + 'px', height: r.height / (z.k || 1) + 'px', transform: `scale(${z.k || 1})` });
+        D.body.appendChild(p.sky);
+      }
+      return p.sky;
+    },
+    video: (box, name) => play(p, box, name),
+    set relay(f) { p.relay = f; }
   };
-  /* confetti that starts left of the panel has to fly outside the panel's own box */
-  a.stage = p.hn === 'panel' ? { appendChild: n => a.sky().appendChild(n) } : s;
-  a.room = { querySelectorAll: q => s.querySelectorAll(q) };
-  def.run(a, p.row); WALK(s); refit(p); clocks(s); s.querySelectorAll('img').forEach(i => { i.addEventListener('error', () => { i.style.visibility = 'hidden'; once('picture did not load: ' + i.src.slice(-60)); }, { once: true }); if (!i.complete) i.addEventListener('load', () => alive(p) && refit(p), { once: true }); });
-  s.querySelectorAll('a[href]').forEach(x => { x.rel = 'noopener'; x.dataset.rkCode = p.code; if (x.getAttribute('href') === '#') x.addEventListener('click', e => e.preventDefault()); });
+  a.stage = p.hn === 'panel' ? { appendChild: n => a.sky().appendChild(n) } : rootStage;
+  a.room = { querySelectorAll: q => rootStage.querySelectorAll(q) };
+  def.run(a, p.row);
+  if (rootStage.querySelector('.n3')) { const z2 = size(p.hn); if (z2) { z = z2; p.m = z2.m; a.w = Math.max(200, z2.w - (z2.m ? 22 : 20)); def.run(a, p.row); } }
+  WALK(rootStage);
+  rootStage.querySelectorAll('img').forEach(orig => {
+    const du = orig.src && dataUriMap.get(orig.src);
+    if (du) orig.src = du;
+    let i = orig;
+    const isData = !!(orig.src && /^data:/.test(orig.src));
+    const cached = !isData && orig.src && pinnedImgs.get(orig.src);
+    if (cached && cached.complete && cached.naturalWidth > 0) {
+      const cl = cached.cloneNode(false);
+      cl.removeAttribute('width');
+      cl.removeAttribute('height');
+      if (orig.className) cl.className = orig.className;
+      const stAttr = orig.getAttribute('style');
+      if (stAttr) cl.setAttribute('style', stAttr);
+      cl.alt = orig.alt || '';
+      if (orig.dataset && orig.dataset.rkHost) cl.dataset.rkHost = orig.dataset.rkHost;
+      orig.replaceWith(cl);
+      i = cl;
+    }
+    i.loading = 'eager';
+    i.decoding = 'sync';
+    if (i.src) pinImage(i.src);
+    i.addEventListener('error', () => {
+      if (backupBase && base && i.src && i.src.startsWith(base) && !i._rkAlt) {
+        i._rkAlt = 1;
+        i.src = backupBase + i.src.slice(base.length);
+        return;
+      }
+      if (i.dataset && i.dataset.rkHost) {
+        const ini = (PJ.host || 'Host').split(/\s+/).map(w => w[0] || '').join('').slice(0, 2).toUpperCase() || 'H';
+        const fb = D.createElement('span');
+        fb.className = 'rk-av-fb';
+        fb.textContent = ini;
+        i.replaceWith(fb);
+        return;
+      }
+      i.style.visibility = 'hidden';
+      once('picture did not load: ' + i.src.slice(-60));
+    });
+    if (!i.complete) i.addEventListener('load', () => alive(p) && refit(p), { once: true });
+  });
+  refit(p);
+  clocks(rootStage, p);
+  syncCtaContainer(rootStage, p);
   p.sky && setTimeout(() => { p.sky && p.sky.remove(); p.sky = null; }, 7000);
+  notifyZmLayout();
   return true;
 }
-/* a card that is stepping aside is put back while it is measured, or it would measure as zero */
+
+function syncCtaContainer(rootStage, p) {
+  if (!rootStage || !p) return;
+  rootStage.querySelectorAll('a[href]').forEach(x => {
+    x.rel = 'noopener';
+    x.dataset.rkCode = p.code;
+    if (x.getAttribute('href') === '#') x.addEventListener('click', e => e.preventDefault());
+  });
+  if (p.spot !== 'exit' && p.spot !== 'tag' && p.spot !== 'button' && p.spot !== 'chat') {
+    const hasBtn = !!(rootStage.querySelector('a.fb, a.B, a.spl, a.nb14, a.bp, a.gz3, a.spl3') || p.code === 'BOTTOM-RIGHT-DM-LINK-1');
+    const card = rootStage.querySelector('.bar, .cd, .dm, .rp, .q, .n3');
+    if (card && hasBtn) {
+      card.classList.add('rk-cta-box');
+      card.dataset.rkCode = p.code;
+    }
+  }
+}
+
 const unaside = p => { const h = hosts[p.hn]; if (h && h._aside) { h._aside = false; h.hidden = false; } };
 function refit(p) {
-  if (!alive(p)) return; unaside(p); const s = stage(p.hn); size(p.hn); if (p.relay) guard(p.relay, 'layout'); fit(s, p.m);
-  if (p.hn === 'panel' && !p.need) { const c = s.querySelector('.rp'), b = c && Math.max(...[...c.children].filter(e => !/^(bg|ray|cf9|cfx)/.test(e.className) && getComputedStyle(e).position !== 'absolute').map(e => e.offsetTop + e.offsetHeight)) + 14; if (b > s.offsetHeight + 2) { p.need = Math.ceil(b); size(p.hn); fit(s, p.m); } }
+  if (!alive(p)) return;
+  unaside(p);
+  const s = (p.spot === 'button' && hasZm() && !phone()) ? ensureZmTopBtnHost().firstElementChild : stage(p.hn);
+  size(p.hn);
+  if (p.relay) guard(p.relay, 'layout');
+  fit(s, p.m);
+  if (p.hn === 'panel' && !p.need) {
+    const c = s.querySelector('.rp');
+    const kids = c ? [...c.children].filter(e => !/^(bg|ray|cf9|cfx)/.test(e.className) && getComputedStyle(e).position !== 'absolute') : [];
+    const b = kids.length ? Math.max(...kids.map(e => e.offsetTop + e.offsetHeight)) + 14 : 0;
+    if (b > s.offsetHeight + 2) { p.need = Math.ceil(b); size(p.hn); fit(s, p.m); }
+  }
   s.querySelectorAll('.dm .wh .a>b').forEach(e => { e.style.fontSize = ''; const q = inner(e.parentElement), z = e.scrollWidth; if (z > q && q > 20) e.style.setProperty('font-size', (parseFloat(getComputedStyle(e).fontSize) * q / z * .985).toFixed(2) + 'px', 'important'); });
-  s.querySelectorAll('.dm .wh .a>span').forEach(e => { if (e.offsetWidth > inner(e.parentElement) + 1 && e.firstChild.nodeType === 3) e.firstChild.data = ''; });
-  size(p.hn); crowd();
+  s.querySelectorAll('.dm .wh .a>span').forEach(e => {
+    if (e.offsetWidth > inner(e.parentElement) + 1 && e.firstChild && e.firstChild.nodeType === 3) e.firstChild.data = '';
+  });
+  syncCtaContainer(s, p);
+  size(p.hn);
+  crowd();
+  notifyZmLayout();
 }
-function show(code, { item = {}, stay, quiet = false, row = null, at = null } = {}) {
-  const def = PIECES[code]; if (!def || dead) { once('unknown code ' + code); return false; }
-  if (def.swap && item.auto !== false) { const want = PJ.ticket ? 2 : 1; if (+code.slice(-1) !== want) code = code.slice(0, -1) + want; }
-  const why = missing(def, item); if (why) { once(code + ' skipped: ' + why); return false; }
-  if (bought && SELLS(code)) return false;
+
+function resolveTimerSec(item) {
+  if (!item) return null;
+  const raw = item.timer ?? item.countdown;
+  if (raw == null || raw === '') return null;
+  // Bare number on a timer means minutes (e.g. timer: 15 or [CODE 15] -> 15:00 = 900s)
+  return secs(raw, cfg, 'm');
+}
+
+function show(code, { item = {}, stay, quiet = false, row = null, at = null, force = false, fromNative = false } = {}) {
+  let def = PIECES[code];
+  if (!def || dead) { once('unknown code ' + code); return false; }
+  if (def.swap && item.auto !== false) {
+    const want = PJ.ticket ? 2 : 1;
+    if (+code.slice(-1) !== want) { code = code.slice(0, -1) + want; def = PIECES[code] || def; }
+  }
+  const why = missing(def, item);
+  if (why) { once(code + ' skipped: ' + why); return false; }
+  if (!force && bought && SELLS(code)) return false;
   const spot = def.spot, hn = SPOT[spot].host, old = live[spot];
-  if (!css.ready) { css.then(() => show(code, { item, stay, quiet, row, at })); return true; }
+  if ((hn === 'above' || hn === 'below') && hasZm() && isShortLandscape()) {
+    once(code + ' skipped: landscape phone keeps full height for video');
+    return false;
+  }
+  if (!css.ready) { css.then(() => show(code, { item, stay, quiet, row, at, force, fromNative })); return true; }
   if (spot === 'chat') return false;
-  if ((spot === 'pin' || spot === 'dm') && live.panel) { waiting[spot] = { code, at: performance.now(), f: () => show(code, { item, stay, quiet, row, at }) }; return true; }
-  if (spot === 'panel') ['pin', 'dm'].forEach(s => live[s] && drop(s, 'a panel came up'));
+  if ((spot === 'pin' || spot === 'dm') && live.panel) { waiting[spot] = { code, at: performance.now(), f: () => show(code, { item, stay, quiet, row, at, force, fromNative }) }; return true; }
+  if (spot === 'panel') ['pin', 'dm'].forEach(s => live[s] && drop(s, 'a panel came up', true));
   if (!place(hn)) { once(code + ' skipped: the room has no place for "' + hn + '". Check room settings.'); return false; }
   if (old) drop(spot, 'replaced', true);
-  const p = live[spot] = { code: PIECES[code] ? code : def.code, spot, hn, item, row, stay: stay || secs(item.stay) || cfg.panelStay || 30, still: still || quiet, timers: [], ivs: [], born: performance.now(), box: () => host(hn).querySelector(`[data-s="${{ dm: 'dock' }[spot] || spot}"]`) };
-  const ok = guard(() => build(p), p.code); if (!ok) { drop(spot, 'error'); return false; }
-  if ((hn === 'above' || hn === 'below') && !phone() && hosts[hn]._free < hosts[hn].offsetHeight * .92 && !cfg.room.allowOverlap) { once(p.code + ' skipped: only ' + Math.round(hosts[hn]._free) + 'px free ' + hn + ' the video'); drop(spot, 'no room'); return false; }
-  if (spot === 'button' || spot === 'tag') { const o = live[spot === 'tag' ? 'button' : 'tag']; if (o && phone() && spot === 'tag') { o.still = true; guard(() => build(o), o.code); } }
+  const timerSec = resolveTimerSec(item);
+  const explicitAt = (typeof at === 'number' ? at : (item && typeof item.at === 'number' ? item.at : null));
+  const curNow = clock();
+  const clockReady = curNow != null && (curNow > 2 || syncAt != null || typeof W.__AMPX_TEST_SEC === 'number' || !!(video() && !video().paused && video().currentTime > 0.2));
+  const initBornT = explicitAt != null
+    ? explicitAt
+    : (timerSec != null && fromNative
+        ? (clockReady ? resolveNativeBornT(spot, PIECES[code] ? code : def.code, timerSec, curNow) : null)
+        : (clockReady ? curNow : null));
+  const p = live[spot] = {
+    code: PIECES[code] ? code : def.code,
+    spot, hn, item, row,
+    stay: stay || secs(item.stay) || secs(item.for) || cfg.panelStay || 30,
+    timerSec,
+    explicitAt,
+    _fromNative: !!fromNative,
+    bornT: initBornT,
+    still: still || quiet,
+    timers: [], ivs: [],
+    born: performance.now(),
+    box: () => getSpotBox(spot)
+  };
+  const ok = guard(() => build(p), p.code);
+  if (!ok) { drop(spot, 'error', true); return false; }
+  if ((hn === 'above' || hn === 'below') && !phone() && !hasZm() && hosts[hn]._free < hosts[hn].offsetHeight * .92 && !cfg.room.allowOverlap) {
+    once(p.code + ' skipped: only ' + Math.round(hosts[hn]._free) + 'px free ' + hn + ' the video');
+    drop(spot, 'no room', true);
+    return false;
+  }
+  if (spot === 'button' || spot === 'tag') {
+    const o = live[spot === 'tag' ? 'button' : 'tag'];
+    if (o && phone() && spot === 'tag') { o.still = true; guard(() => build(o), o.code); }
+  }
   if (p.still && spot === 'panel') p.timers.push(setTimeout(() => alive(p) && drop(spot, 'done'), p.stay * 1000));
   if (RIGHT(spot)) rightAt = performance.now();
-  /* nothing but the small tag, the join button and the offer card stays longer than 5 minutes, even if its end time was typed wrong */
-  const cap = cfg.maxUp === 0 ? 0 : secs(cfg.maxUp == null ? '5:00' : cfg.maxUp); if (cap && /^(above|pin|dm)$/.test(spot)) p.timers.push(setTimeout(() => { if (alive(p)) { if (p.item) p.item._no = p.item.at; drop(spot, 'up long enough'); } }, cap * 1000));
-  say('show ' + p.code); emit('show', { code: p.code, time: T }); return true;
-}
-function drop(spot, why, instant) {
-  const p = live[spot]; if (!p) return; delete live[spot]; p.timers.forEach(clearTimeout); p.ivs.forEach(clearInterval); p.sky && p.sky.remove();
-  const h = hosts[p.hn], clear = () => { if (live[spot]) return; const b = p.hn === 'panel' || p.hn === 'exit' ? stage(p.hn) : p.box(); if (b) b.innerHTML = ''; if (p.hn === 'top') size('top'); else { h.hidden = true; h.classList.remove('rk-gone'); css1(h, { height: '0px' }); } crowd(); };
-  if (instant || still || why === 'done' || p.hn === 'top') clear(); else { h.classList.add('rk-gone'); setTimeout(clear, 300); }
-  if (RIGHT(spot)) rightAt = performance.now();
-  if (p.hn === 'panel') { h.querySelectorAll('video').forEach(v => { v.pause(); }); setTimeout(() => { nextPanel(); freed(); }, 700); }
-  say('hide ' + p.code + ' (' + why + ')'); emit('hide', { code: p.code, why });
-}
-/* The chat always keeps some height. The offer card steps aside while a big message is up, then returns. */
-function crowd() {
-  const L = ANCHOR.list(); if (!L) return; const o = hosts.offer, n = hosts.pin; const min = cfg.room.minChat || (phone() ? 60 : 110);
-  [o, n].forEach(h => { if (h && h._aside) { h._aside = false; h.hidden = !live[h.dataset.rk]; } });
-  const tight = () => { const a = L.getBoundingClientRect(), c = ANCHOR.side(); const over = c ? Math.max(0, lowest(c) - c.getBoundingClientRect().bottom) : 0; return a.height - over < min; };
-  /* the offer card is up whenever nothing else is. It steps out for any message, and comes back 2 seconds after the last one leaves */
-  if (live.offer && o) {
-    const now = performance.now(), wait = (cfg.room.cardWait == null ? 2 : cfg.room.cardWait) * 1000; if (live.dm || live.pin) o._busy = now; const rest = o._busy ? o._busy + wait - now : 0;
-    if (rest > 0) { o._aside = true; o.hidden = true; if (!live.dm && !live.pin) { clearTimeout(o._t); o._t = setTimeout(() => { crowd(); if (live.offer && !o.hidden && !still && !slow && o.animate) o.animate([{ opacity: 0, transform: 'translateY(-10px)' }, { opacity: 1, transform: 'none' }], { duration: 320, easing: 'ease-out' }); }, rest + 20); } }
+  const cap = cfg.maxUp === 0 ? 0 : secs(cfg.maxUp == null ? '5:00' : cfg.maxUp);
+  if (cap && /^(above|pin|dm)$/.test(spot)) p.timers.push(setTimeout(() => { if (alive(p)) { if (p.item) p.item._no = p.item.at; drop(spot, 'up long enough'); } }, cap * 1000));
+  const sameMsg = !!(old && old.code === p.code && JSON.stringify(old.item || {}) === JSON.stringify(p.item || {}));
+  if (!sameMsg) {
+    if (p.code === 'EXIT-POP-1') playSfx('exit');
+    else if (p.code === 'TOP-RIGHT-MESSAGE-1' || spot === 'dm') playSfx('ding');
   }
-  /* one big thing on the right at a time: when a second message comes up, the older one leaves */
-  if (live.dm && live.pin) { const old = live.dm.born < live.pin.born ? 'dm' : 'pin'; setTimeout(() => { if (live.dm && live.pin) drop(old, 'one at a time'); }, 0); if (old === 'pin' && n) n.hidden = true; }
-  if (L._rkBottom !== false && L.scrollHeight > L.clientHeight) { L.scrollTop = L.scrollHeight; }
+  say('show ' + p.code);
+  emit('show', { code: p.code, time: T });
+  return true;
+}
+
+function drop(spot, why, instant) {
+  const p = live[spot]; if (!p) return;
+  delete live[spot];
+  p.timers.forEach(clearTimeout); p.ivs.forEach(clearInterval);
+  p.sky && p.sky.remove();
+  const h = hosts[p.hn];
+  const clear = () => {
+    if (live[spot]) return;
+    if (p.hn === 'panel') releasePanelVideos(h);
+    const b = p.hn === 'panel' || p.hn === 'exit' ? stage(p.hn) : getSpotBox(spot);
+    if (b) b.innerHTML = '';
+    if (spot === 'button' && zmTopBtnHost) {
+      const db = zmTopBtnHost.querySelector('[data-s="button"]');
+      if (db) db.innerHTML = '';
+      zmTopBtnHost.hidden = true;
+      css1(zmTopBtnHost, { display: 'none', width: '0px', height: '0px' });
+    }
+    if (p.hn === 'top') {
+      size('top');
+    } else {
+      h.hidden = true;
+      h.classList.remove('rk-gone');
+      if (p.hn !== 'exit' && p.hn !== 'panel') css1(h, { height: '0px' });
+    }
+    crowd();
+    notifyZmLayout();
+  };
+  const swapToAsideOffer = spot === 'pin' && !!(live.offer && hosts.offer && hosts.offer._aside);
+  if (instant || still || why === 'done' || p.hn === 'top' || swapToAsideOffer) clear();
+  else { h.classList.add('rk-gone'); crowd(); setTimeout(clear, 300); }
+  if (RIGHT(spot)) rightAt = performance.now();
+  if (p.hn === 'panel') {
+    releasePanelVideos(h);
+    setTimeout(() => { nextPanel(); freed(); }, 650);
+  }
+  say('hide ' + p.code + ' (' + why + ')');
+  emit('hide', { code: p.code, why });
+}
+
+/* Deterministic, cross-browser consistent right-column priority & readable chat space (zero microscopic crushed cards!). */
+const waiting = {}; let rightAt = 0;
+const RIGHT = s => s === 'pin' || s === 'dm' || s === 'panel';
+const freed = () => { for (const s of ['dm', 'pin']) { const w = waiting[s]; if (!w || live.panel) continue; delete waiting[s]; if (performance.now() - w.at < 60000) { w.f(); return; } } };
+let syncingCrowdOffer = false;
+function crowd() {
+  const L = ANCHOR.list(); if (!L) return;
+  const o = hosts.offer, n = hosts.pin, ab = hosts.above, bl = hosts.below;
+  const min = cfg.room.minChat || (isShortLandscape() ? 38 : (phone() ? (W.innerHeight <= 700 ? 44 : 62) : (W.innerHeight <= 780 ? 44 : 96)));
+  [o, n, ab, bl].forEach(h => { if (h && h._aside) { h._aside = false; h.hidden = !live[h.dataset.rk]; } });
+
+  // Deterministic Rule 1 (Identical on ALL browsers!): Never stack TWO big offer/deadline cards at top-right simultaneously!
+  // When a 50-75s TOP-RIGHT-DEADLINE-1..3 card (e.g. Notes) is active, OFFER-CARD always steps aside so the deadline card shows solo at 100% full size, then OFFER-CARD returns immediately!
+  const pinIsPlainMsg = live.pin && live.pin.code === 'TOP-RIGHT-MESSAGE-1';
+  if (live.offer && o) {
+    const nowP = performance.now(), waitMs = (cfg.room.cardWait == null ? 2 : cfg.room.cardWait) * 1000;
+    if (live.dm || live.pin) o._busy = nowP;
+    const rest = o._busy ? o._busy + waitMs - nowP : 0;
+    if (rest > 0) {
+      o._aside = true; o.hidden = true;
+      if (!live.dm && !live.pin) {
+        clearTimeout(o._t);
+        o._t = setTimeout(() => {
+          crowd();
+          if (live.offer && !o.hidden && !still && !slow && o.animate) o.animate([{ opacity: 0, transform: 'translateY(-10px)' }, { opacity: 1, transform: 'none' }], { duration: 320, easing: 'ease-out' });
+        }, rest + 20);
+      }
+    }
+  }
+  if (live.dm && live.pin && cfg.room.allowPinAndDm !== true) {
+    const older = (live.pin._fromPlainSticky && !live.dm._fromPlainSticky) ? 'pin' : (live.dm.born < live.pin.born ? 'dm' : 'pin');
+    setTimeout(() => { if (live.dm && live.pin) drop(older, 'one at a time'); }, 0);
+    if (older === 'pin' && n) n.hidden = true;
+  }
+
+  // If OFFER-CARD is visible and a Bottom-Right DM just appeared or closed on a <820px tall screen, rebuild OFFER-CARD smoothly between compact-horizontal and tall-vertical!
+  if (!syncingCrowdOffer && live.offer && o && !o.hidden) {
+    const S = ANCHOR.side(), sideH = S ? S.clientHeight : W.innerHeight;
+    const wantOfferMob = phone() || sideH < 560 || isShortLandscape() || !!(live.dm && sideH < 820);
+    if (live.offer.m !== wantOfferMob) {
+      syncingCrowdOffer = true;
+      live.offer.still = true;
+      guard(() => build(live.offer), live.offer.code);
+      syncingCrowdOffer = false;
+      return;
+    }
+  }
+
+  // On short portrait phones, never stack BOTH above-video AND below-video banners at the same instant
+  if (phone() && W.innerHeight < 780 && live.above && live.below && bl) {
+    bl._aside = true; bl.hidden = true;
+  }
+  const resizeVisCards = () => ['offer', 'pin', 'dm'].forEach(k => {
+    if (live[k] && hosts[k] && !hosts[k].hidden) {
+      size(k);
+      fit(hosts[k].firstElementChild, live[k].m);
+      size(k);
+    }
+  });
+  resizeVisCards();
+  const chatBox = (hasZm() && zmCstage()) || L;
+  const tight = () => {
+    const a = chatBox.getBoundingClientRect(), c = ANCHOR.side();
+    const goneH = c ? [...c.children].filter(e => e.classList && e.classList.contains('rk-gone') && vis(e)).reduce((s, e) => s + e.getBoundingClientRect().height, 0) : 0;
+    const over = c ? Math.max(0, lowest(c) - goneH - c.getBoundingClientRect().bottom) : 0;
+    return (a.height + goneH) - over < min;
+  };
+  // Priority rules when vertical chat space is tight (e.g. phones / landscape):
+  // 1) If OFFER-CARD + plain Workshop Team message crowd chat, hide plain message FIRST so OFFER-CARD keeps top-right priority!
+  if (live.offer && !o?._aside && live.pin && pinIsPlainMsg && n && tight()) {
+    n._aside = true; n.hidden = true; resizeVisCards();
+  }
+  // 2) If DM + plain Workshop Team message crowd chat, hide plain message so the active DM is 100% readable!
+  if (live.dm && live.pin && pinIsPlainMsg && !n?._aside && n && tight()) {
+    n._aside = true; n.hidden = true; resizeVisCards();
+  }
+  // 3) On compact phones where even compact OFFER-CARD + full-size DM leave < min chat height, yield OFFER-CARD briefly while DM displays
+  if (live.dm && live.offer && !o?._aside && o && tight()) {
+    o._aside = true; o.hidden = true; resizeVisCards();
+  }
+  // 4) If DM + TOP-RIGHT-DEADLINE-* both demand space on a short phone, yield pin while DM displays
+  if (live.dm && live.pin && !n?._aside && n && tight()) {
+    n._aside = true; n.hidden = true; resizeVisCards();
+  }
+  // 3) Ultra-short phones (e.g. 320x568 iPhone SE): if a stage banner (above or below) + DM still squeeze chat below min, yield the stage banner while DM is up
+  if (phone() && W.innerHeight <= 620 && live.dm && tight()) {
+    const sb = (bl && live.below && !bl.hidden) ? bl : ((ab && live.above && !ab.hidden) ? ab : null);
+    if (sb) { sb._aside = true; sb.hidden = true; resizeVisCards(); }
+  }
+  if (L._rkBottom !== false && L.scrollHeight > L.clientHeight && !hasZm()) {
+    L.scrollTop = L.scrollHeight;
+  }
+  notifyZmLayout();
 }
 const lowest = c => [...c.children].filter(e => e !== hosts.panel && vis(e) && getComputedStyle(e).position !== 'absolute').reduce((q, e) => Math.max(q, e.getBoundingClientRect().bottom), 0);
 
-/* ---------- video inside panels ---------- */
-const vids = {};
-function clip(name) { if (!vids[name]) { const v = D.createElement('video'); v.muted = true; v.defaultMuted = true; v.playsInline = true; v.preload = 'auto'; ['muted', 'playsinline', 'webkit-playsinline', 'disablepictureinpicture', 'disableremoteplayback'].forEach(x => v.setAttribute(x, '')); v.setAttribute('aria-hidden', 'true'); v.src = asset('assets/video/' + name + '.mp4'); vids[name] = v; } return vids[name]; }
-function play(p, box, name) {
-  if (p.still || slow || cfg.videos === false) return;
-  const v = clip(name), giveUp = () => { box.classList.remove('E9'); v.remove(); };
-  box.classList.add('E9'); v.loop = false; guard(() => { v.currentTime = 0; }, 'rewind'); box.appendChild(v);
-  let on = false; v.addEventListener('playing', () => { on = true; }, { once: true }); v.addEventListener('error', giveUp, { once: true });
-  const r = v.play(); r && r.catch && r.catch(giveUp); p.timers.push(setTimeout(() => { if (!on) { giveUp(); once('video too slow, still picture shown: ' + name); } }, 1500));
+/* ---------- hardware-safe single-decoder video engine inside panels ---------- */
+let activePanelVideos = [];
+function releasePanelVideos(container) {
+  const list = container ? [...container.querySelectorAll('video'), ...activePanelVideos] : [...activePanelVideos];
+  activePanelVideos = [];
+  list.forEach(v => {
+    try {
+      v.pause();
+      v.removeAttribute('src');
+      v.load();
+      v.remove();
+    } catch (_) {}
+  });
 }
 
-/* ---------- loading, a little at a time ---------- */
+function play(p, box, name) {
+  if (p.still || slow || cfg.videos === false) return;
+  releasePanelVideos();
+  const v = D.createElement('video');
+  v.muted = true;
+  v.defaultMuted = true;
+  v.playsInline = true;
+  v.preload = 'auto';
+  v.loop = false;
+  ['muted', 'playsinline', 'webkit-playsinline', 'disablepictureinpicture', 'disableremoteplayback'].forEach(x => v.setAttribute(x, ''));
+  v.setAttribute('aria-hidden', 'true');
+  v.src = asset('assets/video/' + name + '.mp4');
+  activePanelVideos.push(v);
+
+  const giveUp = () => {
+    box.classList.remove('E9');
+    try { v.pause(); v.removeAttribute('src'); v.load(); v.remove(); } catch (_) {}
+  };
+  box.classList.add('E9');
+  box.appendChild(v);
+  let on = false;
+  v.addEventListener('playing', () => { on = true; }, { once: true });
+  // Once video finishes playing, swap backing image underneath from e_xxx.webp (frame 1) to q_xxx.webp (finished still)!
+  v.addEventListener('ended', () => { box.classList.remove('E9'); }, { once: true });
+  v.addEventListener('error', giveUp, { once: true });
+  const r = guard(() => v.play(), 'video.play');
+  r && r.catch && r.catch(giveUp);
+  p.timers.push(setTimeout(() => {
+    if (!on) { giveUp(); once('video too slow, still picture shown: ' + name); }
+  }, 1500));
+}
+
+/* ---------- loading, a little at a time (webinar video always comes first!) ---------- */
 const got = new Set(); let busy = 0; const line = [];
 function pull() {
-  const cap = slow ? 1 : 2; if (D.hidden || starving()) { if (line.length) setTimeout(pull, 1500); return; }
-  while (busy < cap && line.length) { const u = line.shift(); busy++; const fin = () => { busy--; pull(); }; if (/\.mp4$/.test(u)) { if (slow || cfg.videos === false) { fin(); continue; } const v = clip(u.match(/([^/]+)\.mp4$/)[1]); let d = 0; const f = () => { if (!d++) fin(); }; v.addEventListener('canplaythrough', f, { once: true }); v.addEventListener('error', f, { once: true }); setTimeout(f, 8000); v.load(); } else { const i = new Image(); i.fetchPriority = 'low'; i.decoding = 'async'; i.onload = i.onerror = fin; i.src = u; } }
+  const cap = slow ? 1 : 2;
+  if (D.hidden || starving()) { if (line.length) setTimeout(pull, 1500); return; }
+  while (busy < cap && line.length) {
+    const u = line.shift();
+    busy++;
+    const fin = () => { busy--; pull(); };
+    if (/\.mp4(?:\?|$)/.test(u)) {
+      if (slow || cfg.videos === false || typeof W.fetch !== 'function') { fin(); continue; }
+      let done = 0;
+      const f = () => { if (!done++) fin(); };
+      const timer = setTimeout(f, 8000);
+      // Warm HTTP cache via low-priority fetch instead of allocating persistent <video> hardware decoders!
+      W.fetch(u, { cache: 'force-cache', priority: 'low' })
+        .then(res => res.ok ? res.arrayBuffer() : null)
+        .then(() => { clearTimeout(timer); f(); })
+        .catch(() => { clearTimeout(timer); f(); });
+    } else {
+      const i = pinImage(u, false) || new Image();
+      if (i.complete && i.naturalWidth > 0) { fin(); continue; }
+      const doneImg = () => { if (i.decode) i.decode().catch(NOOP); fin(); };
+      i.addEventListener('load', doneImg, { once: true });
+      i.addEventListener('error', fin, { once: true });
+    }
+  }
 }
-/* the webinar video always comes first */
 const starving = () => { const v = videoEl; if (!v || v.paused || v.readyState >= 3) return false; return true; };
 function preload(code) {
-  if (!PIECES[code]) return; const n = NEEDS(code, PJ, phone()), l = [...n.img.map(A), ...(n.stack ? [asset(cfg.offer.stackImage)] : []), ...(n.host ? [asset(cfg.host.photo)] : []), ...n.video.map(x => asset('assets/video/' + x + '.mp4'))];
-  l.forEach(u => { if (!got.has(u)) { got.add(u); line.push(u); } }); pull();
+  if (!PIECES[code]) return;
+  const n = NEEDS(code, PJ, phone());
+  const ti = code === 'TOP-TAG-STAY-1' && cfg.offer && cfg.offer.gift && cfg.offer.gift.tagImage;
+  const l = [
+    ...(ti ? [ti.desktop ? asset(ti.desktop) : '', ti.phone ? asset(ti.phone) : ''] : n.img.map(A)),
+    ...(n.stack && cfg.offer.stackImage ? [asset(cfg.offer.stackImage)] : []),
+    ...(n.host && cfg.host.photo ? [asset(cfg.host.photo)] : []),
+    ...n.video.map(x => asset('assets/video/' + x + '.mp4'))
+  ];
+  l.forEach(u => { if (u && !got.has(u)) { got.add(u); line.push(u); } });
+  pull();
+}
+
+/* ---------- Universal Inline Tag & Custom Parameter Parser (EverWebinar Stickies, Offers & Chat!) ---------- */
+/* Supports single [CODE ...] and double [[CODE ...]], optional custom text, and super-simple numbers:
+   - [TOP-BANNER-DEADLINE-1 15] or [TOP-BANNER-DEADLINE-1 15:00] -> 15-minute countdown timer!
+   - [BOTTOM-RIGHT-DM-DEADLINE-1 10:00 60s] -> 10:00 timer, stays 60s!
+   - [RIGHT-PANEL-WELCOME-1 20s] or [BOTTOM-RIGHT-DM-HELLO-1 45s] -> stays 20s / 45s!
+   - [RIGHT-PANEL-SPOTS-1 50] or [RIGHT-PANEL-SPOTS-2 50/17] -> spots=50, spotsLeft=17!
+   - Custom message here! [TOP-RIGHT-MESSAGE-1] -> custom message text! */
+const TAG_RE = /\[\[?\s*([A-Za-z]+(?:-[A-Za-z0-9]+)+)(?:\s+([^\]]*?))?\s*\]?\]/g;
+function parseTag(rawText) {
+  const raw = String(rawText == null ? '' : rawText).replace(/[\u200B-\u200D\uFEFF]/g, '').trim();
+  if (!raw || !raw.includes('[')) return null;
+  TAG_RE.lastIndex = 0;
+  let match = null, foundCode = null, argStr = '', fullMatch = '', matchIdx = 0;
+  while ((match = TAG_RE.exec(raw)) !== null) {
+    const cand = match[1].toUpperCase();
+    if (PIECES[cand]) {
+      foundCode = cand;
+      argStr = (match[2] || '').trim();
+      fullMatch = match[0];
+      matchIdx = match.index;
+      break;
+    }
+  }
+  if (!foundCode) return null;
+  const body = (raw.slice(0, matchIdx) + ' ' + raw.slice(matchIdx + fullMatch.length)).replace(/\s{2,}/g, ' ').trim();
+  const opts = {};
+  if (body) opts.text = body;
+
+  const isDeadline = /DEADLINE/.test(foundCode);
+  const isSpots = /RIGHT-PANEL-SPOTS/.test(foundCode);
+
+  if (argStr) {
+    // Parse quoted or key=value tokens first (keys MUST start with a letter so MM:SS like 08:30 is never treated as key:value!)
+    const kvRe = /\b([A-Za-z][A-Za-z0-9_]*)\s*[:=]\s*(?:"([^"]*)"|'([^']*)'|(\S+))/g;
+    let rest = argStr.replace(kvRe, (_, k, q1, q2, v) => {
+      const key = k.toLowerCase(), val = q1 ?? q2 ?? v;
+      if (key === 'timer' || key === 'countdown' || key === 'clock' || key === 't') opts.timer = val;
+      else if (key === 'for' || key === 'stay' || key === 'hold' || key === 'dur') opts.stay = secs(val, cfg, 's');
+      else if (key === 'until' || key === 'to' || key === 'end') opts.until = secs(val);
+      else if (key === 'spots') opts.spots = parseInt(val, 10);
+      else if (key === 'left' || key === 'spotsleft') opts.spotsLeft = parseInt(val, 10);
+      else if (key === 'from' || key === 'sender' || key === 'host') opts.from = val;
+      else if (key === 'button' || key === 'btn' || key === 'cta') opts.button = val;
+      else if (key === 'auto') opts.auto = !/^(?:0|false|no|off)$/i.test(val);
+      else if (key === 'force') opts.auto = !/^(?:1|true|yes|on)$/i.test(val);
+      return ' ';
+    }).trim();
+
+    const pos = rest.split(/[\s,]+/).filter(Boolean);
+    const bareNums = [];
+    for (const tok of pos) {
+      if (/^#(\d+)$/.test(tok)) {
+        opts.count = parseInt(tok.slice(1), 10);
+        opts.spotsLeft = opts.count;
+      } else if (/^-\d+:\d\d(?::\d\d)?$/.test(tok)) {
+        opts.until = secs(tok.slice(1));
+      } else if (isSpots && /^\d+\/\d+$/.test(tok)) {
+        const [a, b] = tok.split('/').map(Number);
+        opts.spots = a; opts.spotsLeft = b;
+      } else {
+        bareNums.push(tok);
+      }
+    }
+    if (isSpots) {
+      const spotInts = [];
+      for (const b of bareNums) {
+        if (/^\d+(?:\.\d+)?\s*[smh]$/i.test(b) && opts.stay == null) opts.stay = secs(b, cfg, 's');
+        else if (/^\d+$/.test(b)) spotInts.push(parseInt(b, 10));
+      }
+      if (spotInts[0] != null && opts.spots == null) opts.spots = spotInts[0];
+      if (spotInts[1] != null && opts.spotsLeft == null) opts.spotsLeft = spotInts[1];
+    } else if (isDeadline) {
+      if (bareNums[0] && opts.timer == null) opts.timer = bareNums[0]; // e.g. '15' -> 15:00, '15:00' -> 15:00, '45s' -> 00:45
+      if (bareNums[1] && opts.stay == null) opts.stay = secs(bareNums[1], cfg, 's');
+    } else if (bareNums[0] && opts.stay == null) {
+      opts.stay = secs(bareNums[0], cfg, 's');
+    }
+  }
+  return { code: foundCode, body, opts };
+}
+
+/* ---------- EverWebinar Native Sticky, Offer & Host-Message Bridge ---------- */
+function extractRichStickyText(st) {
+  if (!st || typeof st === 'string') return String(st || '').trim();
+  const elNode = st.el;
+  if (!elNode || elNode.nodeType !== 1) return String(st.text || '').trim();
+  const walk = node => {
+    let acc = '';
+    for (const c of node.childNodes) {
+      if (c.nodeType === 3) {
+        acc += c.nodeValue || '';
+      } else if (c.nodeType === 1) {
+        const tg = c.tagName.toUpperCase();
+        if (tg === 'BR') acc += '\n';
+        else if (tg === 'A' && c.href && /^https?:\/\//i.test(c.href)) {
+          const lbl = (c.textContent || '').trim();
+          const hr = c.href.trim();
+          acc += (!lbl || lbl === hr || lbl.replace(/^https?:\/\//i, '') === hr.replace(/^https?:\/\//i, '')) ? hr : `[${lbl}](${hr})`;
+        } else {
+          acc += walk(c);
+          if (/^(?:P|DIV|LI)$/.test(tg)) acc += '\n';
+        }
+      }
+    }
+    return acc;
+  };
+  return walk(elNode).replace(/[ \t]{2,}/g, ' ').replace(/\n{3,}/g, '\n\n').trim();
+}
+
+const nativeLatch = {}; // spot -> { sig, code, opts, until, timerSec }
+function matchPlanForNative(spot, code, opts, curT) {
+  return plan.filter(x => x.spot === spot && x.code === code && (curT <= 2 || (x.at - 5 <= curT && curT < x.to + 5))).pop()
+    || plan.find(x => x.spot === spot && x.code === code && String(x.timer || '') === String(opts && opts.timer || ''))
+    || null;
+}
+function syncNativeSources(stickies, offerObj) {
+  if (!booted || dead) return;
+  const curT = clock() ?? T ?? 0;
+  if (isClosedNow(curT)) {
+    Object.keys(nativeLatch).forEach(k => delete nativeLatch[k]);
+    return;
+  }
+  const seenSpots = new Set();
+
+  // 1. Stickies (tagged [CODE ...] OR untagged plain sticky -> TOP-RIGHT-MESSAGE-1)
+  if (Array.isArray(stickies)) {
+    for (const st of stickies) {
+      const txt = extractRichStickyText(st);
+      if (!txt) continue;
+      const parsed = parseTag(txt);
+      if (parsed) {
+        if (W.RoomKitTags) continue;
+        const d = PIECES[parsed.code];
+        if (!d) continue;
+        if (d.spot === 'panel') {
+          const pk = 'st:' + parsed.code + ':' + txt;
+          if (!store.get(pk)) { store.set(pk, 1); RoomKit.fire(parsed.code, parsed.opts); }
+        } else {
+          const sched = matchPlanForNative(d.spot, parsed.code, parsed.opts, curT);
+          const effOpts = (sched && parsed.opts.at == null) ? { ...parsed.opts, at: sched.at } : parsed.opts;
+          const sig = parsed.code + '|' + JSON.stringify(parsed.opts);
+          const tSec = resolveTimerSec(effOpts);
+          const curLive = live[d.spot];
+          const prevLat = nativeLatch[d.spot];
+          seenSpots.add(d.spot);
+          nativeLatch[d.spot] = { sig, code: parsed.code, opts: effOpts, until: effOpts.until || Infinity, timerSec: tSec, missingSince: 0 };
+          // Seamless handshake: if the exact same piece code is ALREADY live (e.g. mounted 1s earlier by `step()` from `schedule`, or surviving a Vue DOM re-render) and sig/code didn't change to a new piece, adopt in-place with ZERO re-animation!
+          const sameScheduledCode = !!(curLive && curLive.code === parsed.code && (!prevLat || prevLat.sig === sig) && String((curLive.item && curLive.item.timer) || '') === String(effOpts.timer || '') && !parsed.opts.text);
+          if (curLive && (curLive._natSig === sig || sameScheduledCode)) {
+            curLive._natSig = sig;
+            curLive._fromNative = true;
+            if (effOpts.at != null && curLive.explicitAt == null) curLive.explicitAt = effOpts.at;
+            curLive.manual = effOpts.until || (effOpts.stay ? curT + effOpts.stay : Infinity);
+          } else {
+            if (show(parsed.code, { item: effOpts, fromNative: true })) {
+              live[d.spot]._natSig = sig;
+              live[d.spot].manual = effOpts.until || (effOpts.stay ? curT + effOpts.stay : Infinity);
+            }
+          }
+        }
+      } else if (cfg.nativeStickies !== false) {
+        // Untagged EverWebinar sticky -> render cleanly as TOP-RIGHT-MESSAGE-1 unless a scheduled/tagged deadline card owns 'pin'
+        const pCur = live.pin;
+        if (pCur && pCur.code !== 'TOP-RIGHT-MESSAGE-1' && !pCur._fromPlainSticky) continue;
+        const opts = { from: cfg.stickySender || 'Workshop Team', text: txt };
+        const sig = 'PLAIN_STICKY|' + txt;
+        seenSpots.add('pin');
+        nativeLatch.pin = { sig, code: 'TOP-RIGHT-MESSAGE-1', opts, until: Infinity, plain: true, missingSince: 0 };
+        if (!pCur || pCur._natSig !== sig) {
+          if (show('TOP-RIGHT-MESSAGE-1', { item: opts, fromNative: true })) {
+            live.pin._natSig = sig;
+            live.pin._fromPlainSticky = true;
+            live.pin.manual = Infinity;
+          }
+        }
+      }
+    }
+  }
+
+  // 2. Native Product Offer (tagged [OFFER-CARD-1] or [OFFER-CARD-DEADLINE-1 15:00])
+  if (!W.RoomKitTags && offerObj && (offerObj.headline || offerObj.subtext)) {
+    const parsed = parseTag(offerObj.headline) || parseTag(offerObj.subtext);
+    if (parsed && PIECES[parsed.code] && PIECES[parsed.code].spot === 'offer') {
+      if (offerObj.ctaText && offerObj.ctaText !== 'Get Instant Access' && !parsed.opts.button) parsed.opts.button = offerObj.ctaText;
+      const sched = matchPlanForNative('offer', parsed.code, parsed.opts, curT);
+      const effOpts = (sched && parsed.opts.at == null) ? { ...parsed.opts, at: sched.at } : parsed.opts;
+      const sig = parsed.code + '|' + JSON.stringify(parsed.opts);
+      const tSec = resolveTimerSec(effOpts);
+      const curOffer = live.offer;
+      const prevOfferLat = nativeLatch.offer;
+      seenSpots.add('offer');
+      nativeLatch.offer = { sig, code: parsed.code, opts: effOpts, until: effOpts.until || Infinity, timerSec: tSec, missingSince: 0 };
+      const sameLiveOffer = !!(curOffer && curOffer.code === parsed.code && (!prevOfferLat || prevOfferLat.sig === sig) && String((curOffer.item && curOffer.item.timer) || '') === String(effOpts.timer || ''));
+      if (curOffer && (curOffer._natSig === sig || sameLiveOffer)) {
+        curOffer._natSig = sig;
+        curOffer._fromNative = true;
+        curOffer.manual = effOpts.until || (effOpts.stay ? curT + effOpts.stay : Infinity);
+      } else {
+        if (show(parsed.code, { item: effOpts, fromNative: true })) {
+          live.offer._natSig = sig;
+          live.offer.manual = effOpts.until || (effOpts.stay ? curT + effOpts.stay : Infinity);
+        }
+      }
+    }
+  }
+
+  // 3. Release any native-latched spot whose EverWebinar sticky/offer ended (with a 950ms Vue-transition flicker guard when running on the real live clock so stickies/offers never disappear & re-animate during #app re-renders!)
+  const nowMs = Date.now();
+  const flickerGraceMs = (syncAt != null || typeof W.__AMPX_TEST_SEC === 'number') ? 0 : 950;
+  for (const sp of Object.keys(nativeLatch)) {
+    const lat = nativeLatch[sp];
+    if (!seenSpots.has(sp)) {
+      if (lat.until && isFinite(lat.until) && curT < lat.until) continue;
+      if (flickerGraceMs > 0) {
+        if (!lat.missingSince) { lat.missingSince = nowMs; continue; }
+        if (nowMs - lat.missingSince < flickerGraceMs) continue;
+      }
+      if (lat.timerSec != null) store.del('bt:' + sp + ':' + lat.code + ':' + lat.timerSec);
+      delete nativeLatch[sp];
+      if (live[sp] && live[sp]._natSig === lat.sig) {
+        const sched = plan.filter(x => x.spot === sp && x.at <= curT && curT < x.to && allowed(x.code)).pop();
+        if (sched && sched.code === live[sp].code) {
+          live[sp]._natSig = null;
+          live[sp].manual = 0;
+          live[sp].item = sched;
+        } else {
+          drop(sp, 'native-ended');
+        }
+      }
+    }
+  }
+}
+
+function ingestAdminChat(sender, msg, isHist = false) {
+  if (!booted || dead || isClosedNow()) return 0;
+  const txt = String(msg == null ? '' : msg).trim();
+  if (!txt) return 0;
+  const parsed = parseTag(txt);
+  if (parsed) {
+    if (!W.RoomKitTags && !isHist) {
+      if (sender && !parsed.opts.from) parsed.opts.from = sender;
+      const defStay = PIECES[parsed.code].spot === 'dm' ? (parsed.opts.stay || 90) : parsed.opts.stay;
+      RoomKit.fire(parsed.code, { ...parsed.opts, ...(defStay ? { stay: defStay } : {}) });
+    }
+    return 1; // Consumed tagged command/DM!
+  }
+  if (cfg.hostMessages === false) return 0;
+  if (isHist) return 2; // Swallow historical host messages so they don't flood top-right on late join
+  // Untagged host/admin chat message -> render as TOP-RIGHT-MESSAGE-1 unless a higher-priority TOP-RIGHT-DEADLINE-* card is up!
+  if (live.pin && live.pin.code !== 'TOP-RIGHT-MESSAGE-1') return 2;
+  const holdSec = secs(cfg.hostMessageStay) || 18;
+  RoomKit.fire('TOP-RIGHT-MESSAGE-1', {
+    from: sender || cfg.hostMessageFrom || 'Workshop Team',
+    text: txt,
+    stay: holdSec
+  });
+  return 1;
 }
 
 /* ---------- the schedule ---------- */
@@ -1890,134 +3500,746 @@ let plan = [], tickN = 0;
 const SELLS = c => !/^(TOP-TAG-STAY|RIGHT-PANEL-(WELCOME|STAY|GUARANTEE|BONUS)|TOP-RIGHT-MESSAGE|BOTTOM-RIGHT-DM-HELLO|CHAT-POP)/.test(c);
 const TIMED = c => /DEADLINE|SPOTS|NEW-MEMBERS|JOIN-1|CHAT-POP|EXIT/.test(c);
 function readPlan() {
-  plan = []; (cfg.schedule || []).forEach((s, i) => {
-    if (!s || s.off) return; const def = PIECES[s.code], at = secs(s.at); if (!def) return once('schedule line ' + (i + 1) + ': unknown code ' + s.code); if (at == null) return once('schedule line ' + (i + 1) + ': the time "' + s.at + '" could not be read');
+  plan = [];
+  (cfg.schedule || []).forEach((s, i) => {
+    if (!s || s.off) return;
+    const def = PIECES[s.code], at = secs(s.at);
+    if (!def) return once('schedule line ' + (i + 1) + ': unknown code ' + s.code);
+    if (at == null) return once('schedule line ' + (i + 1) + ': the time "' + s.at + '" could not be read');
     if (def.swap && s.auto !== false && +s.code.slice(-1) !== (PJ.ticket ? 2 : 1) && cfg.schedule.some(x => x !== s && !x.off && x.code.slice(0, -1) === s.code.slice(0, -1))) return;
-    const shot = def.spot === 'panel' || def.spot === 'chat', to = shot ? null : s.until != null ? secs(s.until) : s.for != null ? at + secs(s.for) : CLOSE();
-    const hold = def.spot === 'panel' && !s.stay && (s.until != null ? secs(s.until) - at : s.for != null ? secs(s.for) : 0);
-    plan.push({ ...s, ...(hold > 0 ? { stay: hold } : {}), i, at, to: to == null ? Infinity : to, spot: def.spot, shot });
-  }); plan.sort((a, b) => a.at - b.at || a.i - b.i);
+    const shot = def.spot === 'panel' || def.spot === 'chat';
+    const to = shot ? null : s.until != null ? secs(s.until) : s.for != null ? at + secs(s.for) : CLOSE();
+    plan.push({ ...s, i, at, to: to == null ? Infinity : to, spot: def.spot, shot });
+  });
+  plan.sort((a, b) => a.at - b.at || a.i - b.i);
 }
-/* Right side traffic. A message that arrives while a big panel is up waits for it, then shows. A panel sends any message away. */
-const waiting = {}; let rightAt = 0;
-const RIGHT = s => s === 'pin' || s === 'dm' || s === 'panel';
-const freed = () => { for (const s of ['dm', 'pin']) { const w = waiting[s]; if (!w || live.panel) continue; delete waiting[s]; if (performance.now() - w.at < 60000) { w.f(); return; } } };
-const def30 = s => s.spot === 'panel' && s.stay >= 60;
 const queueHas = spot => plan.some(s => s.spot === spot && T != null && s.at <= T && T < s.to);
 const replay = () => { const r = cfg.replay; return typeof r === 'function' ? !!guard(r, 'replay') : !!r; };
 const allowed = c => !(bought && SELLS(c)) && !(replay() && TIMED(c));
-function nextPanel() { if (live.panel || !queue.length || D.hidden) return; const q = queue.shift(); if (T - q.at > (cfg.panelWait || 25)) return nextPanel(); show(q.code, { item: q }); }
+function nextPanel() {
+  if (live.panel || !queue.length || D.hidden) return;
+  const q = queue.shift();
+  if (T != null && q.at != null && T - q.at > (cfg.panelWait || 25)) return nextPanel();
+  show(q.code, { item: q, stay: q.stay });
+}
+
+function syncDynamicAttendeeName() {
+  // Automatically pick up attendee first name if #zm-app or EverWebinar populates it after boot!
+  if (TKN.name) return;
+  const cand = cleanName(me());
+  if (cand && cand !== TKN.name) {
+    cfg.attendee = { ...(cfg.attendee || {}), firstName: cand };
+    applySettings(cfg, base);
+    Object.values(live).forEach(p => { p.still = true; guard(() => build(p), p.code); });
+  }
+}
+
 function step() {
-  if (dead) return; const t = clock(); if (t == null) { if (tickN++ > 20) once('no video time found. Check room.video or set clock.read'); return; }
-  const jump = prevT == null || t < prevT - 2 || t - prevT > 8; T = t; const c = CLOSE();
-  if (c != null && t >= c) { Object.keys(live).forEach(s => drop(s, 'closed', s === 'panel')); queue.length = 0; prevT = t; if (!step.closed) { step.closed = 1; emit('close', {}); } return; } step.closed = 0;
+  if (dead) return;
+  syncDynamicAttendeeName();
+  const t = clock();
+  if (closedLatched && t == null) {
+    Object.keys(nativeLatch).forEach(k => delete nativeLatch[k]);
+    Object.keys(live).forEach(s => { if (s !== 'exit') drop(s, 'closed', true); });
+    queue.length = 0;
+    away.length = 0;
+    return;
+  }
+  if (t == null) {
+    // Even if video hasn't started yet, tick any manually-fired custom countdown timers!
+    Object.values(live).forEach(p => {
+      const stg = (p.spot === 'button' && hasZm() && !phone()) ? ensureZmTopBtnHost().firstElementChild : stage(p.hn);
+      clocks(stg, p);
+    });
+    if (tickN++ > 20) once('no video time found. Check room.video or set clock.read');
+    return;
+  }
+  const jump = prevT == null || t < prevT - 2 || t - prevT > 8;
+  T = t;
+  if (isClosedNow(t)) {
+    Object.keys(nativeLatch).forEach(k => delete nativeLatch[k]);
+    Object.keys(live).forEach(s => { if (s !== 'exit') drop(s, 'closed', true); });
+    queue.length = 0;
+    away.length = 0;
+    prevT = t;
+    if (!step.closed) { step.closed = 1; emit('close', {}); }
+    return;
+  }
+  step.closed = 0;
+
   ['tag', 'button', 'above', 'below', 'offer', 'pin', 'dm'].forEach(spot => {
-    const s = plan.filter(x => x.spot === spot && x.at <= t && t < x.to && allowed(x.code)).pop(), p = live[spot];
-    if (p && p.manual) { if (t < p.manual) return; }
-    if (!s) delete waiting[spot];
-    /* the banner and the right side never change in the same moment */
-    if (spot === 'above' && s && (!p || p.item !== s) && !jump && t - s.at < 20 && performance.now() - rightAt < 6000) return;
-    if (s && (!p || p.item !== s)) { if (s._no === s.at && !jump) return; if (!show(s.code, { item: s, quiet: t - s.at > 8 })) s._no = s.at; } else if (!s && p) drop(spot, 'time');
+    const s = plan.filter(x => x.spot === spot && x.at <= t && t < x.to && allowed(x.code)).pop();
+    const p = live[spot];
+    if (p && p.manual) {
+      if (t < p.manual) {
+        // Allow a scheduled TOP-RIGHT-DEADLINE-* card to supersede a plain sticky/host message on 'pin'!
+        if (!(spot === 'pin' && p.code === 'TOP-RIGHT-MESSAGE-1' && s && s.code !== 'TOP-RIGHT-MESSAGE-1')) return;
+      } else if (!s) {
+        drop(spot, 'manual-done');
+        return;
+      }
+    }
+    if (s && (!p || p.item !== s)) {
+      if (s._no === s.at && !jump) return;
+      if (!show(s.code, { item: s, quiet: t - s.at > 8 })) s._no = s.at;
+    } else if (!s && p && !p.manual) {
+      drop(spot, 'time');
+    }
   });
+
   plan.forEach(s => {
-    if (!s.shot || !allowed(s.code)) return; const key = 'p' + s.code + '@' + s.at;
-    if (s.at <= t && t - s.at < 8 && (prevT == null || jump || prevT < s.at) && !store.get(key)) { store.set(key, 1); if (D.hidden) { missed(s); return; } live.panel ? queue.push(s) : show(s.code, { item: s }); }
-    else if (jump && def30(s) && t - s.at < s.stay - 10 && t >= s.at && !live.panel && !D.hidden) { store.set(key, 1); show(s.code, { item: s, stay: s.stay - (t - s.at) }); } // arrives, or refreshes, while a long panel is up
-    else if (jump && s.at <= t && !store.get(key) && t - s.at < 600 && s.catchUp) { store.set(key, 1); const q = { ...s, stay: 30 }; live.panel ? queue.push(q) : show(q.code, { item: q }); }
+    if (!s.shot || !allowed(s.code)) return;
+    const key = 'p' + s.code + '@' + s.at;
+    if (s.at <= t && t - s.at < 8 && (prevT == null || jump || prevT < s.at) && !store.get(key)) {
+      store.set(key, 1);
+      if (D.hidden) { missed(s); return; }
+      live.panel ? queue.push(s) : show(s.code, { item: s });
+    } else if (jump && s.at <= t && !store.get(key) && t - s.at < 600 && s.catchUp) {
+      store.set(key, 1);
+      live.panel ? queue.push(s) : show(s.code, { item: s });
+    }
   });
-  plan.forEach(s => { const d = s.at - t; if (d > -5 && d < (cfg.loadAhead || 90)) preload(s.code); }); const ex = cfg.exitPop && secs(cfg.exitPop.from); if (ex != null && ex - t < 90) preload('EXIT-POP-1');
-  Object.values(live).forEach(p => clocks(stage(p.hn))); if (exitOn() && !exitOn.was) { exitOn.was = true; exitState.next = 0; emit('exit-takeover', {}); }
+
+  plan.forEach(s => { const d = s.at - t; if (d > -5 && d < (cfg.loadAhead || 90)) preload(s.code); });
+  const ex = cfg.exitPop && secs(cfg.exitPop.from);
+  if (ex != null && ex - t < 90) preload('EXIT-POP-1');
+
+  Object.values(live).forEach(p => {
+    const stg = (p.spot === 'button' && hasZm() && !phone()) ? ensureZmTopBtnHost().firstElementChild : stage(p.hn);
+    clocks(stg, p);
+  });
+  if (exitOn('button') && !exitOn.was) { exitOn.was = true; exitState.next = 0; emit('exit-takeover', {}); }
   prevT = t;
 }
-const away = []; const missed = s => { if (s.catchUp) { away.length = 0; away.push({ ...s, stay: Math.min(s.stay || 30, 30) }); } };
-function beat() { clearTimeout(tickId); if (dead) return; guard(step, 'schedule'); guard(watch, 'room watch'); tickId = setTimeout(beat, D.hidden ? 1000 : 1000 - (Date.now() % 1000) || 1000); }
+
+const away = [];
+const missed = s => { if (s.catchUp) { away.length = 0; away.push(s); } };
+function beat() {
+  clearTimeout(tickId);
+  if (dead) return;
+  guard(step, 'schedule');
+  guard(watch, 'room watch');
+  tickId = setTimeout(beat, D.hidden ? 1000 : 1000 - (Date.now() % 1000) || 1000);
+}
 
 /* ---------- the room changes under us ---------- */
 let rz = 0; const sizes = {};
 function watch() {
-  Object.values(live).forEach(p => { const h = hosts[p.hn]; if (!h.isConnected) { if (place(p.hn)) { p.still = true; guard(() => build(p), p.code); } return; } if (p.hn !== 'exit') { place(p.hn); const a = h.parentNode, k = p.hn + ':' + a.clientWidth + 'x' + (p.hn === 'panel' ? a.clientHeight : 0) + (h._b && !phone() ? ':' + JSON.stringify(band(p.hn)) : '') + phone(); if (sizes[p.hn] && sizes[p.hn] !== k) relayout(p); sizes[p.hn] = k; } });
+  Object.values(live).forEach(p => {
+    const h = (p.spot === 'button' && hasZm() && !phone()) ? ensureZmTopBtnHost() : hosts[p.hn];
+    if (!h || !h.isConnected) {
+      if (place(p.hn)) { p.still = true; guard(() => build(p), p.code); }
+      return;
+    }
+    if (p.hn !== 'exit') {
+      place(p.hn);
+      const a = h.parentNode;
+      if (!a) return;
+      const k = p.hn + ':' + a.clientWidth + 'x' + (p.hn === 'panel' ? a.clientHeight : 0) + (h._b && !phone() && !hasZm() ? ':' + JSON.stringify(band(p.hn)) : '') + phone() + ':' + isShortLandscape();
+      if (sizes[p.hn] && sizes[p.hn] !== k) relayout(p);
+      sizes[p.hn] = k;
+    }
+  });
 }
-function relayout(p) { unaside(p); const was = p.m, z = size(p.hn); if (!z) return; if (z.m !== was) { p.still = true; const t0 = p.born; guard(() => build(p), p.code); if (p.spot === 'panel') { p.timers.push(setTimeout(() => alive(p) && drop('panel', 'done'), Math.max(1500, p.stay * 1000 - (performance.now() - t0)))); } } else refit(p); }
-const onSize = () => { cancelAnimationFrame(rz); rz = requestAnimationFrame(() => { Object.values(live).forEach(p => guard(() => { place(p.hn); relayout(p); }, 'resize')); Object.keys(sizes).forEach(k => delete sizes[k]); }); };
+
+function relayout(p) {
+  if ((p.hn === 'above' || p.hn === 'below') && hasZm()) {
+    const h = hosts[p.hn];
+    if (isShortLandscape()) {
+      if (h) { h._land = true; h.hidden = true; css1(h, { height: '0px' }); notifyZmLayout(); }
+      return;
+    }
+    if (h && h._land) {
+      h._land = false;
+      h.hidden = false;
+      p.still = true;
+      guard(() => build(p), p.code);
+      return;
+    }
+  }
+  place(p.hn);
+  const was = p.m, z = size(p.hn);
+  if (!z) return;
+  if (z.m !== was) {
+    p.still = true;
+    const t0 = p.born;
+    guard(() => build(p), p.code);
+    if (p.spot === 'panel') {
+      p.timers.push(setTimeout(() => alive(p) && drop('panel', 'done'), Math.max(1500, p.stay * 1000 - (performance.now() - t0))));
+    }
+  } else {
+    refit(p);
+  }
+}
+const onSize = () => {
+  cancelAnimationFrame(rz);
+  rz = requestAnimationFrame(() => {
+    Object.values(live).forEach(p => guard(() => { place(p.hn); relayout(p); }, 'resize'));
+    Object.keys(sizes).forEach(k => delete sizes[k]);
+    notifyZmLayout();
+  });
+};
 
 /* ---------- leaving ---------- */
 const exitState = { next: 0, how: '', focus: null };
-const exitOn = () => { const x = cfg.exitPop; if (!x || x.off || T == null) return false; const f = secs(x.from), u = x.until ? secs(x.until) : CLOSE(); return T >= f && (u == null || T < u) && !bought && !replay(); };
-function tryExit(how) { if (!exitOn() || live.exit || Date.now() < exitState.next) return false; exitState.how = how; exitState.focus = D.activeElement; const ok = show('EXIT-POP-1'); if (ok) { const b = stage('exit').querySelector('.kw19'); b && guard(() => b.focus({ preventScroll: true }), 'focus'); emit('exit-open', { how }); } return ok; }
-function exitAnswer(v) {
-  drop('exit', v, true); exitState.next = Date.now() + (secs(cfg.exitPop.every) || 300) * 1000; emit('exit-' + v, {}); guard(() => exitState.focus && exitState.focus.focus && exitState.focus.focus({ preventScroll: true }), 'focus');
-  if (v === 'leave') { const f = cfg.exitPop.onLeave; if (typeof f === 'function') return guard(f, 'onLeave'); if (exitState.how === 'button') { pass = true; const l = ANCHOR.leave(); l && l.click(); setTimeout(() => { pass = false; }, 50); } }
+const exitMouseOn = () => {
+  const x = cfg.exitPop;
+  if (!x || x.off || T == null) return false;
+  const f = secs(x.from), u = x.until ? secs(x.until) : CLOSE();
+  return T >= f && (u == null || T < u) && !bought && !replay();
+};
+const exitButtonOn = () => {
+  const x = cfg.exitPop;
+  if (!x || x.off || T == null) return false;
+  const f = secs(x.from);
+  return T >= f;
+};
+const exitOn = how => (how === 'button' ? exitButtonOn() : exitMouseOn());
+function tryExit(how) {
+  const isBtn = how === 'button';
+  if (!exitOn(how)) return false;
+  if (live.exit) return isBtn;
+  // Cooldown ONLY applies to passive top-of-viewport mouseout — NEVER to clicking the Leave button!
+  if (!isBtn && Date.now() < exitState.next) return false;
+  // Don't pop passive mouseout over Join Audio screen if user hasn't joined audio yet!
+  const jModal = D.getElementById('zm-mjoin');
+  if (!isBtn && jModal && jModal.classList.contains('on')) return false;
+  // Dismiss any legacy #zm-mexit modal if open
+  const oldExit = D.getElementById('zm-mexit');
+  if (oldExit) oldExit.classList.remove('on');
+  exitState.how = how;
+  exitState.focus = D.activeElement;
+  const ok = show('EXIT-POP-1', { force: isBtn });
+  if (ok) {
+    const b = stage('exit').querySelector('.kw19');
+    b && guard(() => b.focus({ preventScroll: true }), 'focus');
+    emit('exit-open', { how });
+  }
+  return ok;
 }
-let pass = false;
+function exitAnswer(v) {
+  drop('exit', v, true);
+  exitState.next = Date.now() + (secs(cfg.exitPop && cfg.exitPop.every) || 300) * 1000;
+  emit('exit-' + v, {});
+  guard(() => exitState.focus && exitState.focus.focus && exitState.focus.focus({ preventScroll: true }), 'focus');
+  if (v === 'leave') {
+    const f = cfg.exitPop && cfg.exitPop.onLeave;
+    if (typeof f === 'function') return guard(f, 'onLeave');
+    if (typeof W.__ZM_PERFORM_LEAVE === 'function') return guard(W.__ZM_PERFORM_LEAVE, 'zmPerformLeave');
+    if (exitState.how === 'button') {
+      pass = true;
+      const l = ANCHOR.leave();
+      l && l.click();
+      setTimeout(() => { pass = false; }, 80);
+    }
+  } else {
+    if (typeof W.__ZM_RESUME_PLAYBACK === 'function') guard(W.__ZM_RESUME_PLAYBACK, 'zmResume');
+    const vid = video();
+    if (vid && vid.paused && !vid.ended) guard(() => { const pr = vid.play(); pr && pr.catch && pr.catch(NOOP); }, 'vidResume');
+  }
+}
+let pass = false, suppressBackdropClickUntil = 0;
 function listen() {
-  D.addEventListener('mouseout', e => { if (!e.relatedTarget && e.clientY <= 4 && e.clientX > 0 && e.clientX < W.innerWidth) tryExit('mouse'); });
-  D.addEventListener('click', e => { if (pass) return; const l = cfg.exitPop && ANCHOR.leave(); if (l && l.contains(e.target) && tryExit('button')) { e.preventDefault(); e.stopImmediatePropagation(); } const a = e.target.closest && e.target.closest('.rk a[data-rk-code]'); if (a && a.getAttribute('href') !== '#') { emit('click', { code: a.dataset.rkCode, url: a.href, time: T }); } }, true);
-  D.addEventListener('keydown', e => { if (!live.exit) return; const s = stage('exit'); if (e.key === 'Escape') { e.preventDefault(); exitAnswer('keep'); } else if (e.key === 'Tab') { const f = [...s.querySelectorAll('.kw19,.xlv')], i = f.indexOf(D.activeElement); e.preventDefault(); f[(i + (e.shiftKey ? f.length - 1 : 1)) % f.length].focus(); } else if ((e.key === 'Enter' || e.key === ' ') && s.contains(D.activeElement)) { e.preventDefault(); D.activeElement.click(); } }, true);
-  D.addEventListener('visibilitychange', () => { if (D.hidden) return; beat(); setTimeout(() => { const s = away.shift(); if (s && T != null && T - s.at < 600 && allowed(s.code)) live.panel ? queue.push(s) : show(s.code, { item: s }); else nextPanel(); }, 700); });
-  W.addEventListener('resize', onSize); W.addEventListener('orientationchange', onSize); if (W.visualViewport) W.visualViewport.addEventListener('resize', onSize);
-  if (W.ResizeObserver) { const r = new ResizeObserver(onSize), seen = new Set(); listen.obs = () => [ANCHOR.side(), ANCHOR.main(), ANCHOR.stage()].forEach(e => { if (e && !seen.has(e)) { seen.add(e); r.observe(e); } }); listen.obs(); }
+  D.addEventListener('mouseout', e => {
+    if (!e.relatedTarget && e.clientY <= 4 && e.clientX > 0 && e.clientX < W.innerWidth) tryExit('mouse');
+  });
+  const onExitBackdropDown = e => {
+    if (!live.exit) return;
+    if (e.type === 'mousedown' && e.button && e.button !== 0) return;
+    if (e.type === 'pointerdown' && e.pointerType === 'mouse' && e.button && e.button !== 0) return;
+    const l = cfg.exitPop && ANCHOR.leave();
+    if (l && l.contains(e.target)) return;
+    const bx = hosts.exit && hosts.exit.querySelector('.bx');
+    if (bx && !bx.contains(e.target)) {
+      suppressBackdropClickUntil = Date.now() + 420;
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      exitAnswer('keep');
+    }
+  };
+  if (W.PointerEvent) D.addEventListener('pointerdown', onExitBackdropDown, true);
+  else D.addEventListener('mousedown', onExitBackdropDown, true);
+  D.addEventListener('click', e => {
+    if (Date.now() < suppressBackdropClickUntil) {
+      suppressBackdropClickUntil = 0;
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      return;
+    }
+    if (pass) return;
+    const l = cfg.exitPop && ANCHOR.leave();
+    if (l && l.contains(e.target)) {
+      if (tryExit('button')) {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        return;
+      }
+    }
+    if (live.exit) {
+      const bx = hosts.exit && hosts.exit.querySelector('.bx');
+      if (bx && !bx.contains(e.target)) {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        exitAnswer('keep');
+        return;
+      }
+    }
+    const a = e.target.closest && e.target.closest('.rk a[data-rk-code]');
+    if (a && a.getAttribute('href') !== '#') {
+      if (!a.classList.contains('rk-lnk') || a.href === LINK()) {
+        if (typeof W.__ZM_MARK_CTA_CLICK === 'function') guard(W.__ZM_MARK_CTA_CLICK, 'zmCta');
+      }
+      emit('click', { code: a.dataset.rkCode, url: a.href, time: T });
+      return;
+    }
+    const box = e.target.closest && e.target.closest('.rk .rk-cta-box');
+    if (box && !(e.target.closest && e.target.closest('a,button,[role="button"]'))) {
+      const sel = W.getSelection ? String(W.getSelection()) : '';
+      if (sel && sel.trim().length > 0) return;
+      const innerCta = box.querySelector('a.fb[href], a.B[href], a.spl[href], a.nb14[href], a.lk11[href], a.bp[href], a.gz3[href], a.spl3[href]');
+      const url = (innerCta && innerCta.getAttribute('href') !== '#' ? innerCta.href : '') || LINK();
+      if (url && url !== '#') {
+        if (innerCta && innerCta.getAttribute('href') !== '#') {
+          innerCta.click();
+        } else {
+          const tmp = D.createElement('a');
+          tmp.href = url;
+          tmp.target = '_blank';
+          tmp.rel = 'noopener';
+          D.body.appendChild(tmp);
+          tmp.click();
+          tmp.remove();
+          if (typeof W.__ZM_MARK_CTA_CLICK === 'function') guard(W.__ZM_MARK_CTA_CLICK, 'zmCtaBox');
+          emit('click', { code: box.dataset.rkCode || '', url, time: T });
+        }
+      }
+    }
+  }, true);
+  D.addEventListener('keydown', e => {
+    if (!live.exit) return;
+    const s = stage('exit');
+    if (e.key === 'Escape') { e.preventDefault(); e.stopImmediatePropagation(); exitAnswer('keep'); }
+    else if (e.key === 'Tab') {
+      const f = [...s.querySelectorAll('.kw19,.xlv')], i = f.indexOf(D.activeElement);
+      if (f.length) { e.preventDefault(); f[(i + (e.shiftKey ? f.length - 1 : 1)) % f.length].focus(); }
+    } else if ((e.key === 'Enter' || e.key === ' ') && s.contains(D.activeElement)) {
+      e.preventDefault(); D.activeElement.click();
+    }
+  }, true);
+  D.addEventListener('visibilitychange', () => {
+    if (D.hidden) return;
+    beat();
+    setTimeout(() => {
+      const s = away.shift();
+      if (s && T != null && T - s.at < 600 && allowed(s.code)) live.panel ? queue.push(s) : show(s.code, { item: s });
+      else nextPanel();
+    }, 700);
+  });
+  W.addEventListener('resize', onSize);
+  W.addEventListener('orientationchange', onSize);
+  if (W.visualViewport) W.visualViewport.addEventListener('resize', onSize);
+  if (W.ResizeObserver) {
+    const r = new ResizeObserver(onSize), seen = new Set();
+    listen.obs = () => [ANCHOR.side(), ANCHOR.main(), ANCHOR.stage()].forEach(e => { if (e && !seen.has(e)) { seen.add(e); r.observe(e); } });
+    listen.obs();
+  }
 }
 
 /* ---------- chat: joined pops and codes typed as a tag ---------- */
 let mo = null, moL = null;
 function chatWatch() {
-  const L = ANCHOR.list(); if (!L || L === moL || !W.MutationObserver) return; moL = L; mo && mo.disconnect(); L.addEventListener('scroll', () => { L._rkBottom = L.scrollHeight - L.scrollTop - L.clientHeight < 40; }, { passive: true });
-  [...L.children].forEach(r => row(r, true)); mo = new MutationObserver(l => l.forEach(m => m.addedNodes.forEach(n => n.nodeType === 1 && guard(() => row(n, false), 'chat row')))); mo.observe(L, { childList: true, subtree: true });
+  const L = ANCHOR.list();
+  if (!L || L === moL || !W.MutationObserver) return;
+  moL = L;
+  mo && mo.disconnect();
+  L.addEventListener('scroll', () => { L._rkBottom = L.scrollHeight - L.scrollTop - L.clientHeight < 52; }, { passive: true });
+  [...L.children].forEach(r => row(r, true));
+  mo = new MutationObserver(l => l.forEach(m => m.addedNodes.forEach(n => n.nodeType === 1 && guard(() => row(n, false), 'chat row'))));
+  mo.observe(L, { childList: true, subtree: true });
 }
-const strip = (r, re) => { const w = D.createTreeWalker(r, 4); let t; while ((t = w.nextNode())) if (re.test(t.data)) t.data = t.data.replace(re, '').replace(/\s{2,}/g, ' '); };
+const strip = (r, re) => {
+  const w = D.createTreeWalker(r, 4); let t;
+  while ((t = w.nextNode())) {
+    re.lastIndex = 0;
+    if (re.test(t.data)) { re.lastIndex = 0; t.data = t.data.replace(re, '').replace(/\s{2,}/g, ' ').trim(); }
+  }
+};
 function row(r, old) {
-  if (r.closest('.rk') || r._rk) return; const tx = r.textContent || '', m = tx.match(/\[\[([A-Z0-9-]+)\]\]/);
-  if (m && cfg.chatCodes !== false) { r._rk = 1; if (PIECES[m[1]]) { r.style.display = 'none'; if (!old) RoomKit.fire(m[1]); } return; }
-  const j = cfg.joins; if (!j || j.off || !j.tag || !tx.includes(j.tag)) return; r = j.row ? r.closest(j.row) || r.querySelector(j.row) || r : r; if (r._rk) return; r._rk = 1; strip(r, new RegExp('\\s*' + j.tag.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'g')); if (!old && !replay()) setTimeout(() => guard(() => join(r), 'joined pop'), (j.wait == null ? 3 : j.wait) * 1000);
+  if (!r || r.id === 'zm-cempty' || r.closest('.rk') || r._rk) return;
+  const tx = r.textContent || '';
+  const parsed = cfg.chatCodes !== false ? parseTag(tx) : null;
+  if (parsed) {
+    r._rk = 1;
+    r.style.display = 'none';
+    if (!old && !r.dataset.zmHist && !isClosedNow()) RoomKit.fire(parsed.code, parsed.opts);
+    return;
+  }
+  const j = cfg.joins;
+  if (!j || j.off) return;
+  const preFlagged = r.dataset && r.dataset.rkJoin === '1';
+  const tag = j.tag || '[IN]';
+  const hasTag = tag && tx.toUpperCase().includes(tag.toUpperCase());
+  if (!preFlagged && !hasTag) return;
+  r = j.row ? r.closest(j.row) || r.querySelector(j.row) || r : r;
+  if (r._rk) return;
+  r._rk = 1;
+  if (hasTag) strip(r, new RegExp('\\s*' + tag.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'gi'));
+  const isHistorical = old || (r.dataset && r.dataset.zmHist === '1');
+  if (!isHistorical && !replay() && !isClosedNow()) {
+    const waitMs = (j.wait == null ? 0.05 : +j.wait) * 1000;
+    setTimeout(() => guard(() => join(r), 'joined pop'), waitMs);
+  }
 }
 function join(r, d) {
-  if (!r || !r.isConnected) return false; const j = cfg.joins || {}, q = (s, f) => { const e = s && r.querySelector(s); return (e ? e.textContent : f || '').trim(); }; const esc = s => String(s).replace(/[&<>"]/g, c => '&#' + c.charCodeAt(0) + ';');
-  const lines = [...r.querySelectorAll('*')].filter(e => !e.children.length && e.textContent.trim()).map(e => e.textContent.trim()), name = (d && d.name) || q(j.name, lines[0]), text = (d && d.text) || q(j.text, lines[lines.length - 1]); if (!name || !text) { once('joined pop: the name or text was not found in the chat row. Set joins.name and joins.text.'); return false; }
-  const h = D.createElement('div'); h.className = 'rk rk-chat' + (still ? ' rk-still' : ''); h.innerHTML = '<div class="rk-stage"><div data-s="chat"></div></div>'; paint(h); const L = ANCHOR.list(), atEnd = !L || L._rkBottom !== false; [...r.children].forEach(c => { c.style.display = 'none'; c.setAttribute('aria-hidden', 'true'); }); r.appendChild(h);
-  const w = h.parentNode.clientWidth - (parseFloat(getComputedStyle(r).paddingLeft) + parseFloat(getComputedStyle(r).paddingRight) || 0), k = Math.min(.86, Math.max(.62, w / (phone() ? 420 : 395))), s = h.firstElementChild; css1(s, { width: w / k + 'px', transform: `scale(${k})` });
-  let sky; const a = { mobile: phone(), still, slot: () => s.firstElementChild, origin: () => ({ x: 60, y: 10 }), sky: () => { const b = h.getBoundingClientRect(); sky = D.createElement('div'); sky.className = 'rk rk-sky'; css1(sky, { left: b.left + 'px', top: b.top + 'px', width: b.width / k + 'px', height: b.height / k + 'px', transform: `scale(${k})` }); D.body.appendChild(sky); setTimeout(() => sky.remove(), 6000); return sky; } };
-  const colors = ['#c2570c', '#0284c7', '#0f9488', '#7c3aed', '#2563eb', '#db2777']; const box = a.slot; const run = PIECES['CHAT-POP-1'].run; let lateBurst = null;
-  const real = a.sky; a.sky = () => { lateBurst = lateBurst || D.createElement('div'); return lateBurst; };
-  run(a, { name: esc(name), text: esc(text), initials: esc(name.split(/\s+/).map(x => x[0]).join('').slice(0, 2).toUpperCase()), color: colors[name.length % 6] }); css1(h, { height: s.offsetHeight * k + 'px' }); if (L && atEnd) L.scrollTop = L.scrollHeight; if (lateBurst) { const z = real(); z.innerHTML = lateBurst.innerHTML; } emit('show', { code: 'CHAT-POP-1', time: T }); return true;
+  if (!r || !r.isConnected) return false;
+  const j = cfg.joins || {};
+  const q = (s, f) => { const e = s && r.querySelector(s); return (e ? e.textContent : f || '').trim(); };
+  const esc = s => String(s).replace(/[&<>"]/g, c => '&#' + c.charCodeAt(0) + ';');
+  let name = d && d.name, text = d && d.text;
+  if (!name && r.dataset && r.dataset.zmSender) name = r.dataset.zmSender;
+  if (!text && r.dataset && r.dataset.zmMsg) text = r.dataset.zmMsg;
+  if (!name || !text) {
+    const lines = [...r.querySelectorAll('*')]
+      .filter(e => !e.children.length && e.textContent.trim() && e.textContent.trim() !== 'to Everyone')
+      .map(e => e.textContent.trim());
+    // In #zm-cscr rows, lines[0] is avatar initials (2 chars), lines[1] is sender name, lines[last] is message text
+    const guessName = (lines.length >= 3 && /^[A-Z0-9]{1,2}$/.test(lines[0])) ? lines[1] : lines[0];
+    name = name || q(j.name, guessName);
+    text = text || q(j.text, lines[lines.length - 1]);
+  }
+  if (!name || !text) {
+    once('joined pop: the name or text was not found in the chat row. Set joins.name and joins.text.');
+    return false;
+  }
+  const origAv = hasZm() ? r.querySelector('.zm-av') : null;
+  const origColor = origAv ? getComputedStyle(origAv).backgroundColor : '';
+  const origIni = origAv ? (origAv.textContent || '').trim() : '';
+  const h = D.createElement('div');
+  h.className = 'rk rk-chat' + (still ? ' rk-still' : '');
+  h.innerHTML = '<div class="rk-stage"><div data-s="chat"></div></div>';
+  paint(h);
+  const L = ANCHOR.list(), atEnd = !L || L._rkBottom !== false;
+  [...r.children].forEach(c => { c.style.display = 'none'; c.setAttribute('aria-hidden', 'true'); });
+  const inZm = hasZm();
+  if (inZm) {
+    r.dataset.rkJoin = '1';
+    r.style.margin = '-4px -8px';
+    r.style.padding = '0';
+    r.style.maxWidth = 'none';
+    r.style.background = 'none';
+    r.style.border = '0';
+    r.style.boxShadow = 'none';
+  }
+  r.appendChild(h);
+  const rCs = getComputedStyle(r);
+  const w = Math.max(160, h.parentNode.clientWidth - ((parseFloat(rCs.paddingLeft) || 0) + (parseFloat(rCs.paddingRight) || 0)));
+  const k = inZm ? 1 : Math.min(1.2, Math.max(.62, w / (phone() ? 366 : 335))), s = h.firstElementChild;
+  if (inZm) css1(s, { position: 'relative', width: '100%', transform: 'none' });
+  else css1(s, { width: w / k + 'px', transform: `scale(${k})` });
+  let sky;
+  const a = {
+    mobile: phone(), still,
+    slot: () => s.firstElementChild,
+    origin: () => ({ x: 52, y: 16 }),
+    sky: () => {
+      const b = h.getBoundingClientRect();
+      sky = D.createElement('div');
+      sky.className = 'rk rk-sky';
+      css1(sky, { left: b.left + 'px', top: b.top + 'px', width: b.width / k + 'px', height: b.height / k + 'px', transform: `scale(${k})` });
+      D.body.appendChild(sky);
+      setTimeout(() => sky.remove(), 6000);
+      return sky;
+    }
+  };
+  const colors = ['#c2570c', '#0284c7', '#0f9488', '#7c3aed', '#2563eb', '#db2777'];
+  const run = PIECES['CHAT-POP-1'].run;
+  let lateBurst = null;
+  const real = a.sky;
+  a.sky = () => { lateBurst = lateBurst || D.createElement('div'); return lateBurst; };
+  run(a, {
+    name: esc(name),
+    text: esc(text),
+    initials: esc(origIni || name.split(/\s+/).map(x => x[0]).join('').slice(0, 2).toUpperCase()),
+    color: (origColor && origColor !== 'rgba(0, 0, 0, 0)') ? origColor : colors[name.length % 6]
+  });
+  if (inZm) css1(h, { width: '100%', height: 'auto' });
+  else css1(h, { height: s.offsetHeight * k + 'px' });
+  if (hasZm()) notifyZmLayout();
+  else if (L && atEnd) L.scrollTop = L.scrollHeight;
+  if (lateBurst) { const z = real(); z.innerHTML = lateBurst.innerHTML; }
+  if (!still) playSfx('tada');
+  emit('show', { code: 'CHAT-POP-1', time: T });
+  return true;
 }
 
-/* ---------- start ---------- */
-function loadCss(u) { const ready = new Promise(ok => { const l = D.createElement('link'); l.rel = 'stylesheet'; l.href = u; const go = () => { fonts().then(() => { ready.ready = true; ok(); }); }; l.onload = go; l.onerror = () => { dead = true; once('style sheet did not load. The room is left as it was.'); }; D.head.appendChild(l); }); return ready; }
-const fonts = () => D.fonts && D.fonts.load ? Promise.race([Promise.all(['900 40px RKArchivo', '700 16px RKInter'].map(f => D.fonts.load(f))), new Promise(r => setTimeout(r, 4000))]).catch(NOOP) : Promise.resolve();
+/* ---------- start (instant non-blocking font readiness + LTE resilience) ---------- */
+function loadCss(u) {
+  const inline = D.getElementById('rk-inline-css');
+  if (inline) {
+    const ready = Promise.resolve();
+    ready.ready = true;
+    warmFonts();
+    return ready;
+  }
+  const ready = new Promise(ok => {
+    const existing = [...D.querySelectorAll('link[rel="stylesheet"]')].find(l => (l.getAttribute('href') || '').includes('room-kit.css'));
+    if (existing && existing.sheet) {
+      ready.ready = true;
+      warmFonts();
+      ok();
+      return;
+    }
+    const l = D.createElement('link');
+    l.rel = 'stylesheet';
+    l.href = u;
+    const go = () => {
+      // Never block early pieces up to 4s on slow LTE font fetch; mark CSS ready immediately and auto-refit when fonts finish!
+      ready.ready = true;
+      warmFonts();
+      ok();
+    };
+    l.onload = go;
+    l.onerror = () => { dead = true; once('style sheet did not load. The room is left as it was.'); };
+    D.head.appendChild(l);
+  });
+  return ready;
+}
+
+function warmFonts() {
+  if (!D.fonts || !D.fonts.load) return;
+  Promise.all(['900 40px RKArchivo', '700 16px RKInter'].map(f => D.fonts.load(f)))
+    .then(() => { if (!dead) onSize(); })
+    .catch(NOOP);
+}
+
 const DEF = { room: {}, clock: {}, host: {}, offer: {}, brand: {}, attendee: {} };
-const me = () => guard(() => { const m = W.localConfiguration && W.localConfiguration.me; return m && (m.first_name || m.firstName || m.name); }, 'name') || '';
+const me = () => guard(() => {
+  const qM = /[?&](?:ampx_name|first_name|fname|name)=([^&#]+)/i.exec(W.location.search || '');
+  if (qM) {
+    const qn = decodeURIComponent(qM[1].replace(/\+/g, ' '));
+    if (cleanName(qn)) return qn;
+  }
+  const lc = W.localConfiguration;
+  const m = lc && (lc.me || lc.attendee || lc.user);
+  if (m && (m.first_name || m.firstName || m.name)) return m.first_name || m.firstName || m.name;
+  const appEl = D.getElementById('app');
+  const vx = (appEl && appEl.__vue__ && appEl.__vue__.$store && appEl.__vue__.$store.state) ||
+             (appEl && appEl.__vue_app__ && appEl.__vue_app__.config && appEl.__vue_app__.config.globalProperties && appEl.__vue_app__.config.globalProperties.$store && appEl.__vue_app__.config.globalProperties.$store.state);
+  const u = vx && (vx.user || vx.attendee);
+  if (u && (u.first_name || u.firstName || u.name)) return u.first_name || u.firstName || u.name;
+  if (typeof W.__ZM_GET_VIEWER_NAME === 'function') {
+    const zn = W.__ZM_GET_VIEWER_NAME();
+    if (zn) return zn;
+  }
+  return '';
+}, 'name') || '';
+
+const computeStill = () => cfg.motion === false || !!(cfg.motion !== 'always' && cfg.motion !== true && W.matchMedia && matchMedia('(prefers-reduced-motion:reduce)').matches);
 const RoomKit = {
-  version: VERSION, codes: () => Object.keys(PIECES), log,
-  init(c) {
-    if (booted) return RoomKit; if (/[?&]roomkit=off\b/.test(location.search) || !c || c.enabled === false) return RoomKit; booted = true;
-    guard(() => {
-      cfg = { ...DEF, ...c }; for (const k in DEF) cfg[k] = { ...DEF[k], ...(c[k] || {}) }; const a = cfg.attendee.firstName; cfg.attendee = { firstName: cleanName(typeof a === 'function' ? guard(a, 'attendee.firstName') : a) || cleanName(me()) }; base = cfg.assets || base || ''; if (base && !/\/$/.test(base)) base += '/';
-      applySettings(cfg, base); still = !!(W.matchMedia && matchMedia('(prefers-reduced-motion:reduce)').matches) || cfg.motion === false; const n = navigator.connection; slow = !!(n && (n.saveData || /2g/.test(n.effectiveType || '')));
-      css = loadCss(base + 'room-kit.css?v=' + VERSION); readPlan(); listen(); const go = () => { chatWatch(); listen.obs && listen.obs(); }; go(); let q = 0; new MutationObserver(() => { if (!q) q = setTimeout(() => { q = 0; guard(go, 'room watch'); }, 500); }).observe(D.body, { childList: true, subtree: true }); css.then(beat);
-    }, 'start'); return RoomKit;
+  version: VERSION,
+  codes: () => Object.keys(PIECES),
+  log,
+  parseTag,
+  ingestSources: syncNativeSources,
+  ingestAdminChat,
+  isExitActive: how => exitOn(how),
+  openExit: (how = 'button') => tryExit(how),
+  sfx: {
+    play: playSfx,
+    stats: () => ({ ...sfxStats, buffers: Object.keys(sfxBufs), rawLoaded: Object.keys(sfxRaw) }),
+    resetCooldown: () => { sfxStats.lastDingAt = 0; sfxStats.lastTadaAt = 0; }
   },
-  /* Show a piece now, whatever the time is. seconds = how long it stays (panels 14, others 30 unless you say). */
-  fire(code, o = {}) { if (typeof o === 'number') o = { stay: o }; const d = PIECES[code]; if (!d || !booted) return false; if (T == null) T = clock() ?? 0; const go = () => { if (d.spot === 'exit') return show(code); if (d.spot === 'panel') { if (live.panel && !o.now) { queue.push({ code, at: T, ...o }); return true; } return show(code, { item: o, stay: o.stay }); } if (d.spot === 'above' && performance.now() - rightAt < 5000 && !o.now) { setTimeout(go, 5200); return true; } const wasUp = live[d.spot], ok = show(code, { item: o }); if (ok && waiting[d.spot] && live.panel) { const f0 = waiting[d.spot].f; waiting[d.spot].f = () => { if (f0() && live[d.spot]) { const s = o.stay || 30, p = live[d.spot]; p.manual = T + s; p.timers.push(setTimeout(() => alive(p) && drop(p.spot, 'done'), Math.min(s, 2e6) * 1000)); } }; return ok; } if (ok && live[d.spot] && live[d.spot] !== wasUp) { const s = o.stay || 30; live[d.spot].manual = T + s; const p = live[d.spot]; if (clock() == null) p.timers.push(setTimeout(() => alive(p) && drop(p.spot, 'done'), s * 1000)); } return ok; }; if (!css.ready) { css.then(go); return true; } return go(); },
-  hide(x) { const s = PIECES[x] ? PIECES[x].spot : x; if (s) { if (waiting[s] && (waiting[s].code === x || s === x)) delete waiting[s]; if (PIECES[x] && live[s] && live[s].code !== x) return; } else Object.keys(waiting).forEach(k => delete waiting[k]); if (s) drop(s, 'hidden'); else Object.keys(live).forEach(k => drop(k, 'hidden')); },
-  sync(sec) { syncAt = sec == null ? null : [secs(sec), Date.now()]; guard(step, 'schedule'); }, join, preload,
-  purchased(v = true) { bought = !!v; if (bought) Object.values(live).forEach(p => SELLS(p.code) && drop(p.spot, 'purchased')); },
-  set(patch) { const m = (a, b) => { for (const k in b) a[k] = b[k] && typeof b[k] === 'object' && !Array.isArray(b[k]) ? m({ ...(a[k] || {}) }, b[k]) : b[k]; return a; }; m(cfg, patch); applySettings(cfg, base); readPlan(); Object.values(hosts).forEach(paint); Object.values(live).forEach(p => { p.still = true; guard(() => build(p), p.code); }); },
-  now: () => ({ time: T, left: left(), showing: Object.fromEntries(Object.entries(live).map(([k, p]) => [k, p.code])) }),
-  destroy() { Object.keys(live).forEach(s => drop(s, 'off', true)); dead = true; clearTimeout(tickId); mo && mo.disconnect(); Object.values(hosts).forEach(h => h.remove()); },
+  init(c) {
+    if (booted) return RoomKit;
+    if (/[?&]roomkit=off\b/i.test(location.search) || !c || c.enabled === false) return RoomKit;
+    booted = true;
+    guard(() => {
+      cfg = { ...DEF, ...c };
+      for (const k in DEF) cfg[k] = { ...DEF[k], ...(c[k] || {}) };
+      const a = cfg.attendee.firstName;
+      cfg.attendee = { ...cfg.attendee, firstName: cleanName(typeof a === 'function' ? guard(a, 'attendee.firstName') : a) || cleanName(me()) };
+      base = cfg.assets != null && cfg.assets !== '' ? cfg.assets : (base || '');
+      if (base && !/\/$/.test(base)) base += '/';
+      backupBase = cfg.backupAssets || '';
+      if (backupBase && !/\/$/.test(backupBase)) backupBase += '/';
+      applySettings(cfg, base);
+      warmCoreImages();
+      warmSfx();
+      still = computeStill();
+      const n = navigator.connection;
+      slow = !!(n && (n.saveData || /2g/.test(n.effectiveType || '')));
+      css = loadCss(base + 'room-kit.css?v=' + VERSION);
+      readPlan();
+      listen();
+      const go = () => { chatWatch(); listen.obs && listen.obs(); };
+      go();
+      let q = 0;
+      new MutationObserver(() => { if (!q) q = setTimeout(() => { q = 0; guard(go, 'room watch'); }, 500); }).observe(D.body, { childList: true, subtree: true });
+      setTimeout(() => {
+        if (!dead) [PJ.ticket ? 'TOP-TAG-STAY-2' : 'TOP-TAG-STAY-1', PJ.ticket ? 'RIGHT-PANEL-STAY-2' : 'RIGHT-PANEL-STAY-1', 'RIGHT-PANEL-WELCOME-1', 'BELOW-BANNER-DEADLINE-1'].forEach(preload);
+      }, 1800);
+      if (css.ready) beat(); else css.then(beat);
+    }, 'start');
+    return RoomKit;
+  },
+  /* Show a piece now, whatever the time is. Supports stay, timer/countdown, spots, spotsLeft, text, from, button! */
+  fire(code, o = {}) {
+    if (typeof o === 'number') o = { stay: o };
+    else if (typeof o === 'string') { const pt = parseTag(`[${code} ${o}]`); o = pt ? pt.opts : {}; }
+    const parsedInline = !PIECES[code] ? parseTag(code) : null;
+    if (parsedInline) { code = parsedInline.code; o = { ...parsedInline.opts, ...o }; }
+    const d = PIECES[code];
+    if (!d || !booted) return false;
+    if (T == null) T = clock() ?? 0;
+    const go = () => {
+      if (d.spot === 'exit') return show(code, { item: o });
+      if (d.spot === 'panel') {
+        if (live.panel && !o.now) { queue.push({ code, at: T, ...o }); return true; }
+        return show(code, { item: o, stay: secs(o.stay) || secs(o.for) });
+      }
+      if (d.spot === 'above' && performance.now() - rightAt < 5000 && !o.now && o.stay !== 86400) { setTimeout(go, 5200); return true; }
+      const wasUp = live[d.spot];
+      const ok = show(code, { item: o, fromNative: o._fromTags === true });
+      if (ok && waiting[d.spot] && live.panel) {
+        const f0 = waiting[d.spot].f;
+        waiting[d.spot].f = () => {
+          if (f0() && live[d.spot]) {
+            const s = secs(o.stay) || secs(o.for) || 30, p = live[d.spot];
+            p.manual = o.until != null ? secs(o.until) : (T + s);
+            if (clock() == null && isFinite(s)) p.timers.push(setTimeout(() => alive(p) && drop(p.spot, 'done'), Math.min(s, 2e6) * 1000));
+          }
+        };
+        return ok;
+      }
+      if (ok && live[d.spot]) {
+        const s = secs(o.stay) || secs(o.for) || 30;
+        live[d.spot].manual = o.until != null ? secs(o.until) : (T + s);
+        const p = live[d.spot];
+        if (clock() == null && isFinite(s)) p.timers.push(setTimeout(() => alive(p) && drop(p.spot, 'done'), s * 1000));
+      }
+      return ok;
+    };
+    if (!css.ready) { css.then(go); return true; }
+    return go();
+  },
+  hide(x) {
+    const s = PIECES[x] ? PIECES[x].spot : x;
+    if (s) {
+      if (waiting[s] && (waiting[s].code === x || s === x)) delete waiting[s];
+      if (PIECES[x] && live[s] && live[s].code !== x) return;
+      drop(s, 'hidden', true);
+    } else {
+      Object.keys(waiting).forEach(k => delete waiting[k]);
+      Object.keys(live).forEach(k => drop(k, 'hidden', true));
+    }
+  },
+  sync(sec) {
+    const target = sec == null ? null : secs(sec);
+    syncAt = target == null ? null : [target, Date.now()];
+    const c = CLOSE();
+    if (target == null || c == null || target < c) {
+      closedLatched = false;
+      step.closed = 0;
+    }
+    guard(step, 'schedule');
+  },
+  join,
+  preload,
+  purchased(v = true) {
+    bought = !!v;
+    if (bought) Object.values(live).forEach(p => SELLS(p.code) && drop(p.spot, 'purchased'));
+  },
+  set(patch) {
+    const m = (a, b) => {
+      for (const k in b) a[k] = b[k] && typeof b[k] === 'object' && !Array.isArray(b[k]) ? m({ ...(a[k] || {}) }, b[k]) : b[k];
+      return a;
+    };
+    m(cfg, patch);
+    if (patch && patch.attendee && 'firstName' in patch.attendee) {
+      cfg.attendee.firstName = cleanName(patch.attendee.firstName);
+    }
+    if (patch && patch.backupAssets != null) {
+      backupBase = patch.backupAssets || '';
+      if (backupBase && !/\/$/.test(backupBase)) backupBase += '/';
+    }
+    applySettings(cfg, base);
+    warmCoreImages();
+    warmSfx();
+    still = computeStill();
+    readPlan();
+    const curAfterSet = clock() ?? T, cAfterSet = CLOSE();
+    if (cAfterSet == null || (curAfterSet != null && curAfterSet < cAfterSet)) {
+      closedLatched = false;
+      step.closed = 0;
+    }
+    Object.values(hosts).forEach(paint);
+    paint(zmTopBtnHost);
+    Object.values(live).forEach(p => { p.still = true; guard(() => build(p), p.code); });
+  },
+  now: () => ({
+    time: T,
+    left: left(),
+    showing: Object.fromEntries(Object.entries(live).filter(([, p]) => !(hosts[p.hn] && hosts[p.hn]._aside)).map(([k, p]) => [k, p.code])),
+    aside: Object.fromEntries(Object.entries(live).filter(([, p]) => !!(hosts[p.hn] && hosts[p.hn]._aside)).map(([k, p]) => [k, p.code]))
+  }),
+  activeVideos: () => activePanelVideos.filter(v => v.isConnected).length,
+  destroy() {
+    Object.keys(live).forEach(s => drop(s, 'off', true));
+    releasePanelVideos();
+    dead = true;
+    clearTimeout(tickId);
+    mo && mo.disconnect();
+    Object.values(hosts).forEach(h => h.remove());
+    if (zmTopBtnHost) zmTopBtnHost.remove();
+  },
   /* Type RoomKit.check() in the browser console, inside the real room. */
   check() {
-    const o = [], add = (what, ok, note) => o.push({ what, ok: ok ? 'OK' : 'FIX', note }); const V = { 'Top row (room.top)': ANCHOR.top(), 'Video (room.video)': stageEl(), 'Right column (room.side)': ANCHOR.side(), 'Chat list (room.chat)': ANCHOR.list(), 'Leave button (room.leave)': ANCHOR.leave() };
-    for (const k in V) { const e = V[k], r = e && e.getBoundingClientRect(); add(k, vis(e), e ? `${e.tagName.toLowerCase()}${e.id ? '#' + e.id : ''}${typeof e.className === 'string' && e.className ? '.' + e.className.trim().split(/\s+/).slice(0, 2).join('.') : ''}, ${Math.round(r.width)} x ${Math.round(r.height)}` : 'not found, set the selector'); }
-    if (!phone()) ['above', 'below'].forEach(n => { const had = hosts[n] && hosts[n].isConnected; if (place(n)) { const b = band(n); add('Space ' + n + ' the video', b && b.free >= 52, b ? Math.round(b.free) + 'px free, 52px is the least a banner needs' : ''); } if (!had && !live[n]) hosts[n] && (hosts[n].hidden = true); });
-    const L = ANCHOR.list(), S = ANCHOR.side(); add('Chat list is inside the right column', L && S && S.contains(L), ''); const t = clock(); add('Webinar time', t != null, t != null ? ms3(t) + '. Compare with the real minute of the webinar' : 'no time found, use clock.read'); add('Open and close times', OPEN() != null && CLOSE() != null && CLOSE() > OPEN(), ms3(OPEN()) + ' to ' + ms3(CLOSE()));
-    add('Buy link', LINK() !== '#', LINK()); add('First name', true, TKN.name || 'none. Every line still reads right without one'); add('Style sheet and fonts', css.ready && D.fonts.check('900 40px RKArchivo'), '');
-    ['program', 'workshop', 'discount', 'days', 'bonuses', 'host'].forEach(k => add('Setting: ' + k, !!PJ[k], String(PJ[k]))); if (!PJ.spots) add('Spots panels', true, 'off until offer.spots is your real count');
-    plan.forEach((a, i) => { const b = plan.find((x, j) => j > i && x.spot === a.spot && !x.shot && x.at < a.to && a.to !== CLOSE()); if (b && !a.shot) add('Schedule: ' + a.code, true, 'replaced early by ' + b.code + ' at ' + ms3(b.at)); }); const R = plan.filter(x => RIGHT(x.spot) && x.at >= (OPEN() || 0)).sort((a, b) => a.at - b.at); R.forEach((a, i) => { const b = R[i + 1]; if (!b) return; const e = a.to != null && a.to !== Infinity ? a.to : a.at + (a.stay || 30); if (b.at < e + 4) add('Two on the right: ' + a.code, false, 'still up when ' + b.code + ' comes at ' + ms3(b.at)); else if (a.spot === b.spot && a.spot !== 'panel' && b.at - e < 45) add('Same spot twice: ' + a.code, true, 'then ' + b.code + ' in the same place at ' + ms3(b.at) + '. Switch one to the other side'); }); plan.filter(x => x.spot === 'above').forEach(x => { if (x.to - x.at > 300) add('Banner too long: ' + x.code, false, 'over 5 minutes'); }); [...warned].forEach(w => add('Note', true, w)); console.table ? console.table(o) : 0; return o;
+    const o = [], add = (what, ok, note) => o.push({ what, ok: ok ? 'OK' : 'FIX', note });
+    const V = {
+      'Top row (room.top)': ANCHOR.top(),
+      'Video (room.video)': stageEl(),
+      'Right column (room.side)': ANCHOR.side(),
+      'Chat list (room.chat)': ANCHOR.list(),
+      'Leave button (room.leave)': ANCHOR.leave()
+    };
+    for (const k in V) {
+      const e = V[k], r = e && e.getBoundingClientRect();
+      add(k, vis(e), e ? `${e.tagName.toLowerCase()}${e.id ? '#' + e.id : ''}${typeof e.className === 'string' && e.className ? '.' + e.className.trim().split(/\s+/).slice(0, 2).join('.') : ''}, ${Math.round(r.width)} x ${Math.round(r.height)}` : 'not found, set the selector');
+    }
+    if (!phone()) {
+      ['above', 'below'].forEach(n => {
+        const had = hosts[n] && hosts[n].isConnected;
+        if (place(n)) {
+          const b = band(n);
+          add('Space ' + n + ' the video', b && b.free >= 52, b ? Math.round(b.free) + 'px free, 52px is the least a banner needs' : '');
+        }
+        if (!had && !live[n]) hosts[n] && (hosts[n].hidden = true);
+      });
+    }
+    const L = ANCHOR.list(), S = ANCHOR.side();
+    add('Chat list is inside the right column', !!(L && S && S.contains(L)), '');
+    const t = clock();
+    add('Webinar time', t != null, t != null ? ms3(t) + '. Compare with the real minute of the webinar' : 'no time found, use clock.read');
+    add('Open and close times', OPEN() != null && CLOSE() != null && CLOSE() > OPEN(), ms3(OPEN()) + ' to ' + ms3(CLOSE()));
+    add('Buy link', LINK() !== '#', LINK());
+    add('First name', true, TKN.name || 'none. Every line still reads right without one');
+    const fontOk = !D.fonts || (typeof D.fonts.check === 'function' && D.fonts.check('900 16px RKArchivo', 'A')) || [...D.fonts].some(f => /RKArchivo/i.test(f.family) && f.status === 'loaded');
+    add('Style sheet and fonts', !!(css && css.ready && fontOk), '');
+    ['program', 'workshop', 'discount', 'days', 'bonuses', 'host'].forEach(k => add('Setting: ' + k, !!PJ[k], String(PJ[k])));
+    if (!PJ.spots) add('Spots panels', true, 'off until offer.spots is your real count');
+    plan.forEach((a, i) => {
+      const b = plan.find((x, j) => j > i && x.spot === a.spot && !x.shot && x.at < a.to && a.to !== CLOSE());
+      if (b && !a.shot) add('Schedule: ' + a.code, true, 'replaced early by ' + b.code + ' at ' + ms3(b.at));
+    });
+    [...warned].forEach(w => add('Note', true, w));
+    console.table ? console.table(o) : 0;
+    return o;
   }
 };
 const ms3 = s => s == null ? 'not set' : [s / 3600 | 0, s / 60 % 60 | 0, s % 60 | 0].map((x, i) => i ? String(x).padStart(2, '0') : x).join(':');
 { const s = D.currentScript; if (s && s.src) base = s.src.replace(/[^/]*$/, ''); }
-W.RoomKit = RoomKit; if (W.ROOM_KIT_SETTINGS) RoomKit.init(W.ROOM_KIT_SETTINGS);
+W.RoomKit = RoomKit;
+if (W.ROOM_KIT_SETTINGS) RoomKit.init(W.ROOM_KIT_SETTINGS);
 
   return { RoomKit };
 })();
