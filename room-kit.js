@@ -3,7 +3,7 @@ var __rk = (() => {
   "use strict";
   // src/core.js
 /* ROOM KIT / core.js : settings, tokens, clock text, precision text fitting */
-const VERSION = '1.1.9';
+const VERSION = '1.1.10';
 let PJ = {}, TKN = {}, CFG = {}, BASE = '';
 
 /* Safe text. Names and settings are written into HTML, so anything that could break it is removed. */
@@ -2392,29 +2392,29 @@ function size(n) {
         const stH = zmStage ? zmStage.clientHeight : W.innerHeight;
         if (isShortLandscape()) { h._free = 0; return null; }
         if (ph && stW >= 600) {
-          // Stacked portrait tablet (e.g. 768x1024, 820x1180 iPad): sleek 1-row desktop stage banner matching tablet width
+          // Stacked portrait tablet (e.g. 768x1024, 820x1180 iPad): sleek 1-row desktop stage banner instead of stretched 2-row phone bar
           m = false;
-          const availW = Math.min(stW - 28, 920);
-          k = Math.min(0.88, Math.max(0.56, availW / 1040));
+          const availW = Math.min(stW - 36, 820);
+          k = Math.min(0.79, Math.max(0.54, availW / 1040));
           const targetW = Math.round(1040 * k);
           w = targetW / k;
-          css1(h, { width: targetW + 'px', margin: n === 'above' ? '8px auto 8px' : '8px auto 8px' });
+          css1(h, { width: targetW + 'px', margin: '6px auto 6px' });
           h._free = 999;
           h._b = null;
         } else if (ph) {
           w = stW;
           css1(h, { width: w + 'px', margin: '0' });
-          k = Math.min(0.96, Math.max(0.64, w / 420));
+          k = Math.min(0.92, Math.max(0.62, w / 446));
           w = w / k;
           h._free = 999;
         } else {
-          // Scale proportionally with the actual rendered 16:9 video width up to full-screen 1040px (k up to 1.0) with uniform 10px gap!
-          const estVidW = Math.max(360, Math.min(stW - 36, Math.round((stH - 108) * 16 / 9)));
-          m = estVidW < 540;
-          const maxK = stH < 620 ? 0.72 : (stH < 720 ? 0.82 : (stH < 840 ? 0.90 : 1.0));
-          k = Math.min((estVidW * 0.92) / (m ? 430 : 1040), maxK);
-          k = Math.max(0.56, k);
-          const targetW = m ? estVidW : Math.min(estVidW, Math.round(1040 * k));
+          // Sleek proportional stage banner (~67-71px tall, matching v1.1.5 proportions while keeping a uniform ~10px gap to the video!)
+          const availW = Math.max(320, Math.min(stW - 44, Math.round((stH - 80) * 16 / 9)));
+          m = availW < 540;
+          const maxK = stH < 640 ? 0.68 : (stH < 740 ? 0.74 : (stH < 950 ? 0.79 : 0.84));
+          k = Math.min(availW / (m ? 446 : 1040), maxK);
+          k = Math.max(0.52, k);
+          const targetW = m ? availW : Math.min(availW, Math.round(1040 * k));
           w = targetW / k;
           css1(h, { width: targetW + 'px', margin: n === 'above' ? '0 auto 4px' : '4px auto 0' });
           h._free = 999;
@@ -2430,22 +2430,18 @@ function size(n) {
       const rawW = p.clientWidth - (n === 'chat' ? 0 : parseFloat(cs.paddingLeft) + parseFloat(cs.paddingRight));
       if (rawW < 40) return null;
       const capTablet = n !== 'chat' && rawW > 500;
-      w = capTablet ? 404 : rawW;
+      w = capTablet ? 376 : rawW;
       css1(h, { width: w + 'px', margin: capTablet ? '0 auto' : '0' });
       let sideH = W.innerHeight;
       if (n !== 'chat') {
         const S = ANCHOR.side();
         sideH = S ? S.clientHeight : W.innerHeight;
-        // Offer card switches to sleek compact horizontal layout when a Bottom-Right DM is also active on < 1160px tall screens so BOTH stay full-width & readable with generous live chat in between!
-        m = ph || sideH < 560 || isShortLandscape() || (n === 'offer' && !!(live.dm && sideH < 1160));
+        // Offer card switches to sleek compact horizontal layout ONLY when a Bottom-Right DM is also active on < 820px tall screens (900p/1080p easily fit tall Offer Card + sleek DM!)
+        m = ph || sideH < 560 || isShortLandscape() || (n === 'offer' && !!(live.dm && sideH < 820));
       }
-      // Full-width readable card scale (never vertically crush cards into microscopic text!)
-      const baseDiv = hasZm() ? (m ? 398 : 374) : (m ? 390 : 363);
-      let maxCardK = hasZm() ? 1.12 : 1.25;
-      if (n !== 'chat' && !ph && live.offer && live.dm && !(hosts.offer && hosts.offer._aside) && sideH < 780) {
-        maxCardK = Math.max(0.85, Math.min(maxCardK, (sideH - 208) / 520));
-      }
-      k = Math.min(maxCardK, Math.max(.72, w / baseDiv));
+      // Restore exact sleek v1.1.5 base scale (k ≈ 0.84 on 360px #zm-side so Workshop Team & DMs are compact and never oversized), WITHOUT the old roomFor() k->0.36 crushing loop!
+      const baseDiv = hasZm() ? (m ? 452 : 428) : (m ? 390 : 363);
+      k = Math.min(hasZm() ? 0.88 : 1.25, Math.max(.68, w / baseDiv));
       h._k = k;
       w = w / k;
     }
@@ -2875,10 +2871,10 @@ function crowd() {
     o._aside = true; o.hidden = true;
   }
 
-  // If OFFER-CARD is visible and a Bottom-Right DM just appeared or closed on a <1160px tall screen, rebuild OFFER-CARD smoothly between compact-horizontal and tall-vertical!
+  // If OFFER-CARD is visible and a Bottom-Right DM just appeared or closed on a <820px tall screen, rebuild OFFER-CARD smoothly between compact-horizontal and tall-vertical!
   if (!syncingCrowdOffer && live.offer && o && !o.hidden) {
     const S = ANCHOR.side(), sideH = S ? S.clientHeight : W.innerHeight;
-    const wantOfferMob = phone() || sideH < 560 || isShortLandscape() || !!(live.dm && sideH < 1160);
+    const wantOfferMob = phone() || sideH < 560 || isShortLandscape() || !!(live.dm && sideH < 820);
     if (live.offer.m !== wantOfferMob) {
       syncingCrowdOffer = true;
       live.offer.still = true;
