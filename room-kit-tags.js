@@ -55,11 +55,10 @@
     if (done.has(el) && chat) return;
     done.add(el);
     syncCloseAt();
-    const timerSec = timer == null ? null : sec(timer);
     if (chat) {
       if (!fresh) return;
       const kind = code.includes('-DM-') ? 'dm' : code.startsWith('RIGHT-PANEL') ? 'panel' : '';
-      fire(code, { stay: +hold || HOLD[kind] || 36, text, count, ...(timerSec != null ? { timer: timerSec } : {}) });
+      fire(code, { stay: +hold || HOLD[kind] || 36, text, count, ...(timer != null ? { timer } : {}) });
       return;
     }
     // Check if an identical active sticky/offer was briefly unmounted by Vue (<950ms) so it doesn't re-animate
@@ -83,7 +82,7 @@
       if (!stillUsed) K().hide(prevHeld.code);
     }
     held.set(el, { full, code, goneAt: 0 });
-    fire(code, { stay: +hold || 86400, text, count, _fromTags: true, ...(timerSec != null ? { timer: timerSec } : {}) });
+    fire(code, { stay: +hold || 86400, text, count, _fromTags: true, ...(timer != null ? { timer } : {}) });
   }
   function fire(code, o) {
     if (!o.text) delete o.text;
