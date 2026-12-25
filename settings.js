@@ -3,7 +3,7 @@
 window.ROOM_KIT_SETTINGS = {
   id: 'ic-ai-arbitrage',
   enabled: true,
-  assets: 'https://cdn.jsdelivr.net/gh/amplifydig/ew-room-kit-cdn@v3.1.7/', // web address of the hosted "dist" folder, ending in /
+  assets: 'https://cdn.jsdelivr.net/gh/amplifydig/ew-room-kit-cdn@v3.2.0/', // web address of the hosted "dist" folder, ending in /
 
   /* ============ SWAP THESE FOR EVERY PROJECT ============ */
   attendee: {
@@ -33,7 +33,7 @@ window.ROOM_KIT_SETTINGS = {
       }
     },                                          // 11. 'box' + 'Mystery Box' or 'ticket' + 'Golden Ticket'. Swaps every gift piece
     spots: 50,                                  // 12. REAL number of spots. 0 = the spots pieces never show
-    spotsLeft: 33,                              // 13. REAL number left. You can also type it in the tag: [TOP-RIGHT-SPOTS-1 #33]
+    spotsLeft: 22,                              // 13. REAL number left. You can also type it in the tag: [TOP-RIGHT-SPOTS-1 #33]
     spotsColors: ['#3a3d4a', '#12141d', '#000000'], // the big number on TOP-RIGHT-SPOTS-1: top, middle, bottom color
     priceWords: 'just',                         // 14. the words before today's price. 'just' when there is one price
     priceNow: '$1,997',                         // 15. today's price
@@ -42,7 +42,15 @@ window.ROOM_KIT_SETTINGS = {
     bonusValue: '$7,288',                       // 18. what all bonuses are worth together, like '$7,088'. Empty = no value is shown
     codes: [{ what: '$2,000 off' }, { what: '6 bonuses' }, { what: 'Mystery Box' }], // 19. codes on the order page, up to 3
     showCodeNames: false,                       // the 3 codes banner says Applied next to each one. true = it shows the code names instead
-    linkText: ''                                // 20. how the link reads on the pieces. Empty = the buy link without https
+    linkText: '',                               // 20. how the link reads on the pieces. Empty = the buy link without https
+    words: {
+      steps: [['Pick', 'A product that', 'already sells'], ['Generate', 'The site and clips', 'with AI'], ['Share', 'The clips and', 'find buyers'], ['Scale', 'What works,', 'again and again']],
+      noNeed: [['A product', 'i_prod'], ['Experience', 'i_exp'], ['Tech skills', 'i_tech'], ['Ad spend', 'i_ads'], ['Being on camera', 'i_cam']],
+      allYouNeed: 'You + AI',
+      time: ['Just 30 minutes', 'a day'],
+      ai: ['AI does up to', '90% of the work'],
+      includes: ['The full program', 'Allen AI', '12 weeks of calls', '6 free bonuses', '90-day guarantee']
+    }
   },
 
   /* COLORS (optional) */

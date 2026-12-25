@@ -3,7 +3,7 @@
 window.ROOM_KIT_SETTINGS = {
   id: 'ht-one-order-away',
   enabled: true,
-  assets: 'https://cdn.jsdelivr.net/gh/amplifydig/ew-room-kit-cdn@v3.1.7/', // web address of the hosted "dist" folder, ending in /
+  assets: 'https://cdn.jsdelivr.net/gh/amplifydig/ew-room-kit-cdn@v3.2.0/', // web address of the hosted "dist" folder, ending in /
 
   /* ============ SWAP THESE FOR EVERY PROJECT ============ */
   attendee: {
@@ -25,7 +25,7 @@ window.ROOM_KIT_SETTINGS = {
     bonuses: ['Hidden Highway Masterclass', '$1,000 Golden Rebate', 'Profit Multipliers Playbook', '1-On-1 Launch Foundation Call', '$50M Case Study Vault', 'Outsourcing Training'],
                                                 // 10. bonus names in order. The panels number them 1, 2, 3 by themselves
     gift: { type: 'ticket', name: 'Golden Ticket' }, // 11. 'box' + 'Mystery Box' or 'ticket' + 'Golden Ticket'. Swaps every gift piece
-    spots: 0,                                   // 12. REAL number of spots. 0 = the spots pieces never show
+    spots: 77,                                   // 12. REAL number of spots. 0 = the spots pieces never show
     spotsLeft: 0,                               // 13. REAL number left. You can also type it in the tag: [TOP-RIGHT-SPOTS-1 #33]
     spotsColors: ['#3a3d4a', '#12141d', '#000000'], // the big number on TOP-RIGHT-SPOTS-1: top, middle, bottom color
     priceWords: 'as low as',                    // 14. the words before today's price. 'just' when there is one price
@@ -35,7 +35,15 @@ window.ROOM_KIT_SETTINGS = {
     bonusValue: '$7,088',                       // 18. what all bonuses are worth together, like '$7,088'. Empty = no value is shown
     codes: [{ what: '$5,000 off', code: 'BROOKDISCOUNT' }, { what: '6 bonuses', code: '6xBONUSES' }, { what: 'Resort stay', code: 'RESORTSTAY' }], // 19. codes on the order page, up to 3
     showCodeNames: false,                       // the 3 codes banner says Applied next to each one. true = it shows the code names instead
-    linkText: ''                                // 20. how the link reads on the pieces. Empty = the buy link without https
+    linkText: '',                               // 20. how the link reads on the pieces. Empty = the buy link without https
+    words: {
+      steps: [['Select', 'A product people', 'already want'], ['Source', 'It from brands', 'people trust'], ['Showcase', 'It in a store', 'AI builds'], ['Scale', 'One order', 'into many']],
+      noNeed: [['Inventory', 'c17'], ['Experience', 'i_exp'], ['Tech skills', 'i_tech'], ['A big following', 'i_follow'], ['Being on camera', 'i_cam']],
+      allYouNeed: 'A laptop + Wi-Fi',
+      time: ['Just 5 hours', 'a week'],
+      ai: ['AI does about', '90% of the work'],
+      includes: ['The full program', 'AI tools + software', 'Coaching calls', '6 free bonuses', '365-day guarantee']
+    }
   },
 
   /* COLORS (optional) */

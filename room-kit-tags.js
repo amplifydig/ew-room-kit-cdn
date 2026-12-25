@@ -1,4 +1,4 @@
-/* ROOM KIT TAG READER (3.1.0 Hardened Edition)
+/* ROOM KIT TAG READER (3.2.0 Hardened Edition)
    Reads the [CODE timer hold] tags typed in EverWebinar and shows the matching piece.
    Load it after room-kit.min.js. Uses window.ROOM_KIT_TAGS (all optional):
      chatRow : one chat line           (default 'ul.chat_list > li')
@@ -11,7 +11,7 @@
 (() => {
   'use strict';
   const W = window, D = document, O = Object.assign({ chatRow: 'ul.chat_list > li', sticky: '', offer: '', settle: 4000 }, W.ROOM_KIT_TAGS || {});
-  const RE = /\[([A-Z]+(?:-[A-Z]+)*-\d+)(?:\s+#(\d+))?(?:\s+(\d+(?::\d{2}){0,2}))?(?:\s+(\d+)s)?\]/, HOLD = { panel: 30, dm: 90 };
+  const RE = /\[([A-Z]+(?:-[A-Z]+)*-\d+)(?:\s+#(\d+))?(?:\s+(\d+(?::\d{2}){0,2}))?(?:\s+(\d+)s)?\]/, HOLD = { panel: 30, dm: 90, card: 20 };
   const K = () => W.RoomKit, S = () => W.ROOM_KIT_SETTINGS || {}, born = Date.now(), held = new Map(), done = new WeakSet(), log = [];
   const sec = v => { const p = String(v).split(':').map(Number); return p.length === 1 ? p[0] * 60 : p.reduce((a, b) => a * 60 + b, 0); };
   const time = v => { const p = String(v || '').split(':').map(Number); return p.reduce((a, b) => a * 60 + b, 0); };
@@ -57,7 +57,7 @@
     syncCloseAt();
     if (chat) {
       if (!fresh) return;
-      const kind = code.includes('-DM-') ? 'dm' : code.startsWith('RIGHT-PANEL') ? 'panel' : '';
+      const kind = code.includes('-DM-') ? 'dm' : code.startsWith('RIGHT-PANEL') ? 'panel' : code.startsWith('BOTTOM-RIGHT') ? 'card' : '';
       fire(code, { stay: +hold || HOLD[kind] || 36, text, count, ...(timer != null ? { timer } : {}) });
       return;
     }
