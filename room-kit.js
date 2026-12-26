@@ -4052,7 +4052,7 @@ function size(n) {
         const isN3 = !!s.querySelector('.n3');
         const natN3W = 394;
         k = isPlus ? 1.0 : Math.min(isN3 ? 0.98 : 0.94, Math.max(0.64, rawBarW / (isN3 ? natN3W : 426)));
-        const maxBarH = Math.min(isN3 ? 256 : W.innerHeight * 0.42, Math.max(W.innerHeight < 540 ? 54 : 108, W.innerHeight - (44 + (stW * 9 / 16) + (isN3 ? 196 : 180))));
+        const maxBarH = Math.min(isN3 ? 172 : W.innerHeight * 0.42, Math.max(W.innerHeight < 540 ? 54 : 108, W.innerHeight - (44 + (stW * 9 / 16) + (isN3 ? 196 : 180))));
         if (isN3 || isPlus) {
           for (let i = 0; i < 4; i++) {
             const stgW = isPlus ? rawBarW : Math.max(natN3W, rawBarW / Math.max(0.42, k));
@@ -4098,14 +4098,15 @@ function size(n) {
         // Offer card switches to sleek compact horizontal layout ONLY when a Bottom-Right DM is also active on < 820px tall screens (900p/1080p easily fit tall Offer Card + sleek DM!)
         m = ph || sideH < 560 || isShortLandscape() || (n === 'offer' && !!(live.dm && sideH < 820));
       }
+      const curCode = (live[n] && live[n].code) || '';
       const isN3Card = !!s.querySelector('.n3');
       const isSelfScaled = isN3Card || isPlus;
+      const isFixedCanvas = isPlus || curCode === 'OFFER-CARD-2';
       const colW = w;
       if (isSelfScaled) {
         // .n3 Favorites and 3.2 plus ShadowRoot cards already scale internally to their container width — base k MUST be 1.0!
         k = 1.0;
       } else {
-        const curCode = (live[n] && live[n].code) || '';
         const baseDiv = hasZm()
           ? (n === 'dm'
             ? (curCode === 'BOTTOM-RIGHT-DM-JOIN-1' ? (m ? 508 : 492) : (m ? 474 : 458))
@@ -4118,8 +4119,8 @@ function size(n) {
         if (max > 24) {
           const minK = sideH < 520 ? 0.20 : 0.46;
           for (let i = 0; i < 5; i++) {
-            const stageW = isSelfScaled ? colW : (w / k);
-            css1(s, { width: stageW + 'px', left: isSelfScaled ? ((colW - colW * k) / 2) + 'px' : '0px', transform: `scale(${k})` });
+            const stageW = isFixedCanvas ? colW : (w / k);
+            css1(s, { width: stageW + 'px', left: isFixedCanvas ? ((colW - colW * k) / 2) + 'px' : '0px', transform: `scale(${k})` });
             h.toggleAttribute('data-m', m);
             if (isPlus && live[n] && live[n].relay) guard(live[n].relay, 'layout');
             const t = s.offsetHeight * k;
@@ -4129,11 +4130,12 @@ function size(n) {
         }
       }
       h._k = k;
-      w = isSelfScaled ? colW : (w / k);
+      w = isFixedCanvas ? colW : (w / k);
     }
-    const leftOff = ((n === 'offer' || n === 'pin' || n === 'dm') && (isPlus || !!s.querySelector('.n3'))) || ((n === 'above' || n === 'below') && ph && (isPlus || !!s.querySelector('.n3')))
-      ? ((h.clientWidth - w * k) / 2)
-      : 0;
+    const isFixedOuter = (n === 'offer' || n === 'pin' || n === 'dm')
+      ? (isPlus || ((live[n] && live[n].code) === 'OFFER-CARD-2'))
+      : ((n === 'above' || n === 'below') && ph && (isPlus || !!s.querySelector('.n3')));
+    const leftOff = isFixedOuter ? ((h.clientWidth - w * k) / 2) : 0;
     css1(s, { width: w + 'px', left: leftOff + 'px', transform: `scale(${k})` }); h.toggleAttribute('data-m', m); H = s.offsetHeight;
     css1(h, { height: H * k + 'px' });
     if (h._b && !ph) { const gp = Math.max(3, Math.min(9, (h._b.free - H * k) * 0.42)); css1(h, { top: (n === 'above' ? h._b.y - H * k - gp : h._b.y + gp) + 'px' }); }
@@ -5850,7 +5852,7 @@ const RoomKit = {
         const runUrlQa = () => {
           if (dead) return;
           if (qSyncM) RoomKit.sync(decodeURIComponent(qSyncM[1]));
-          if (qFireM) decodeURIComponent(qFireM[1]).split(',').map(s => s.trim()).filter(Boolean).forEach(c => RoomKit.fire(c.replace(/:(\d+)$/, ' #$1'), { stay: 600, now: true }));
+          if (qFireM) decodeURIComponent(qFireM[1]).split(',').map(s => s.trim()).filter(Boolean).forEach(c => RoomKit.fire(/:\d+$/.test(c) ? '[' + c.replace(/:(\d+)$/, ' #$1') + ']' : c, { stay: 600, now: true }));
         };
         if (css.ready) setTimeout(runUrlQa, 450); else css.then(() => setTimeout(runUrlQa, 450));
       }
