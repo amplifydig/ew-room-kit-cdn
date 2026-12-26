@@ -4052,19 +4052,19 @@ function size(n) {
         const isN3 = !!s.querySelector('.n3');
         const natN3W = 394;
         k = isPlus ? 1.0 : Math.min(isN3 ? 0.98 : 0.94, Math.max(0.64, rawBarW / (isN3 ? natN3W : 426)));
-        const maxBarH = Math.min(isN3 ? 172 : W.innerHeight * 0.42, Math.max(W.innerHeight < 540 ? 54 : 108, W.innerHeight - (44 + (stW * 9 / 16) + (isN3 ? 196 : 180))));
+        const maxBarH = Math.min(isN3 ? 164 : W.innerHeight * 0.42, Math.max(W.innerHeight < 540 ? 54 : 108, W.innerHeight - (44 + (stW * 9 / 16) + (isN3 ? 196 : 180))));
         if (isN3 || isPlus) {
-          for (let i = 0; i < 4; i++) {
-            const stgW = isPlus ? rawBarW : Math.max(natN3W, rawBarW / Math.max(0.42, k));
+          for (let i = 0; i < 5; i++) {
+            const stgW = isPlus ? rawBarW : Math.max(natN3W, rawBarW / Math.max(0.34, k));
             css1(s, { width: stgW + 'px', left: ((rawBarW - stgW * k) / 2) + 'px', transform: `scale(${k})` });
             h.toggleAttribute('data-m', true);
             if (isPlus && live[n] && live[n].relay) guard(live[n].relay, 'layout');
             const t = s.offsetHeight * k;
             if (t <= maxBarH + 1) break;
-            k = Math.max(0.42, k * (maxBarH / t) * 0.985);
+            k = Math.max(0.34, k * (maxBarH / t) * 0.985);
           }
         }
-        w = isPlus ? rawBarW : (isN3 ? Math.max(natN3W, rawBarW / Math.max(0.42, k)) : (rawBarW / k)); h._free = 999; h._b = null;
+        w = isPlus ? rawBarW : (isN3 ? Math.max(natN3W, rawBarW / Math.max(0.34, k)) : (rawBarW / k)); h._free = 999; h._b = null;
       } else {
         const b = band(n); if (!b) return null;
         m = b.w < 580;
@@ -4156,9 +4156,10 @@ function roomFor(n) {
     .reduce((x, k) => x + hosts[k].offsetHeight, 0);
   const extra = q === L ? 0 : Math.max(0, q.clientHeight - L.offsetHeight);
   const cssMinChat = parseFloat(getComputedStyle(L).minHeight) || 0;
+  const hasMobBand = phone() && ((hosts.above && hosts.above.isConnected && !hosts.above.hidden) || (hosts.below && hosts.below.isConnected && !hosts.below.hidden));
   const minChatReserve = S.clientHeight < 240
     ? 14
-    : Math.max(cssMinChat, isShortLandscape() ? 36 : (phone() ? (W.innerHeight <= 700 ? 38 : 56) : (S.clientHeight < 760 ? 110 : 165)));
+    : Math.max(cssMinChat, isShortLandscape() ? 36 : (phone() ? (W.innerHeight <= 700 || hasMobBand ? 38 : 56) : (S.clientHeight < 760 ? 110 : 165)));
   return S.clientHeight - own - siblingsRk - extra - minChatReserve;
 }
 
