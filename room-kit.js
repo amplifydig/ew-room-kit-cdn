@@ -2894,9 +2894,11 @@ piece(
   'pin',
   'Pinned by host message',
   (a) => {
+    const rawTxt = a.text('text', 'Welcome! Ask your questions in the Q&A.');
+    const isLong = String(rawTxt || '').length > 260;
     a.slot('pin').style.paddingTop = '10px';
     a.slot('pin').innerHTML =
-      `<div class="fk9 hv hD hG hH"><div class="s">${PN16}</div><div><b class="wt"><i>${STR9}</i>${a.text('from', 'Workshop Team')}</b><p class="hm">${linkifyMsg(a.text('text', 'Welcome! Ask your questions in the Q&A.'))}</p></div></div>`;
+      `<div class="fk9 hv hD hG hH"><div class="s">${PN16}</div><div><b class="wt"><i>${STR9}</i>${a.text('from', 'Workshop Team')}</b><p class="hm${isLong ? ' rk-long' : ''}">${linkifyMsg(rawTxt)}</p></div></div>`;
   },
   { num: 7, message: 1 },
 );
@@ -4053,8 +4055,8 @@ function size(n) {
         const maxBarH = Math.min(isN3 ? 256 : W.innerHeight * 0.42, Math.max(W.innerHeight < 540 ? 54 : 108, W.innerHeight - (44 + (stW * 9 / 16) + (isN3 ? 196 : 180))));
         if (isN3 || isPlus) {
           for (let i = 0; i < 4; i++) {
-            const stgW = isPlus ? rawBarW : natN3W;
-            css1(s, { width: stgW + 'px', left: (isPlus ? ((rawBarW - rawBarW * k) / 2) : ((rawBarW - natN3W * k) / 2)) + 'px', transform: `scale(${k})` });
+            const stgW = isPlus ? rawBarW : Math.max(natN3W, rawBarW / Math.max(0.42, k));
+            css1(s, { width: stgW + 'px', left: ((rawBarW - stgW * k) / 2) + 'px', transform: `scale(${k})` });
             h.toggleAttribute('data-m', true);
             if (isPlus && live[n] && live[n].relay) guard(live[n].relay, 'layout');
             const t = s.offsetHeight * k;
@@ -4062,7 +4064,7 @@ function size(n) {
             k = Math.max(0.42, k * (maxBarH / t) * 0.985);
           }
         }
-        w = isPlus ? rawBarW : (isN3 ? natN3W : (rawBarW / k)); h._free = 999; h._b = null;
+        w = isPlus ? rawBarW : (isN3 ? Math.max(natN3W, rawBarW / Math.max(0.42, k)) : (rawBarW / k)); h._free = 999; h._b = null;
       } else {
         const b = band(n); if (!b) return null;
         m = b.w < 580;
@@ -4103,8 +4105,13 @@ function size(n) {
         // .n3 Favorites and 3.2 plus ShadowRoot cards already scale internally to their container width — base k MUST be 1.0!
         k = 1.0;
       } else {
-        const baseDiv = hasZm() ? (m ? 440 : 416) : (m ? 390 : 363);
-        k = Math.min(hasZm() ? 0.88 : 1.25, Math.max(.68, w / baseDiv));
+        const curCode = (live[n] && live[n].code) || '';
+        const baseDiv = hasZm()
+          ? (n === 'dm'
+            ? (curCode === 'BOTTOM-RIGHT-DM-JOIN-1' ? (m ? 508 : 492) : (m ? 474 : 458))
+            : (m ? 440 : 416))
+          : (m ? 390 : 363);
+        k = Math.min(hasZm() ? 0.88 : 1.25, Math.max(.64, w / baseDiv));
       }
       if (n !== 'chat') {
         const max = roomFor(n);
@@ -4305,6 +4312,15 @@ const missing = (def, item) => {
   return PJ[n] ? '' : 'offer.' + ({ days: 'guaranteeDays' }[n] || n) + ' is not set';
 };
 
+function n3CardScale(code, isMob) {
+  if (code === 'BOTTOM-RIGHT-DM-WAIT-1') return isMob ? 0.56 : 0.66;
+  if (code === 'BOTTOM-RIGHT-DM-PRICE-1') return isMob ? 0.66 : 0.72;
+  if (code === 'BOTTOM-RIGHT-DM-LINK-3') return isMob ? 0.74 : 0.76;
+  if (code === 'TOP-RIGHT-NOTICE-1' || code === 'TOP-RIGHT-PRICE-1' || code === 'TOP-RIGHT-NOTES-1') return isMob ? 0.72 : 0.84;
+  if (code === 'TOP-RIGHT-SPOTS-1') return isMob ? 0.86 : 0.90;
+  return 1.0;
+}
+
 function build(p) {
   const h = host(p.hn), s = h.firstElementChild, def = PIECES[p.code];
   p.timers.forEach(clearTimeout); p.ivs.forEach(clearInterval); p.timers = []; p.ivs = [];
@@ -4327,7 +4343,7 @@ function build(p) {
   const pLeft = () => pieceLeft(p);
   const isColCard = /^(offer|pin|dm)$/.test(p.hn);
   const rawColW = isColCard && h.parentNode ? (h.parentNode.clientWidth > 500 ? 376 : h.parentNode.clientWidth) : z.w;
-  const unscaledInnerW = Math.max(180, rawColW - (isColCard ? (z.m ? 24 : 28) : (z.m ? 22 : 20)) - (p.code === 'OFFER-CARD-2' ? 6 : 0));
+  const unscaledInnerW = Math.round(Math.max(160, (rawColW - (isColCard ? (z.m ? 24 : 28) : (z.m ? 22 : 20)) - (p.code === 'OFFER-CARD-2' ? 6 : 0)) * n3CardScale(p.code, z.m)));
   p._builtW = unscaledInnerW;
 
   const a = {
@@ -5327,7 +5343,7 @@ function relayout(p) {
   const hEl = hosts[p.hn];
   const isColCard = /^(offer|pin|dm)$/.test(p.hn);
   const rawColW = isColCard && hEl && hEl.parentNode ? (hEl.parentNode.clientWidth > 500 ? 376 : hEl.parentNode.clientWidth) : z.w;
-  const curInnerW = Math.max(180, rawColW - (isColCard ? (z.m ? 24 : 28) : (z.m ? 22 : 20)) - (p.code === 'OFFER-CARD-2' ? 6 : 0));
+  const curInnerW = Math.round(Math.max(160, (rawColW - (isColCard ? (z.m ? 24 : 28) : (z.m ? 22 : 20)) - (p.code === 'OFFER-CARD-2' ? 6 : 0)) * n3CardScale(p.code, z.m)));
   const isN3 = !!(hEl && hEl.querySelector('.n3'));
   if (z.m !== was || (isN3 && isColCard && Math.abs((p._builtW || 0) - curInnerW) > 2)) {
     p.still = true;
@@ -5834,7 +5850,7 @@ const RoomKit = {
         const runUrlQa = () => {
           if (dead) return;
           if (qSyncM) RoomKit.sync(decodeURIComponent(qSyncM[1]));
-          if (qFireM) decodeURIComponent(qFireM[1]).split(',').map(s => s.trim()).filter(Boolean).forEach(c => RoomKit.fire(c, { stay: 600, now: true }));
+          if (qFireM) decodeURIComponent(qFireM[1]).split(',').map(s => s.trim()).filter(Boolean).forEach(c => RoomKit.fire(c.replace(/:(\d+)$/, ' #$1'), { stay: 600, now: true }));
         };
         if (css.ready) setTimeout(runUrlQa, 450); else css.then(() => setTimeout(runUrlQa, 450));
       }
