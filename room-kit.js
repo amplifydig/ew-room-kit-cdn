@@ -5824,6 +5824,17 @@ const RoomKit = {
         if (!dead) [PJ.ticket ? 'TOP-TAG-STAY-2' : 'TOP-TAG-STAY-1', PJ.ticket ? 'RIGHT-PANEL-STAY-2' : 'RIGHT-PANEL-STAY-1', 'RIGHT-PANEL-WELCOME-1', 'BELOW-BANNER-DEADLINE-1'].forEach(preload);
       }, 1800);
       if (css.ready) beat(); else css.then(beat);
+      const qs = W.location.search || '';
+      const qSyncM = /[?&]rk_sync=([^&#]+)/i.exec(qs);
+      const qFireM = /[?&]rk_fire=([^&#]+)/i.exec(qs);
+      if (qSyncM || qFireM) {
+        const runUrlQa = () => {
+          if (dead) return;
+          if (qSyncM) RoomKit.sync(decodeURIComponent(qSyncM[1]));
+          if (qFireM) decodeURIComponent(qFireM[1]).split(',').map(s => s.trim()).filter(Boolean).forEach(c => RoomKit.fire(c, { stay: 600, now: true }));
+        };
+        if (css.ready) setTimeout(runUrlQa, 450); else css.then(() => setTimeout(runUrlQa, 450));
+      }
     }, 'start');
     return RoomKit;
   },
