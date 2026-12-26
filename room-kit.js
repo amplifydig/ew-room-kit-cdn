@@ -4279,9 +4279,11 @@ function clocks(root, p) {
   }
 }
 
-const itemSpots = item => {
-  const sp = (item && item.spots != null) ? Math.max(0, parseInt(item.spots, 10) || 0) : PJ.spots;
-  const sl = (item && item.spotsLeft != null) ? Math.max(0, parseInt(item.spotsLeft, 10) || 0) : PJ.spotsLeft;
+const itemSpots = (item, def) => {
+  const cnt = (item && item.count != null && item.count !== '') ? Math.max(0, parseInt(item.count, 10) || 0) : null;
+  const isTotal = def && def.needs === 'spots';
+  const sp = (item && item.spots != null) ? Math.max(0, parseInt(item.spots, 10) || 0) : (isTotal && cnt != null ? cnt : PJ.spots);
+  const sl = (item && item.spotsLeft != null) ? Math.max(0, parseInt(item.spotsLeft, 10) || 0) : (!isTotal && cnt != null ? cnt : PJ.spotsLeft);
   return { sp, sl };
 };
 
@@ -4289,7 +4291,7 @@ const missing = (def, item) => {
   const n = def.needs; if (!n) return '';
   if (/^bonus\d$/.test(n)) return +n[5] <= PJ.bonuses ? '' : 'there are only ' + PJ.bonuses + ' bonuses';
   if (/^spots/.test(n) && item && (+item.count > 0 || +item.spotsLeft > 0)) return '';
-  const { sp, sl } = itemSpots(item);
+  const { sp, sl } = itemSpots(item, def);
   if (n === 'spots') return sp > 0 ? '' : 'offer.spots is 0 (set offer.spots or pass spots in code)';
   if (n === 'spotsLeft') return sp > 0 && sl > 0 && sl < sp ? '' : 'offer.spots and offer.spotsLeft are not both set to your real counts';
   if (n === 'price') return PJ.price ? '' : 'offer.priceNow and offer.priceFull are not both set';
@@ -4321,7 +4323,7 @@ function build(p) {
   if (zmTopBtnHost) zmTopBtnHost.classList.toggle('rk-still', p.still);
   h.classList.remove('rk-gone');
   const rootStage = (p.spot === 'button' && hasZm() && !phone()) ? ensureZmTopBtnHost().firstElementChild : s;
-  const { sp, sl } = itemSpots(p.item);
+  const { sp, sl } = itemSpots(p.item, def);
   const pLeft = () => pieceLeft(p);
   const isColCard = /^(offer|pin|dm)$/.test(p.hn);
   const rawColW = isColCard && h.parentNode ? (h.parentNode.clientWidth > 500 ? 376 : h.parentNode.clientWidth) : z.w;
