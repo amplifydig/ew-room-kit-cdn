@@ -4870,7 +4870,7 @@ function play(p, box, name) {
   r && r.catch && r.catch(giveUp);
   p.timers.push(setTimeout(() => {
     if (!on) { giveUp(); once('video too slow, still picture shown: ' + name); }
-  }, 1500));
+  }, 7000));
 }
 
 /* ---------- loading, a little at a time (webinar video always comes first!) ---------- */
@@ -5210,7 +5210,10 @@ function syncDynamicAttendeeName() {
   if (cand && cand !== TKN.name) {
     cfg.attendee = { ...(cfg.attendee || {}), firstName: cand };
     applySettings(cfg, base);
-    Object.values(live).forEach(p => { p.still = true; guard(() => build(p), p.code); });
+    Object.values(live).forEach(p => {
+      if (performance.now() - p.born > 4500) p.still = true;
+      guard(() => build(p), p.code);
+    });
   }
 }
 
@@ -5684,7 +5687,10 @@ function loadCss(u) {
         allLoaded.then(() => {
           if (dead) return;
           Object.values(live).forEach(p => {
-            if (PIECES[p.code] && PIECES[p.code].np) { p.still = true; guard(() => build(p), p.code); }
+            if (PIECES[p.code] && PIECES[p.code].np) {
+              if (performance.now() - p.born > 4500) p.still = true;
+              guard(() => build(p), p.code);
+            }
           });
           onSize();
         });
@@ -5732,8 +5738,8 @@ function loadCss(u) {
   l.rel = 'stylesheet';
   l.href = u;
   l.onload = () => {
-    // Safari / Firefox lack navigator.connection: auto-enable slow-network mode if CSS RTT > 2200ms so video panels fall back cleanly without starving webinar video
-    if (performance.now() - tCss0 > 2200) slow = true;
+    // Safari / Firefox lack navigator.connection: auto-enable slow-network mode only on severe >5.5s CSS RTT
+    if (performance.now() - tCss0 > 5500) slow = true;
     finishReady();
   };
   l.onerror = () => {
@@ -5771,7 +5777,7 @@ const me = () => guard(() => {
   return '';
 }, 'name') || '';
 
-const computeStill = () => cfg.motion === false || !!(cfg.motion !== 'always' && cfg.motion !== true && W.matchMedia && matchMedia('(prefers-reduced-motion:reduce)').matches);
+const computeStill = () => cfg.motion === false || /[?&]rk_motion=off\b/i.test(W.location.search || '') || !!(cfg.motion === 'os' && W.matchMedia && matchMedia('(prefers-reduced-motion:reduce)').matches);
 const RoomKit = {
   version: VERSION,
   codes: () => Object.keys(PIECES),
