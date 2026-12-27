@@ -130,8 +130,8 @@ const tk = (s, extra = null) => {
 
 /* The buy link. Read fresh on every render so tracking/attribution parameters (UTMs, fbclid, gclid, hyros, etc.) carry through cleanly. */
 const ATTR_PARAM_RE = /^(?:utm_[a-z0-9_]+|fbclid|gclid|wbraid|gbraid|ttclid|msclkid|twclid|li_fat_id|epik|sccid|fbc|fbp|hyros_[a-z0-9_]+|h_ad_id|ad_id|adset_id|campaign_id|placement|site_source_name|el|aid|aff|affiliate|ref|source|subid|tid|cid|mc_cid|mc_eid)$/i;
-const LINK = () => {
-  const l = CFG.link, raw = String((typeof l === 'function' ? l() : l) || '');
+const decorateUrl = rawUrl => {
+  const raw = String(rawUrl || '').trim();
   if (!/^https?:\/\//i.test(raw)) return '#';
   let out = raw;
   try {
@@ -150,6 +150,10 @@ const LINK = () => {
     }
   } catch (_) {}
   return out.replace(/"/g, '%22');
+};
+const LINK = () => {
+  const l = CFG.link, raw = String((typeof l === 'function' ? l() : l) || '');
+  return decorateUrl(raw);
 };
 const LINKTEXT = () => {
   const o = CFG.offer || {};
@@ -3634,7 +3638,61 @@ const TIMER_END = () => {
   return te != null ? te : CLOSE();
 };
 const OPEN = () => secs(cfg.clock.open);
-let syncAt = null, closedLatched = false, planPaused = false;
+let syncAt = null, closedLatched = false, planPaused = false, endRedirFired = false;
+function resolveAndPatchEndRedirect() {
+  try {
+    const lc = W.localConfiguration, rep = lc && lc.replay;
+    const arr = rep && Array.isArray(rep.redirects) ? rep.redirects : null;
+    const dur = (rep && Number(rep.videoDuration) > 60 ? Number(rep.videoDuration) : 0) || CLOSE() || 0;
+    if (!arr || !arr.length || dur <= 60) return null;
+    let endItem = null;
+    const patchList = list => {
+      if (!Array.isArray(list)) return;
+      list.forEach(r => {
+        if (!r || !r.url || typeof r.start !== 'number') return;
+        const cleanUrl = decorateUrl(r.url);
+        if (cleanUrl && cleanUrl !== '#') r.url = cleanUrl;
+        if (r.start >= dur - 30) {
+          r.newTab = 0; // Prevent popup-blocker suppression of automatic end-of-workshop redirect
+          if (r.start >= dur) r.start = Math.max(1, dur - 1); // Fix EverWebinar off-by-one when start === sessionDuration (e.g. Brook 12256)
+          endItem = r;
+        }
+      });
+    };
+    patchList(arr);
+    const appEl = D.getElementById('app');
+    const proxyRedirs = appEl && appEl._vnode && appEl._vnode.component && appEl._vnode.component.proxy && appEl._vnode.component.proxy.redirects;
+    if (proxyRedirs && proxyRedirs !== arr) patchList(proxyRedirs);
+    return endItem ? { url: decorateUrl(endItem.url), start: Math.min(endItem.start, dur - 0.5), dur } : null;
+  } catch (_) {
+    return null;
+  }
+}
+function checkEndOfWorkshopRedirect() {
+  const info = resolveAndPatchEndRedirect();
+  if (endRedirFired || dead || syncAt !== null || typeof W.__AMPX_TEST_SEC === 'number' || W.__RK_BLOCK_REDIRECT === true) return;
+  const qs = (W.location && W.location.search) || '';
+  if (/[?&](?:rk_sync|rk_check|rk_fire)=/i.test(qs)) return;
+  if (!info || !info.url || info.url === '#') return;
+  const v = video();
+  if (!v || !isFinite(v.currentTime) || v.currentTime < info.dur - 35) return;
+  const vDur = (isFinite(v.duration) && v.duration > 300) ? v.duration : info.dur;
+  const triggerAt = Math.min(info.start, vDur - 0.45);
+  if (v.currentTime >= triggerAt || (v.ended && v.currentTime >= info.dur - 20)) {
+    endRedirFired = true;
+    W.__RK_REDIRECTING = true;
+    try {
+      const mx = D.getElementById('zm-mexit');
+      if (mx) mx.classList.remove('on');
+      if (live.exit) drop('exit', 'redirect', true);
+    } catch (_) {}
+    if (typeof W.__RK_ON_REDIRECT === 'function') {
+      guard(() => W.__RK_ON_REDIRECT(info.url, v.currentTime, triggerAt), 'redirect-hook');
+      return;
+    }
+    try { W.location.assign(info.url); } catch (_) { try { W.location.href = info.url; } catch (__) {} }
+  }
+}
 function isClosedNow(cur = clock() ?? T) {
   if (closedLatched) return true;
   const c = CLOSE();
@@ -4253,7 +4311,7 @@ function size(n) {
           : (m ? 388 : 363);
         k = Math.min(hasZm() ? (isPlainDm ? 0.88 : 0.96) : 1.25, Math.max(.64, w / baseDiv));
       }
-      const maxCardStageW = isPlainDm ? 440 : 404;
+      const maxCardStageW = m ? 488 : (isPlainDm ? 440 : 404);
       if (n !== 'chat') {
         const max = roomFor(n);
         if (max > 24) {
@@ -5381,6 +5439,7 @@ function syncDynamicAttendeeName() {
 function step() {
   if (dead) return;
   syncDynamicAttendeeName();
+  checkEndOfWorkshopRedirect();
   const t = clock();
   if (closedLatched && t == null) {
     Object.keys(nativeLatch).forEach(k => delete nativeLatch[k]);
@@ -6287,6 +6346,8 @@ const RoomKit = {
     Object.keys(live).forEach(s => drop(s, 'off', true));
     releasePanelVideos();
     dead = true;
+    endRedirFired = false;
+    W.__RK_REDIRECTING = false;
     clearTimeout(tickId);
     if (fastClkId) { clearInterval(fastClkId); fastClkId = 0; }
     resetClockPll();
