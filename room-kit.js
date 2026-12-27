@@ -1,9 +1,9 @@
-/* Room Kit 3.2.0 */
+/* Room Kit 3.3.0 */
 var __rk = (() => {
   "use strict";
   // src/core.js
 /* ROOM KIT / core.js : settings, tokens, clock text, precision text fitting */
-const VERSION = '3.2.0';
+const VERSION = '3.3.0';
 let PJ = {}, TKN = {}, CFG = {}, BASE = '';
 
 /* Safe text. Names and settings are written into HTML, so anything that could break it is removed. */
@@ -240,7 +240,7 @@ function linkifyMsg(raw, extra = null) {
 }
 
 
-  // src/plus/* (isolated 3.2.0 Shadow DOM piece engine)
+  // src/plus/* (isolated 3.3.0 Shadow DOM piece engine)
   const { TAGS, IMGS, plus, FIT2 } = (() => {
     // src/plus/tags.js
 /* tag : [spot, name, what the settings must have] */
@@ -4695,7 +4695,12 @@ function show(code, { item = {}, stay, quiet = false, row = null, at = null, for
     else if (p.code === 'TOP-RIGHT-MESSAGE-1' || spot === 'dm') playSfx('ding');
   }
   say('show ' + p.code);
-  emit('show', { code: p.code, time: T });
+  const shouldSec = p.spot === 'panel'
+    ? p.stay
+    : (p.item && typeof p.item.to === 'number' && isFinite(p.item.to) && typeof p.item.at === 'number')
+      ? ((CLOSE() != null && p.item.to >= CLOSE() - 1) ? 86400 : Math.max(1, Math.round(p.item.to - p.item.at)))
+      : (p.manual && isFinite(p.manual) && T != null ? Math.max(1, Math.round(p.manual - T)) : (p.manual === Infinity ? 86400 : p.stay));
+  emit('show', { code: p.code, time: T, should: shouldSec });
   return true;
 }
 
@@ -4754,7 +4759,7 @@ function crowd() {
   // When a 50-75s TOP-RIGHT-DEADLINE-1..3 card (e.g. Notes) is active, OFFER-CARD always steps aside so the deadline card shows solo at 100% full size, then OFFER-CARD returns immediately!
   const pinIsPlainMsg = live.pin && live.pin.code === 'TOP-RIGHT-MESSAGE-1';
   if (live.offer && o) {
-    const nowP = performance.now(), waitMs = (cfg.room.cardWait == null ? 2 : cfg.room.cardWait) * 1000;
+    const nowP = performance.now(), waitMs = (cfg.room.cardWait == null ? 6 : cfg.room.cardWait) * 1000;
     if (live.dm || live.pin) o._busy = nowP;
     const rest = o._busy ? o._busy + waitMs - nowP : 0;
     if (rest > 0) {
@@ -5989,9 +5994,9 @@ const RoomKit = {
       hideGen++;
       planPaused = true;
       queue.length = 0;
-      if (hosts.offer) { hosts.offer._busy = 0; clearTimeout(hosts.offer._t); }
       Object.keys(waiting).forEach(k => delete waiting[k]);
       Object.keys(live).forEach(k => drop(k, 'hidden', true));
+      if (hosts.offer) { hosts.offer._busy = 0; clearTimeout(hosts.offer._t); }
     }
   },
   sync(sec) {
@@ -6064,6 +6069,7 @@ const RoomKit = {
     paint(zmTopBtnHost);
     Object.values(live).forEach(p => { p.still = true; guard(() => build(p), p.code); });
   },
+  settings: () => cfg || {},
   now: () => ({
     time: T,
     left: left(),

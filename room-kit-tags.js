@@ -1,13 +1,11 @@
-/* ROOM KIT TAG READER (3.2.0 Hardened Edition)
+/* ROOM KIT TAG READER (3.3.0 Hardened Edition)
    Reads the [CODE timer hold] tags typed in EverWebinar and shows the matching piece.
    Load it after room-kit.min.js. Uses window.ROOM_KIT_TAGS (all optional):
      chatRow : one chat line           (default 'ul.chat_list > li')
      sticky  : the box of one sticky message
      offer   : the box of one product offer
-   [CODE]            shows until EverWebinar takes it down (sticky messages and offers)
-   [CODE 15]         timer at 15 minutes    [CODE 04:30] exact    [CODE 1:35:00] hours too
-   [CODE 30s]        stays 30 seconds       [CODE 15 60s] timer and stay
-   [CODE #33]        a number of spots, for the spots pieces */
+   NEW IN 3.3: how long a piece stays is decided by the room code (schedule + TIMES), never cut short when EverWebinar
+   replaces or clears its singleton sticky message. Includes RoomKitTags.times() and RoomKitTags.report(). */
 (() => {
   'use strict';
   const W = window, D = document;
@@ -15,24 +13,382 @@
   W.__RK_TAGS_BOOTED = 1;
   const O = Object.assign({ chatRow: 'ul.chat_list > li', sticky: '', offer: '', settle: 4000 }, W.ROOM_KIT_TAGS || {});
   const ZW = /[\u200B-\u200D\uFEFF]/g;
-  const RE = /\[\s*([A-Za-z]+(?:-[A-Za-z]+)*-\d+)(?:\s+#(\d+))?(?:\s+(\d+(?::\d{2}){0,2}))?(?:\s+(\d+)s)?\s*\]/, HOLD = { panel: 30, dm: 90, card: 48 };
-  const K = () => W.RoomKit, S = () => W.ROOM_KIT_SETTINGS || {}, born = Date.now(), held = new Map(), done = new WeakSet(), log = [];
+  const RE = /\[\s*([A-Za-z]+(?:-[A-Za-z]+)*-\d+)(?:\s+#(\d+))?(?:\s+(\d+(?::\d{2}){0,2}))?(?:\s+(\d+)s)?\s*\]/;
+  const K = () => W.RoomKit;
+  const S = () => (K() && K().settings && K().settings().id && K().settings()) || W.ROOM_KIT_SETTINGS || {};
+  const born = Date.now(), held = new Map(), done = new WeakSet(), log = [];
   const sec = v => { const p = String(v).split(':').map(Number); return p.length === 1 ? p[0] * 60 : p.reduce((a, b) => a * 60 + b, 0); };
   const time = v => { const p = String(v || '').split(':').map(Number); return p.reduce((a, b) => a * 60 + b, 0); };
-  const st = D.createElement('style'); st.textContent = '.rkt-off{position:absolute!important;width:1px!important;height:1px!important;overflow:hidden!important;clip-path:inset(50%)!important;opacity:0!important;pointer-events:none!important;margin:0!important;padding:0!important;border:0!important}'; (D.head || D.documentElement).append(st);
+  const st = D.createElement('style');
+  st.textContent = '.rkt-off{position:absolute!important;width:1px!important;height:1px!important;overflow:hidden!important;clip-path:inset(50%)!important;opacity:0!important;pointer-events:none!important;margin:0!important;padding:0!important;border:0!important}';
+  (D.head || D.documentElement).append(st);
+
+  /* ============ HOW LONG EVERY PIECE STAYS, IN SECONDS ============ */
+  const TIMES = {
+    'ht-one-order-away': {
+      link: 'oneorderaway.com/now',
+      stay: {
+        'RIGHT-PANEL-WELCOME-1': 20, 'RIGHT-PANEL-STAY-2': 20, 'TOP-TAG-STAY-2': 5230,
+        'RIGHT-PANEL-NO-NEED-1': 21, 'TOP-RIGHT-TOO-LATE-1': 19, 'RIGHT-PANEL-STEP-1': 18,
+        'RIGHT-PANEL-STEP-2': 18, 'TOP-BANNER-STEPS-1': 34, 'RIGHT-PANEL-STEP-3': 18,
+        'TOP-BANNER-NEXT-1': 34, 'RIGHT-PANEL-EXCUSES-1': 24, 'RIGHT-PANEL-STEP-4': 18,
+        'RIGHT-PANEL-FREEDOM-1': 18, 'RIGHT-PANEL-DONT-GO-1': 18, 'RIGHT-PANEL-GUARANTEE-1': 18,
+        'RIGHT-PANEL-BONUS-1': 15, 'RIGHT-PANEL-BONUS-2': 18, 'RIGHT-PANEL-BONUS-3': 18,
+        'RIGHT-PANEL-BONUS-4': 14, 'RIGHT-PANEL-BONUS-5': 13, 'RIGHT-PANEL-BONUS-6': 18,
+        'RIGHT-PANEL-OPEN-1': 30, 'TOP-BUTTON-1': 'close', 'TOP-BANNER-OPEN-1': 70,
+        'RIGHT-PANEL-SPOTS-1': 29, 'TOP-BANNER-CODES-1': 64, 'RIGHT-PANEL-DISCOUNT-1': 45,
+        'BOTTOM-RIGHT-DM-LINK-1': 37, 'RIGHT-PANEL-JOIN-1': 37, 'TOP-BANNER-BONUSES-1': 64,
+        'TOP-RIGHT-PRICE-1': 45, 'RIGHT-PANEL-REASONS-1': 39, 'RIGHT-PANEL-SEAT-1': 26,
+        'TOP-BANNER-SPOTS-1': 64, 'BOTTOM-RIGHT-COMPARE-1': 45, 'TOP-BANNER-DISCOUNT-1': 67,
+        'RIGHT-PANEL-NEW-MEMBERS-1': 29, 'TOP-BANNER-MESSAGE-1': 64, 'RIGHT-PANEL-OFFER-1': 39,
+        'BOTTOM-RIGHT-SPOTS-1': 45, 'TOP-RIGHT-NOTES-1': 45, 'TOP-BANNER-DISCOUNT-2': 62,
+        'RIGHT-PANEL-SPOTS-2': 38, 'RIGHT-PANEL-SPOTS-3': 45, 'TOP-BANNER-LINK-1': 64,
+        'BOTTOM-RIGHT-DM-JOIN-1': 36, 'RIGHT-PANEL-NEW-WAY-1': 34, 'TOP-RIGHT-AI-1': 30,
+        'TOP-BANNER-CHECKS-1': 64, 'TOP-RIGHT-NOTICE-1': 45, 'TOP-RIGHT-SPOTS-2': 27,
+        'RIGHT-PANEL-DEADLINE-2': 45, 'TOP-BANNER-DEADLINE-2': 64, 'BOTTOM-RIGHT-DM-PRICE-1': 45,
+        'RIGHT-PANEL-DEADLINE-4': 45, 'TOP-RIGHT-DEADLINE-2': 36, 'TOP-BANNER-DEADLINE-3': 64,
+        'BOTTOM-RIGHT-SPOTS-2': 35, 'BOTTOM-RIGHT-DM-WAIT-1': 49, 'RIGHT-PANEL-DEADLINE-1': 39,
+        'TOP-TAG-DEADLINE-1': 1800, 'RIGHT-PANEL-NEW-MEMBERS-2': 28, 'TOP-RIGHT-DEADLINE-1': 36,
+        'TOP-BANNER-DEADLINE-1': 67, 'BOTTOM-RIGHT-DM-DEADLINE-2': 37, 'RIGHT-PANEL-DEADLINE-6': 30,
+        'RIGHT-PANEL-DEADLINE-5': 26, 'TOP-RIGHT-DEADLINE-3': 43, 'TOP-BANNER-BONUSES-2': 64,
+        'BOTTOM-RIGHT-SPOTS-3': 45, 'RIGHT-PANEL-DEADLINE-3': 30, 'BOTTOM-RIGHT-SPOTS-4': 45,
+        'BOTTOM-RIGHT-DM-DEADLINE-1': 39, 'TOP-BANNER-DEADLINE-4': 64, 'BOTTOM-RIGHT-DM-LINK-3': 45,
+        'RIGHT-PANEL-SPOTS-4': 33, 'TOP-TAG-DEADLINE-2': 900, 'BOTTOM-RIGHT-SPOTS-5': 45,
+        'BOTTOM-RIGHT-DM-DEADLINE-3': 36, 'BELOW-BANNER-DEADLINE-1': 'close'
+      },
+      lines: [
+        ['BOTTOM-RIGHT-DM-HELLO-1', 'welcome to the one', 27],
+        ['TOP-RIGHT-MESSAGE-1', 'welcome to the one', 32],
+        ['BOTTOM-RIGHT-DM-HELLO-1', 'yes that is really', 31],
+        ['TOP-RIGHT-MESSAGE-1', 'will you stick around', 22],
+        ['BOTTOM-RIGHT-DM-HELLO-1', 'retirees busy parents lawyers', 22],
+        ['TOP-RIGHT-MESSAGE-1', '$50 million in results', 30],
+        ['BOTTOM-RIGHT-DM-HELLO-1', '3 questions get answered', 23],
+        ['TOP-RIGHT-MESSAGE-1', 'are you excited type', 19],
+        ['BOTTOM-RIGHT-DM-HELLO-1', 'just for showing up', 22],
+        ['BOTTOM-RIGHT-DM-HELLO-1', 'the q a to', 27],
+        ['TOP-RIGHT-MESSAGE-1', 'a handful of big', 23],
+        ['BOTTOM-RIGHT-DM-HELLO-1', 'write this down you', 32],
+        ['TOP-RIGHT-MESSAGE-1', '25 years old broke', 24],
+        ['BOTTOM-RIGHT-DM-HELLO-1', 'i built 13 businesses', 25],
+        ['BOTTOM-RIGHT-DM-HELLO-1', 'my phone buzzed one', 27],
+        ['TOP-RIGHT-MESSAGE-1', 'ever to start that', 27],
+        ['BOTTOM-RIGHT-DM-HELLO-1', 'a 2nd income more', 26],
+        ['TOP-RIGHT-MESSAGE-1', 'a product a supplier', 25],
+        ['BOTTOM-RIGHT-DM-HELLO-1', '4 simple steps 1', 24],
+        ['TOP-RIGHT-MESSAGE-1', 'it has to sell', 25],
+        ['BOTTOM-RIGHT-DM-HELLO-1', '2 000 orders to', 22],
+        ['TOP-RIGHT-MESSAGE-1', 'rule 2 people are', 22],
+        ['TOP-RIGHT-MESSAGE-1', 'want to watch ai', 22],
+        ['BOTTOM-RIGHT-DM-HELLO-1', 'go grab a coffee', 23],
+        ['TOP-RIGHT-MESSAGE-1', 'i was doubling my', 22],
+        ['BOTTOM-RIGHT-DM-HELLO-1', 'want to hear what', 21],
+        ['TOP-RIGHT-MESSAGE-1', 'o leary on why', 22],
+        ['BOTTOM-RIGHT-DM-HELLO-1', 'question 1 does it', 28],
+        ['TOP-RIGHT-MESSAGE-1', 'these brands are great', 24],
+        ['BOTTOM-RIGHT-DM-HELLO-1', 'follow the money your', 28],
+        ['TOP-RIGHT-MESSAGE-1', 'one brand did over', 23],
+        ['BOTTOM-RIGHT-DM-HELLO-1', 'you only need one', 25],
+        ['TOP-RIGHT-MESSAGE-1', 'should we bring kevin', 21],
+        ['BOTTOM-RIGHT-DM-HELLO-1', 'they ve done the', 23],
+        ['TOP-RIGHT-MESSAGE-1', '110 out of 100', 24],
+        ['BOTTOM-RIGHT-DM-HELLO-1', 'members who launched with', 26],
+        ['TOP-RIGHT-MESSAGE-1', 'chelsea a busy mother', 23],
+        ['BOTTOM-RIGHT-DM-HELLO-1', 'a if you think', 28],
+        ['TOP-RIGHT-MESSAGE-1', 'a real showroom costs', 24],
+        ['BOTTOM-RIGHT-DM-HELLO-1', 'want to watch ai', 22],
+        ['TOP-RIGHT-MESSAGE-1', 'a real store with', 27],
+        ['BOTTOM-RIGHT-DM-HELLO-1', 'personal trainer $157 000', 23],
+        ['TOP-RIGHT-MESSAGE-1', 'one order from a', 20],
+        ['TOP-RIGHT-MESSAGE-1', 'it quite literally is', 26],
+        ['TOP-RIGHT-MESSAGE-1', 'would he tell his', 21],
+        ['BOTTOM-RIGHT-DM-HELLO-1', 'who wants mr wonderful', 20],
+        ['TOP-RIGHT-MESSAGE-1', 'they used to spend', 22],
+        ['BOTTOM-RIGHT-DM-HELLO-1', 'the best store in', 23],
+        ['TOP-RIGHT-MESSAGE-1', 'step 4 skip the', 27],
+        ['BOTTOM-RIGHT-DM-HELLO-1', 'sell a $30 phone', 23],
+        ['TOP-RIGHT-MESSAGE-1', 'the ad math $200', 30],
+        ['BOTTOM-RIGHT-DM-HELLO-1', 'ai made that ad', 22],
+        ['TOP-RIGHT-MESSAGE-1', 'o leary s thoughts', 21],
+        ['BOTTOM-RIGHT-DM-HELLO-1', 'kevin s math a', 23],
+        ['TOP-RIGHT-MESSAGE-1', 'o leary on step', 24],
+        ['BOTTOM-RIGHT-DM-HELLO-1', 'you can literally run', 23],
+        ['TOP-RIGHT-MESSAGE-1', '5 hours a week', 25],
+        ['BOTTOM-RIGHT-DM-HELLO-1', 'you re not thousands', 22],
+        ['TOP-RIGHT-MESSAGE-1', 'stay close kevin o', 22],
+        ['BOTTOM-RIGHT-DM-HELLO-1', 'hot tubs fire pits', 23],
+        ['TOP-RIGHT-MESSAGE-1', 'it passes kevin o', 24],
+        ['TOP-RIGHT-MESSAGE-1', 'it s a great', 28],
+        ['BOTTOM-RIGHT-DM-HELLO-1', 'don t take our', 20],
+        ['TOP-RIGHT-MESSAGE-1', 'the big golden ticket', 26],
+        ['BOTTOM-RIGHT-DM-HELLO-1', 'every member you saw', 27],
+        ['TOP-RIGHT-MESSAGE-1', 'this is the unfair', 23],
+        ['TOP-RIGHT-MESSAGE-1', 'the same ai you', 20],
+        ['BOTTOM-RIGHT-DM-HELLO-1', 'stuck at 11 00', 22],
+        ['TOP-RIGHT-MESSAGE-1', 'you re never doing', 28],
+        ['BOTTOM-RIGHT-DM-HELLO-1', 'and your new business', 25],
+        ['TOP-RIGHT-MESSAGE-1', '$6 000 on the', 20],
+        ['BOTTOM-RIGHT-DM-HELLO-1', 'deal kevin o leary', 27],
+        ['TOP-RIGHT-MESSAGE-1', 'that s a fantastic', 25],
+        ['BOTTOM-RIGHT-DM-HELLO-1', '2 ways to join', 29],
+        ['TOP-RIGHT-MESSAGE-1', 'a full year do', 32],
+        ['TOP-RIGHT-MESSAGE-1', 'fast action bonuses worth', 29],
+        ['BOTTOM-RIGHT-DM-HELLO-1', 'stay right here your', 22],
+        ['TOP-RIGHT-MESSAGE-1', 'time to activate your', 26],
+        ['BOTTOM-RIGHT-DM-HELLO-1', 'who wants the free', 19],
+        ['TOP-RIGHT-MESSAGE-1', 'type 1 in the', 28],
+        ['TOP-RIGHT-MESSAGE-1', 'type 2 in the', 33],
+        ['TOP-RIGHT-MESSAGE-1', 'type 3 in the', 38],
+        ['BOTTOM-RIGHT-DM-LINK-2', 'congratulations david jennifer james', 47],
+        ['BOTTOM-RIGHT-DM-LINK-2', 'ready to join the', 39],
+        ['TOP-RIGHT-MESSAGE-1', 'the clock is on', 41],
+        ['BOTTOM-RIGHT-DM-LINK-2', 'instant access to everything', 37],
+        ['TOP-RIGHT-MESSAGE-1', 'the biggest adversary you', 41],
+        ['BOTTOM-RIGHT-DM-LINK-2', 'matthew tammy eric jay', 47],
+        ['TOP-RIGHT-MESSAGE-1', 'congratulations terry zane luis', 40],
+        ['BOTTOM-RIGHT-DM-LINK-2', 'the next name on', 43],
+        ['TOP-RIGHT-MESSAGE-1', 'join today for as', 39],
+        ['BOTTOM-RIGHT-DM-LINK-2', 'the q a i', 47],
+        ['TOP-RIGHT-MESSAGE-1', 'welcome in thomas sylvia', 40],
+        ['TOP-RIGHT-MESSAGE-1', 'no following no dancing', 36],
+        ['BOTTOM-RIGHT-DM-LINK-2', 'the program keeps getting', 34],
+        ['TOP-RIGHT-MESSAGE-1', 'karen peter john adam', 35],
+        ['BOTTOM-RIGHT-DM-LINK-2', 'quick water break for', 38],
+        ['TOP-RIGHT-MESSAGE-1', 'while brook grabbed some', 34],
+        ['BOTTOM-RIGHT-DM-LINK-2', 'want to hear from', 37],
+        ['TOP-RIGHT-MESSAGE-1', 'about $5 million in', 36],
+        ['TOP-RIGHT-MESSAGE-1', 'hear what joel just', 38],
+        ['TOP-RIGHT-MESSAGE-1', 'welcome in jason linda', 40],
+        ['BOTTOM-RIGHT-DM-LINK-2', 'team is everything that', 40],
+        ['TOP-RIGHT-MESSAGE-1', 'you don t just', 39],
+        ['BOTTOM-RIGHT-DM-LINK-2', 'welcome to the family', 45],
+        ['TOP-RIGHT-MESSAGE-1', 'ai that finds your', 37],
+        ['BOTTOM-RIGHT-DM-LINK-2', 'do the bare minimum', 39],
+        ['TOP-RIGHT-MESSAGE-1', 'jonathan megan robert alexander', 36],
+        ['BOTTOM-RIGHT-DM-LINK-2', 'you keep the profit', 34],
+        ['TOP-RIGHT-MESSAGE-1', 'everything brook just walked', 33],
+        ['TOP-RIGHT-MESSAGE-1', 'congratulations jarrod keith britaney', 36],
+        ['BOTTOM-RIGHT-DM-LINK-2', 'i failed 13 times', 31],
+        ['TOP-RIGHT-MESSAGE-1', '3 doors in front', 41],
+        ['BOTTOM-RIGHT-DM-LINK-2', 'yoseph remi quinton bob', 32],
+        ['TOP-RIGHT-MESSAGE-1', 'our team genuinely cares', 49],
+        ['BOTTOM-RIGHT-DM-LINK-2', 'can someone with zero', 45],
+        ['TOP-RIGHT-MESSAGE-1', 'she set it up', 51],
+        ['BOTTOM-RIGHT-DM-LINK-2', 'what question can we', 30],
+        ['BOTTOM-RIGHT-DM-LINK-2', 'congratulations to everyone who', 41],
+        ['TOP-RIGHT-MESSAGE-1', 'roger built cabinet doors', 30],
+        ['TOP-RIGHT-MESSAGE-1', '30 minutes left join', 36],
+        ['BOTTOM-RIGHT-DM-LINK-2', 'the q a right', 36],
+        ['TOP-RIGHT-MESSAGE-1', 'welcome in gary christina', 37],
+        ['TOP-RIGHT-MESSAGE-1', 'andre kellie marvin jana', 36],
+        ['TOP-RIGHT-MESSAGE-1', 'how many programs have', 37],
+        ['BOTTOM-RIGHT-DM-LINK-2', 'i d love for', 38],
+        ['BOTTOM-RIGHT-DM-LINK-2', 'welcome in glyn andrea', 39],
+        ['TOP-RIGHT-MESSAGE-1', 'dana jasper garrett kristen', 37],
+        ['BOTTOM-RIGHT-DM-LINK-2', 'veronica luke melody walter', 38],
+        ['TOP-RIGHT-MESSAGE-1', 'if you want what', 38],
+        ['TOP-RIGHT-MESSAGE-1', 'workshop closing in 10', 36],
+        ['BOTTOM-RIGHT-DM-LINK-2', 'if there s a', 37],
+        ['TOP-RIGHT-MESSAGE-1', 'less than 5 minutes', 38],
+        ['TOP-RIGHT-MESSAGE-1', 'workshop closing join now', 40],
+        ['TOP-RIGHT-MESSAGE-1', 'last call thank you', 41]
+      ]
+    },
+    'ic-ai-arbitrage': {
+      link: 'impactclients.co/save',
+      stay: {
+        'RIGHT-PANEL-WELCOME-1': 20, 'RIGHT-PANEL-STAY-1': 20, 'TOP-TAG-STAY-1': 4463,
+        'RIGHT-PANEL-STEP-1': 18, 'TOP-RIGHT-TOO-LATE-1': 19, 'RIGHT-PANEL-FREEDOM-1': 18,
+        'RIGHT-PANEL-STEP-2': 18, 'TOP-BANNER-STEPS-1': 34, 'RIGHT-PANEL-NEW-WAY-1': 19,
+        'TOP-BANNER-NEXT-1': 34, 'RIGHT-PANEL-STEP-3': 18, 'RIGHT-PANEL-STEP-4': 18,
+        'RIGHT-PANEL-EXCUSES-1': 24, 'RIGHT-PANEL-DONT-GO-1': 18, 'TOP-RIGHT-AI-1': 18,
+        'RIGHT-PANEL-GUARANTEE-1': 18, 'RIGHT-PANEL-BONUS-1': 18, 'RIGHT-PANEL-BONUS-2': 18,
+        'RIGHT-PANEL-BONUS-3': 18, 'RIGHT-PANEL-BONUS-4': 18, 'RIGHT-PANEL-BONUS-5': 18,
+        'RIGHT-PANEL-BONUS-6': 18, 'RIGHT-PANEL-OPEN-1': 30, 'TOP-BUTTON-1': 'close',
+        'TOP-BANNER-OPEN-1': 64, 'RIGHT-PANEL-SPOTS-1': 21, 'RIGHT-PANEL-DISCOUNT-1': 43,
+        'TOP-BANNER-CODES-1': 64, 'BOTTOM-RIGHT-DM-LINK-1': 36, 'RIGHT-PANEL-JOIN-1': 34,
+        'RIGHT-PANEL-SEAT-1': 31, 'TOP-RIGHT-PRICE-1': 45, 'TOP-BANNER-MESSAGE-1': 70,
+        'BOTTOM-RIGHT-SPOTS-1': 36, 'RIGHT-PANEL-NEW-MEMBERS-1': 38, 'RIGHT-PANEL-DEADLINE-2': 41,
+        'TOP-BANNER-DEADLINE-2': 64, 'TOP-RIGHT-DEADLINE-2': 28, 'BOTTOM-RIGHT-DM-WAIT-1': 51,
+        'RIGHT-PANEL-DEADLINE-4': 32, 'TOP-BANNER-BONUSES-1': 64, 'TOP-RIGHT-SPOTS-3': 29,
+        'RIGHT-PANEL-NEW-MEMBERS-2': 25, 'RIGHT-PANEL-DEADLINE-1': 43, 'TOP-BANNER-DISCOUNT-1': 64,
+        'TOP-RIGHT-NOTES-1': 45, 'RIGHT-PANEL-REASONS-1': 33, 'TOP-RIGHT-DEADLINE-1': 34,
+        'TOP-TAG-DEADLINE-1': 1800, 'TOP-BANNER-DEADLINE-1': 60, 'RIGHT-PANEL-DEADLINE-6': 29,
+        'BOTTOM-RIGHT-DM-PRICE-1': 45, 'BOTTOM-RIGHT-SPOTS-4': 29, 'RIGHT-PANEL-DEADLINE-5': 33,
+        'TOP-BANNER-DISCOUNT-2': 64, 'TOP-RIGHT-DEADLINE-3': 49, 'RIGHT-PANEL-OFFER-1': 27,
+        'TOP-BANNER-SPOTS-1': 64, 'BOTTOM-RIGHT-DM-JOIN-1': 34, 'RIGHT-PANEL-DEADLINE-3': 39,
+        'TOP-BANNER-LINK-1': 69, 'RIGHT-PANEL-SPOTS-5': 30, 'BOTTOM-RIGHT-DM-DEADLINE-2': 33,
+        'RIGHT-PANEL-SPOTS-2': 31, 'TOP-RIGHT-NOTICE-1': 55, 'RIGHT-PANEL-SPOTS-3': 29,
+        'BOTTOM-RIGHT-DM-DEADLINE-1': 45, 'TOP-BANNER-CHECKS-1': 64, 'BOTTOM-RIGHT-COMPARE-1': 32,
+        'BOTTOM-RIGHT-DM-LINK-3': 45, 'TOP-BANNER-DEADLINE-3': 62, 'RIGHT-PANEL-SPOTS-4': 25,
+        'TOP-TAG-DEADLINE-2': 900, 'BOTTOM-RIGHT-DM-DEADLINE-3': 36, 'BOTTOM-RIGHT-SPOTS-5': 47,
+        'BELOW-BANNER-DEADLINE-1': 'close'
+      },
+      lines: [
+        ['BOTTOM-RIGHT-DM-HELLO-1', 'welcome to the ai', 32],
+        ['TOP-RIGHT-MESSAGE-1', 'richard just got us', 22],
+        ['BOTTOM-RIGHT-DM-HELLO-1', 'does this sound a', 27],
+        ['TOP-RIGHT-MESSAGE-1', '3 questions get answered', 30],
+        ['TOP-RIGHT-MESSAGE-1', 'just for showing up', 25],
+        ['TOP-RIGHT-MESSAGE-1', 'one is for everyone', 27],
+        ['TOP-RIGHT-MESSAGE-1', 'write this down you', 28],
+        ['TOP-RIGHT-MESSAGE-1', 'want to watch richard', 22],
+        ['TOP-RIGHT-MESSAGE-1', 'he hit refresh $21', 23],
+        ['BOTTOM-RIGHT-DM-HELLO-1', 'ever done all the', 27],
+        ['TOP-RIGHT-MESSAGE-1', '$900 million a day', 25],
+        ['TOP-RIGHT-MESSAGE-1', 'over half a million', 27],
+        ['BOTTOM-RIGHT-DM-HELLO-1', 'that $350 000 check', 21],
+        ['TOP-RIGHT-MESSAGE-1', 'firing your boss paying', 26],
+        ['TOP-RIGHT-MESSAGE-1', 'the whole method in', 30],
+        ['TOP-RIGHT-MESSAGE-1', 'want to find a', 20],
+        ['TOP-RIGHT-MESSAGE-1', 'one sale $177 to', 25],
+        ['TOP-RIGHT-MESSAGE-1', 'step 1 done in', 22],
+        ['TOP-RIGHT-MESSAGE-1', 'question 1 does it', 28],
+        ['TOP-RIGHT-MESSAGE-1', 'want to watch ai', 25],
+        ['TOP-RIGHT-MESSAGE-1', 'real person or ai', 21],
+        ['BOTTOM-RIGHT-DM-HELLO-1', 'no camera no editing', 24],
+        ['TOP-RIGHT-MESSAGE-1', 'an ai monk a', 25],
+        ['TOP-RIGHT-MESSAGE-1', 'under 600 followers over', 26],
+        ['TOP-RIGHT-MESSAGE-1', 'lilla s first 3', 27],
+        ['TOP-RIGHT-MESSAGE-1', 'i would rather you', 23],
+        ['TOP-RIGHT-MESSAGE-1', 'question 2 could you', 26],
+        ['TOP-RIGHT-MESSAGE-1', 'zero followers that s', 26],
+        ['BOTTOM-RIGHT-DM-HELLO-1', 'too old not techy', 23],
+        ['TOP-RIGHT-MESSAGE-1', 'got a question of', 24],
+        ['TOP-RIGHT-MESSAGE-1', '3 for 3 it', 25],
+        ['TOP-RIGHT-MESSAGE-1', '$30 million more in', 23],
+        ['BOTTOM-RIGHT-DM-HELLO-1', 'everyone you ve seen', 27],
+        ['TOP-RIGHT-MESSAGE-1', 'the big mystery box', 20],
+        ['TOP-RIGHT-MESSAGE-1', 'to see the one', 22],
+        ['TOP-RIGHT-MESSAGE-1', 'this is the unfair', 23],
+        ['TOP-RIGHT-MESSAGE-1', 'look at what allen', 26],
+        ['TOP-RIGHT-MESSAGE-1', 'you re never doing', 25],
+        ['BOTTOM-RIGHT-DM-HELLO-1', 'stay right here that', 24],
+        ['TOP-RIGHT-MESSAGE-1', '$2 000 off for', 24],
+        ['TOP-RIGHT-MESSAGE-1', 'the risk is on', 34],
+        ['TOP-RIGHT-MESSAGE-1', 'make your first $1', 16],
+        ['TOP-RIGHT-MESSAGE-1', 'action bonuses $7 288', 32],
+        ['TOP-RIGHT-MESSAGE-1', '$20 448 in total', 21],
+        ['TOP-RIGHT-MESSAGE-1', 'your mystery box is', 24],
+        ['TOP-RIGHT-MESSAGE-1', 'type 1 in the', 23],
+        ['BOTTOM-RIGHT-DM-LINK-2', 'type 2 in the', 35],
+        ['TOP-RIGHT-MESSAGE-1', 'type 3 in the', 37],
+        ['BOTTOM-RIGHT-DM-LINK-2', 'the clock is on', 41],
+        ['TOP-RIGHT-MESSAGE-1', 'congratulations renata greg stephanie', 39],
+        ['BOTTOM-RIGHT-DM-LINK-2', 'instant access to all', 37],
+        ['TOP-RIGHT-MESSAGE-1', 'join today and you', 43],
+        ['BOTTOM-RIGHT-DM-LINK-2', 'what s the one', 43],
+        ['TOP-RIGHT-MESSAGE-1', 'ready to join claim', 43],
+        ['BOTTOM-RIGHT-DM-LINK-2', 'quick water break for', 34],
+        ['TOP-RIGHT-MESSAGE-1', 'a homeschooling mom of', 36],
+        ['BOTTOM-RIGHT-DM-LINK-2', 'about $9 000 her', 28],
+        ['BOTTOM-RIGHT-DM-LINK-2', 'what do you have', 36],
+        ['BOTTOM-RIGHT-DM-LINK-2', 'got 30 minutes a', 41],
+        ['TOP-RIGHT-MESSAGE-1', 'card not going through', 41],
+        ['BOTTOM-RIGHT-DM-LINK-2', 'your very first win', 45],
+        ['TOP-RIGHT-MESSAGE-1', 'welcome in mary piotr', 34],
+        ['BOTTOM-RIGHT-DM-LINK-2', 'do the simple steps', 53],
+        ['BOTTOM-RIGHT-DM-LINK-2', 'to these members every', 36],
+        ['TOP-RIGHT-MESSAGE-1', 'welcome in teresa jason', 35],
+        ['BOTTOM-RIGHT-DM-LINK-2', 'from 80 hour weeks', 34],
+        ['BOTTOM-RIGHT-DM-LINK-2', 'if you don t', 32],
+        ['TOP-RIGHT-MESSAGE-1', 'money is not even', 31],
+        ['TOP-RIGHT-MESSAGE-1', '30 minutes left $2', 35],
+        ['TOP-RIGHT-MESSAGE-1', 'patrick noriko rick gary', 36],
+        ['BOTTOM-RIGHT-DM-LINK-2', '7 reasons to say', 34],
+        ['BOTTOM-RIGHT-DM-LINK-2', 'i m answering a', 41],
+        ['TOP-RIGHT-MESSAGE-1', 'about 20 minutes to', 41],
+        ['TOP-RIGHT-MESSAGE-1', 'this is so new', 38],
+        ['TOP-RIGHT-MESSAGE-1', 'nina shawn cindy stacy', 37],
+        ['BOTTOM-RIGHT-DM-LINK-2', 'what s holding you', 41],
+        ['TOP-RIGHT-MESSAGE-1', 'workshop closing in 15', 38],
+        ['TOP-RIGHT-MESSAGE-1', '2 000 five star', 34],
+        ['BOTTOM-RIGHT-DM-LINK-2', 'you have 3 options', 39],
+        ['TOP-RIGHT-MESSAGE-1', 't have to be', 37],
+        ['BOTTOM-RIGHT-DM-LINK-2', 'nobody sends you a', 38],
+        ['TOP-RIGHT-MESSAGE-1', 'workshop closing in 10', 34],
+        ['BOTTOM-RIGHT-DM-LINK-2', 'put your dream number', 36],
+        ['TOP-RIGHT-MESSAGE-1', 'elizabeth sam raquel darren', 36],
+        ['TOP-RIGHT-MESSAGE-1', 'less than 5 minutes', 36],
+        ['BOTTOM-RIGHT-DM-LINK-2', 'a year from now', 30],
+        ['TOP-RIGHT-MESSAGE-1', 'workshop closing $2 000', 38],
+        ['TOP-RIGHT-MESSAGE-1', 'last call thank you', 48]
+      ]
+    }
+  };
+
+  const mine = () => {
+    const s = S(), l = String(typeof s.link === 'function' ? s.link() : s.link || '');
+    return TIMES[s.id] || Object.values(TIMES).find(t => t.link && l.includes(t.link)) || {};
+  };
+  const AFTER = /^(OFFER|TOP-BUTTON|TOP-TAG-DEADLINE|BELOW|TOP-BANNER-(?!STEPS|NEXT)|TOP-RIGHT-(PRICE|NOTES|NOTICE|DEADLINE|SPOTS)|BOTTOM-RIGHT-(DM-(?!HELLO)|SPOTS|COMPARE)|RIGHT-PANEL-(OPEN|DISCOUNT|JOIN|SEAT|DEADLINE|REASONS|OFFER|SPOTS|NEW-MEMBERS))/;
+  const flat = t => String(t || '').toLowerCase().replace(/https?:\S+/g, ' ').replace(/[^a-z0-9$%]+/g, ' ').trim();
+  const kindOf = c => c.startsWith('RIGHT-PANEL') ? 'panel' : c.startsWith('OFFER') ? 'offer' : /^(TOP-BANNER)/.test(c) ? 'above' : c.startsWith('BELOW') ? 'below' : c === 'TOP-BUTTON-1' ? 'button' : c.startsWith('TOP-TAG') ? 'tag' : 'side';
+
+  let sold = false;
+  function stayOf(code, text, typed) {
+    if (typed && typed > 0) return typed;
+    const m = mine(), t = flat(text || '');
+    const l = t && (m.lines || []).find(x => x[0] === code && t.includes(x[1]));
+    if (l) return l[2];
+    const v = (m.stay || {})[code];
+    if (v === 'close') return 86400;
+    if (v && !(t && /TOP-RIGHT-MESSAGE-1$|HELLO-1$|LINK-2$/.test(code))) return v;
+    const k = kindOf(code), n = t ? t.split(' ').length : 14, read = 4 + n / 2.6;
+    if (/button|tag|below/.test(k)) return typed || 86400;
+    if (k === 'offer') return 290;
+    const pastOpen = sold || !!(K() && K().isPastOpen && K().isPastOpen());
+    return Math.round(AFTER.test(code) || pastOpen ? Math.min(60, Math.max(30, read + 12)) : Math.min(40, Math.max(15, read + 12)));
+  }
+
+  const up = new Map(), pend = new Map(), rows = [];
+  D.addEventListener('rk:show', e => {
+    const d = e.detail || {}, c = d.code;
+    if (!c) return;
+    if (up.has(c)) clearTimeout(up.get(c).t);
+    const pStay = pend.get(c);
+    pend.delete(c);
+    const should = pStay || d.should || stayOf(c, '', 0);
+    const row = { piece: c, at: d.time, upMs: Date.now(), upT: d.time, should: should || 0 };
+    rows.push(row);
+    const t = pStay && pStay < 80000 && kindOf(c) !== 'panel'
+      ? setTimeout(() => { row.why = 'its time was up'; if (K()) K().hide(c); }, pStay * 1000)
+      : 0;
+    up.set(c, { row, t });
+  });
+  D.addEventListener('rk:hide', e => {
+    const d = e.detail || {}, u = up.get(d.code);
+    if (!u) return;
+    clearTimeout(u.t);
+    up.delete(d.code);
+    if (d.why === 'hidden' && (!K() || !K().now || K().now().time === 0)) return;
+    const curT = K() && K().now ? K().now().time : null;
+    const wallSec = Math.round((Date.now() - u.row.upMs) / 1000);
+    u.row.stayed = (typeof curT === 'number' && typeof u.row.upT === 'number' && curT >= u.row.upT && Math.abs((curT - u.row.upT) - wallSec) > 2)
+      ? Math.round(curT - u.row.upT)
+      : wallSec;
+    u.row.why = u.row.why || d.why;
+  });
 
   let synced = 0;
   function syncCloseAt() {
     const e = W.ampxCloseAt;
-    if (!e) return;
+    if (!e || !K()) return;
     const q = K().now(), c = q.time != null && q.left > 0 ? q.time + q.left : time((S().clock || {}).close);
     const at = e instanceof Date ? +e : typeof e === 'number' ? (e < 1e12 ? e * 1000 : e) : Date.parse(e);
     if (at > Date.now()) { K().sync(c - (at - Date.now()) / 1000); synced = 1; }
   }
   function box(n, code) {
-    const e = n.parentElement, own = [O.chatRow, O.sticky, O.offer].filter(Boolean).map(s => e.closest(s)).find(Boolean); if (own) return own;
-    const offer = /^OFFER/.test(code), len = n.data.length; let b = e;
-    for (let i = 0; i < 6; i++) { const p = b.parentElement; if (!p || p === D.body || p.querySelector('video,ul.chat_list,iframe')) break; if (offer ? b.querySelector('a,button') : p.textContent.trim().length > len + 40) break; b = p; }
+    const e = n.parentElement, own = [O.chatRow, O.sticky, O.offer].filter(Boolean).map(s => e.closest(s)).find(Boolean);
+    if (own) return own;
+    const offer = /^OFFER/.test(code), len = n.data.length;
+    let b = e;
+    for (let i = 0; i < 6; i++) {
+      const p = b.parentElement;
+      if (!p || p === D.body || p.querySelector('video,ul.chat_list,iframe')) break;
+      if (offer ? b.querySelector('a,button') : p.textContent.trim().length > len + 40) break;
+      b = p;
+    }
     return b;
   }
   const words = (el, n) => {
@@ -50,7 +406,8 @@
 
   function take(n) {
     const cleanData = n.data.replace(ZW, '');
-    const m = cleanData.match(RE); if (!m || !K()) return;
+    const m = cleanData.match(RE);
+    if (!m || !K()) return;
     const full = m[0], code = m[1].toUpperCase(), count = m[2], timer = m[3], hold = m[4];
     if (!K().codes().includes(code)) return;
     const el = box(n, code);
@@ -59,59 +416,49 @@
       return;
     }
     const chat = !!(O.chatRow && el.matches && el.matches(O.chatRow));
-    const fresh = Date.now() - born > O.settle;
+    const curT = K().now ? K().now().time : null;
+    const fresh = (Date.now() - born > O.settle) || (typeof curT === 'number' && curT > 5);
     const text = words(el, n);
     const hadRects = !chat && el.getClientRects().length > 0;
     el.classList.add('rkt-off');
     el.setAttribute('aria-hidden', 'true');
+    if (AFTER.test(code) || (mine().link && text.includes(mine().link))) sold = true;
     if (done.has(el) && chat) return;
     done.add(el);
     syncCloseAt();
     const planHandled = !!(K().hasPlanMatch && K().hasPlanMatch(code, { count, timer, text }));
+    const nowT = K().now ? K().now().time : null;
     if (chat) {
       if (!fresh || planHandled) return;
-      const kind = code.includes('-DM-') ? 'dm' : code.startsWith('RIGHT-PANEL') ? 'panel' : code.startsWith('BOTTOM-RIGHT') ? 'card' : '';
-      const pastOpen = !!(K().isPastOpen && K().isPastOpen());
-      let staySec = +hold || HOLD[kind] || 45;
-      if (pastOpen && (kind === 'card' || code.startsWith('TOP-RIGHT-')) && staySec < 45) staySec = 45;
-      fire(code, { stay: staySec, text, count, _fromTags: true, ...(timer != null ? { timer } : {}) });
+      fire(code, { stay: stayOf(code, text, +hold), text, count, _fromTags: true, ...(timer != null ? { timer } : {}) });
       return;
     }
     if (planHandled) {
-      held.set(el, { full, code, goneAt: 0, hadRects, planHandled: true });
+      held.set(el, { full, code, goneAt: 0, hadRects, planHandled: true, bornMs: Date.now(), bornT: nowT });
       return;
     }
-    // Check if an identical active sticky/offer was briefly unmounted or hidden by Vue (<950ms) so it doesn't re-animate
     for (const [oldEl, oldV] of held.entries()) {
       if (oldEl !== el && oldV.full === full && oldV.goneAt && Date.now() - oldV.goneAt < 950) {
         held.delete(oldEl);
-        const prevHeld = held.get(el);
-        if (prevHeld && prevHeld.code && prevHeld.code !== code && !prevHeld.planHandled && !(prevHeld.code === 'TOP-BUTTON-1' && K().isPastOpen && K().isPastOpen())) {
-          const stillUsed = [...held.entries()].some(([kEl, kV]) => kEl !== el && kV.code === prevHeld.code);
-          if (!stillUsed) K().hide(prevHeld.code);
-        }
-        held.set(el, { full, code, goneAt: 0, hadRects: hadRects || oldV.hadRects });
+        held.set(el, { full, code, goneAt: 0, hadRects: hadRects || oldV.hadRects, bornMs: oldV.bornMs, bornT: oldV.bornT });
         return;
       }
     }
-    // If this sticky/offer container previously held a DIFFERENT tag code, hide the previous code ONLY if it isn't schedule-managed or persistent TOP-BUTTON-1!
-    const prevHeld = held.get(el);
-    if (prevHeld && prevHeld.code && prevHeld.code !== code && !prevHeld.planHandled && !(K().isPlanActive && K().isPlanActive(prevHeld.code)) && !(prevHeld.code === 'TOP-BUTTON-1' && K().isPastOpen && K().isPastOpen())) {
-      const stillUsed = [...held.entries()].some(([kEl, kV]) => kEl !== el && kV.code === prevHeld.code);
-      if (!stillUsed) K().hide(prevHeld.code);
-    }
-    held.set(el, { full, code, goneAt: 0, hadRects });
-    fire(code, { stay: +hold || 86400, text, count, _fromTags: true, ...(timer != null ? { timer } : {}) });
+    held.set(el, { full, code, goneAt: 0, hadRects, bornMs: Date.now(), bornT: nowT });
+    fire(code, { stay: stayOf(code, text, +hold), text, count, _fromTags: true, ...(timer != null ? { timer } : {}) });
   }
+
   function fire(code, o) {
     if (!o.text) delete o.text;
     if (!o.count) delete o.count;
-    const ok = K().fire(code, o);
+    pend.set(code, o.stay);
+    const ok = K().fire(code, kindOf(code) === 'panel' ? o : { ...o, stay: o.stay || 86400 });
+    if (!ok) pend.delete(code);
     log.push({ code, ok, ...o });
     return ok;
   }
+
   function scanList(nodes) {
-    // If multiple chat RIGHT-PANEL-* tags arrive in the exact same DOM batch (e.g. tab wake-up burst), mark older ones consumed so only the latest panel fires
     const chatPanels = [];
     for (const x of nodes) {
       const pEl = x.parentElement;
@@ -131,19 +478,22 @@
     }
     nodes.forEach(x => { if (x.parentElement && !x.parentElement.closest('.rk,script,style,textarea')) take(x); });
   }
+
   function scan(root) {
     if (!root) return;
     if (root.nodeType === 3) return root.data.includes('[') && root.parentElement && !root.parentElement.closest('.rk,script,style,textarea') && take(root);
     if (root.nodeType !== 1 || root.closest('.rk,script,style,textarea')) return;
-    const w = D.createTreeWalker(root, 4), l = []; let t;
+    const w = D.createTreeWalker(root, 4), l = [];
+    let t;
     while ((t = w.nextNode())) if (t.data.includes('[')) l.push(t);
     scanList(l);
   }
+
   function ended() {
     const nowMs = Date.now();
+    const curT = K() && K().now ? K().now().time : null;
     held.forEach((v, el) => {
       if (stillLive(el, v)) { v.goneAt = 0; return; }
-      // If element still exists in DOM with empty/different text, it was explicitly cleared or replaced -> drop immediately!
       const textStillThere = el.isConnected && el.textContent.replace(ZW, '').includes(v.full);
       const transient = !el.isConnected || textStillThere;
       if (transient && !v.goneAt) {
@@ -155,14 +505,29 @@
       held.delete(el);
       done.delete(el);
       el.classList.remove('rkt-off');
+      const wallHad = Math.round((nowMs - (v.bornMs || nowMs)) / 1000);
+      const had = (typeof curT === 'number' && typeof v.bornT === 'number' && curT >= v.bornT && Math.abs((curT - v.bornT) - wallHad) > 2)
+        ? Math.round(curT - v.bornT)
+        : wallHad;
+      const u = up.get(v.code);
+      if (u) u.row.everwebinarHadIt = had;
+      else {
+        for (let i = rows.length - 1; i >= 0; i--) {
+          if (rows[i].piece === v.code && rows[i].everwebinarHadIt == null) { rows[i].everwebinarHadIt = had; break; }
+        }
+      }
       if (v.planHandled || (K().isPlanActive && K().isPlanActive(v.code)) || (v.code === 'TOP-BUTTON-1' && K().isPastOpen && K().isPastOpen())) return;
+      // In 3.3, non-offer pieces hold for their stayOf() duration instead of dropping early when EverWebinar clears its singleton sticky!
+      if (!/^OFFER/.test(v.code) && u && u.t) return;
       const now = K().now().showing;
       const aside = K().now().aside || {};
       if ((Object.values(now).includes(v.code) || Object.values(aside).includes(v.code)) && ![...held.values()].some(x => x.code === v.code)) {
+        if (u) u.row.why = /^OFFER/.test(v.code) ? 'its offer ended' : 'ended';
         K().hide(v.code);
       }
     });
   }
+
   function start() {
     if (!K() || !D.body) return setTimeout(start, 120);
     scan(D.body);
@@ -185,7 +550,8 @@
             const n = m.addedNodes[j];
             if (n.nodeType === 3) { if (n.data && n.data.includes('[')) batch.push(n); }
             else if (n.nodeType === 1 && !n.closest('.rk,#zm-app,script,style,textarea')) {
-              const w = D.createTreeWalker(n, 4); let t;
+              const w = D.createTreeWalker(n, 4);
+              let t;
               while ((t = w.nextNode())) if (t.data.includes('[')) batch.push(t);
             }
           }
@@ -194,7 +560,32 @@
       if (batch.length) scanList(batch);
       if (extMut && held.size > 0 && !q) q = setTimeout(() => { q = 0; ended(); }, 60);
     }).observe(D.body, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['class', 'style', 'hidden'] });
-    W.RoomKitTags = { log, scan: () => scan(D.body), held: () => [...held.values()].map(v => v.full), synced: () => !!synced };
+
+    const report = () => {
+      const f = t => t == null ? '' : [t / 3600 | 0, t / 60 % 60 | 0, t % 60 | 0].map(x => String(x).padStart(2, '0')).join(':');
+      const o = rows.map(r => ({
+        piece: r.piece,
+        wentUp: f(r.at),
+        stayedUp: r.stayed == null ? 'still up' : r.stayed,
+        shouldStay: r.should >= 80000 ? 'to the end' : r.should,
+        whyItLeft: r.why || '',
+        everwebinarHadIt: r.everwebinarHadIt == null ? '' : r.everwebinarHadIt
+      }));
+      if (console.table) console.table(o);
+      return o;
+    };
+    const clearReport = () => { rows.length = 0; up.clear(); pend.clear(); };
+    W.RoomKitTags = {
+      version: '3.3.0',
+      report,
+      clearReport,
+      times: () => (mine().link || 'NO TIMES FOUND FOR THIS ROOM'),
+      stayOf,
+      log,
+      scan: () => scan(D.body),
+      held: () => [...held.values()].map(v => v.full),
+      synced: () => !!(synced || (K() && K().now && K().now().time != null))
+    };
   }
   start();
 })();
