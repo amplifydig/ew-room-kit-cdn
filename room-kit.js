@@ -3531,7 +3531,7 @@ function secs(v, c = cfg, unitIfBare = 's') {
     const val = parseFloat(raw);
     return unitIfBare === 'm' ? val * 60 : val;
   }
-  const m = raw.match(/^(open|close)?\s*([+-])?\s*([\d:]+)?$/i);
+  const m = raw.match(/^(open|close)?\s*([+-])?\s*(\d+(?::\d+)*(?:\.\d+)?)?$/i);
   if (!m) return null;
   const n = m[3] ? m[3].split(':').reduce((a, b) => a * 60 + (+b || 0), 0) : 0;
   if (!m[1]) return m[3] ? n : null;
@@ -3615,7 +3615,7 @@ function pieceLeft(p) {
   if (p && p.timerSec != null) {
     const isAutoSource = !!(p._fromNative || (p.item && (p.item._fromTags || p.item.i != null)));
     // 1) If scheduled `at + timerSec` targets workshop close (within 30s), lock 1:1 directly to `Math.floor(timerRem)` so every timer matches the burned-in video countdown to the exact second!
-    if (timerRem != null && p.explicitAt != null && c != null && Math.abs((p.explicitAt + p.timerSec) - c) <= 30) {
+    if (timerRem != null && p.explicitAt != null && ((c != null && Math.abs((p.explicitAt + p.timerSec) - c) <= 30) || (tEnd != null && Math.abs((p.explicitAt + p.timerSec) - tEnd) <= 30))) {
       p._lockedVideo = true;
       return Math.floor(timerRem);
     }
@@ -4251,6 +4251,7 @@ function fit(root, m) {
 /* ---------- putting a piece up ---------- */
 const alive = p => live[p.spot] === p;
 function clocks(root, p) {
+  if (p && p._syncNpClock) p._syncNpClock();
   if (!root) return;
   const l = pieceLeft(p), sSec = Math.max(0, Math.ceil(l) | 0), t = ms(sSec), isLong = t.length > 5;
   // Flip-clock (.dg4): < 60 min (0..3599s) shows 4-tile MM:SS; >= 60 min (3600s+) shows 5-tile H:MM:SS matching [data-clk]/[data-tx] 1:1 everywhere!
@@ -4455,6 +4456,7 @@ function build(p) {
             }
           }
         };
+        p._syncNpClock = syncNpClock;
         syncNpClock();
         a.every(250, syncNpClock);
       }
@@ -4662,6 +4664,7 @@ function show(code, { item = {}, stay, quiet = false, row = null, at = null, for
     timerSec,
     explicitAt,
     _fromNative: !!fromNative,
+    _fromPlainSticky: !!(item && item._fromPlainSticky),
     bornT: initBornT,
     still: still || quiet,
     timers: [], ivs: [],
@@ -4767,8 +4770,8 @@ function crowd() {
   }
   if (live.dm && live.pin && cfg.room.allowPinAndDm !== true) {
     const older = (live.pin._fromPlainSticky && !live.dm._fromPlainSticky) ? 'pin' : (live.dm.born < live.pin.born ? 'dm' : 'pin');
-    setTimeout(() => { if (live.dm && live.pin) drop(older, 'one at a time'); }, 0);
-    if (older === 'pin' && n) n.hidden = true;
+    drop(older, 'one at a time', true);
+    return;
   }
 
   // If OFFER-CARD is visible and a Bottom-Right DM just appeared or closed on a <820px tall screen, rebuild OFFER-CARD smoothly between compact-horizontal and tall-vertical!
@@ -5094,10 +5097,11 @@ function syncNativeSources(stickies, offerObj) {
           }
         }
       } else if (cfg.nativeStickies !== false) {
-        // Untagged EverWebinar sticky -> render cleanly as TOP-RIGHT-MESSAGE-1 unless a scheduled/tagged deadline card owns 'pin'
+        // Untagged EverWebinar sticky -> render cleanly as TOP-RIGHT-MESSAGE-1 unless a panel, DM, or scheduled/tagged card owns the right column!
         const pCur = live.pin;
-        if (pCur && pCur.code !== 'TOP-RIGHT-MESSAGE-1' && !pCur._fromPlainSticky) continue;
-        const opts = { from: cfg.stickySender || 'Workshop Team', text: txt };
+        const schedRightBusy = plan.some(x => (x.spot === 'pin' || (x.spot === 'dm' && cfg.room.allowPinAndDm !== true)) && x.at <= curT && curT < x.to && allowed(x.code));
+        if (live.panel || (live.dm && cfg.room.allowPinAndDm !== true) || schedRightBusy || (pCur && pCur.code !== 'TOP-RIGHT-MESSAGE-1' && !pCur._fromPlainSticky)) continue;
+        const opts = { from: cfg.stickySender || 'Workshop Team', text: txt, _fromPlainSticky: true };
         const sig = 'PLAIN_STICKY|' + txt;
         seenSpots.add('pin');
         nativeLatch.pin = { sig, code: 'TOP-RIGHT-MESSAGE-1', opts, until: Infinity, plain: true, missingSince: 0 };

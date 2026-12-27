@@ -4,7 +4,7 @@ window.ROOM_KIT_SETTINGS = {
   id: 'ic-ai-arbitrage',
   enabled: true,
   motion: 'always',
-  assets: 'https://cdn.jsdelivr.net/gh/amplifydig/ew-room-kit-cdn@v3.2.10/', // web address of the hosted "dist" folder, ending in /
+  assets: 'https://cdn.jsdelivr.net/gh/amplifydig/ew-room-kit-cdn@v3.2.11/', // web address of the hosted "dist" folder, ending in /
 
   /* ============ SWAP THESE FOR EVERY PROJECT ============ */
   attendee: {
@@ -65,7 +65,7 @@ window.ROOM_KIT_SETTINGS = {
   clock: {
     open: '1:22:47',
     close: '2:33:54',
-    timerEnd: '2:33:54',
+    timerEnd: '2:33:53.8',
     showUnder: '60:00',
     read: function () {
       if (typeof window.__ZM_VIDEO_SEC === 'function') return window.__ZM_VIDEO_SEC();
