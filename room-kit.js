@@ -158,7 +158,7 @@ const LINKTEXT = () => {
 const asset = p => !p ? '' : (/^(https?:|data:|blob:|\/)/.test(p) ? p : BASE + p);
 const A = n => asset('assets/img/' + n + '.webp');
 const ms = s => {
-  s = Math.max(0, Math.ceil(s) | 0);
+  s = Math.max(0, Math.floor(s) | 0);
   const p = n => String(n).padStart(2, '0');
   if (s >= 3600) return (s / 3600 | 0) + ':' + p((s % 3600) / 60 | 0) + ':' + p(s % 60);
   return p(s / 60 | 0) + ':' + p(s % 60);
@@ -1573,7 +1573,7 @@ const CUP=(n,cx,cy,rx,ry,mx)=>{const R=n<=3?1:n<=10?2:n<=18?3:n<=32?4:5,c=[];let
     }
     // src/plus/css.js
 /* Built from the approved designs. One style sheet per design family, used only inside its own box. */
-const FRAME = ":host{color:#fff}#w{position:relative;width:100%;overflow:hidden;contain:layout paint}#w.panel{position:absolute;inset:0;animation:np-side .7s cubic-bezier(.16,1,.3,1) both}#w.pin,#w.above{animation:np-down .5s cubic-bezier(.22,1,.36,1) both}#w.dm{animation:np-up .5s cubic-bezier(.22,1,.36,1) both}#w.pin,#w.dm,#w.above{overflow:visible;contain:none}\n#w.panel.out{animation:none;transform:translateX(105%);opacity:0;transition:transform .5s ease-in,opacity .5s}\n#r,#b{position:absolute;left:0;top:0;transform-origin:0 0}#r{z-index:1}#b{z-index:0;filter:blur(22px) saturate(1.05);pointer-events:none}#b *{animation-duration:.001s!important;animation-delay:0s!important}\n#r.fx{-webkit-mask:linear-gradient(90deg,transparent,#000 12px,#000 calc(100% - 12px),transparent);mask:linear-gradient(90deg,transparent,#000 12px,#000 calc(100% - 12px),transparent)}#r.fy{-webkit-mask:linear-gradient(transparent,#000 12px,#000 calc(100% - 12px),transparent);mask:linear-gradient(transparent,#000 12px,#000 calc(100% - 12px),transparent)}\n#w.still,#w.still *,#w.still ::before,#w.still ::after{animation-duration:.001s!important;animation-delay:0s!important;animation-iteration-count:1!important}\na:focus-visible{outline:3px solid #fff;outline-offset:2px}\n@keyframes np-side{from{transform:translateX(100%)}}@keyframes np-down{from{opacity:0;transform:translateY(-16px)}}@keyframes np-up{from{opacity:0;transform:translateY(16px)}}";
+const FRAME = ":host{color:#fff}#w{position:relative;width:100%;overflow:hidden;contain:layout paint}#w.panel{position:absolute;inset:0;animation:np-side .7s cubic-bezier(.16,1,.3,1) both}#w.panel.bleed .q{overflow:visible!important;border-radius:0!important;background:none!important}#w.panel.bleed .q>.edge{display:none!important}#w.panel.bleed .rays{inset:auto!important;left:-140%!important;width:380%!important;top:calc(38% - 1300px)!important;height:2600px!important;-webkit-mask:radial-gradient(closest-side,#000 18%,transparent 92%)!important;mask:radial-gradient(closest-side,#000 18%,transparent 92%)!important}#w.pin,#w.above{animation:np-down .5s cubic-bezier(.22,1,.36,1) both}#w.dm{animation:np-up .5s cubic-bezier(.22,1,.36,1) both}#w.pin,#w.dm,#w.above{overflow:visible;contain:none}\n#w.panel.out{animation:none;transform:translateX(105%);opacity:0;transition:transform .5s ease-in,opacity .5s}\n#r,#b{position:absolute;left:0;top:0;transform-origin:0 0}#r{z-index:1}#b{z-index:0;filter:blur(22px) saturate(1.05);pointer-events:none}#b *{animation-duration:.001s!important;animation-delay:0s!important}\n#r.fx{-webkit-mask:linear-gradient(90deg,transparent,#000 12px,#000 calc(100% - 12px),transparent);mask:linear-gradient(90deg,transparent,#000 12px,#000 calc(100% - 12px),transparent)}#r.fy{-webkit-mask:linear-gradient(transparent,#000 12px,#000 calc(100% - 12px),transparent);mask:linear-gradient(transparent,#000 12px,#000 calc(100% - 12px),transparent)}\n#w.still,#w.still *,#w.still ::before,#w.still ::after{animation-duration:.001s!important;animation-delay:0s!important;animation-iteration-count:1!important}\na:focus-visible{outline:3px solid #fff;outline-offset:2px}\n@keyframes np-side{from{transform:translateX(100%)}}@keyframes np-down{from{opacity:0;transform:translateY(-16px)}}@keyframes np-up{from{opacity:0;transform:translateY(16px)}}";
 const CSS = {
 "WC": ".q,.q *{box-sizing:border-box}\n.q{position:relative;overflow:hidden;background:var(--b);background:radial-gradient(75% 42% at 50% 47%,color-mix(in srgb,var(--c) 78%,transparent),transparent),var(--b);font-family:RKArchivo;color:#fff;isolation:isolate;-webkit-font-smoothing:antialiased;line-height:1}\n.q .im{position:absolute;max-width:none;z-index:0;-webkit-mask:linear-gradient(transparent,#000 14%,#000 88%,transparent)}\n.q .im.sd{-webkit-mask:linear-gradient(transparent,#000 14%,#000 88%,transparent),linear-gradient(90deg,transparent,#000 24%,#000 76%,transparent);-webkit-mask-composite:source-in;mask-composite:intersect}\n.sh{position:absolute;inset:0;z-index:1;background:linear-gradient(rgba(0,0,0,.55),transparent 27%,transparent 66%,rgba(0,0,0,.8) 84%,#000);background:linear-gradient(color-mix(in srgb,var(--b) 78%,transparent),transparent 27%,transparent 66%,color-mix(in srgb,var(--b) 88%,transparent) 84%,var(--b))}\n.k{position:absolute;left:0;right:0;z-index:3}\n.L{display:block;width:max-content;margin:0 auto;white-space:nowrap;font-weight:900;line-height:1;text-box:trim-both cap alphabetic;padding:.16em .04em;margin-block:-.16em;letter-spacing:-.02em;word-spacing:.05em;text-transform:uppercase;color:transparent;background:var(--g);-webkit-background-clip:text;background-clip:text;filter:drop-shadow(0 .022em 0 var(--e)) drop-shadow(0 .1em .16em rgba(0,0,0,.42));animation:qsl .7s cubic-bezier(.22,1,.36,1) both}\n.L+.L{margin-top:calc(-.16em + var(--gp,13px))}\n.g{--g:linear-gradient(180deg,#fffdf0 14%,#ffe690 38%,#ffbe32 58%,#ffd768 72%,#fff0b8 88%)}\n.w{--g:linear-gradient(180deg,#fff 26%,var(--t) 90%)}\n.L.n{color:#0b1c52;background:none;filter:none;-webkit-text-fill-color:#0b1c52}\n.rw{position:absolute;left:20px;right:20px;z-index:3;display:grid;gap:11px}\n.rw>div{display:grid;grid-template-columns:62px minmax(0,1fr) auto;align-items:center;height:72px;background:linear-gradient(180deg,#fff,#e8eeff);border:2.5px solid #ffc93c;border-radius:16px;overflow:hidden;box-shadow:0 9px 18px rgba(0,0,0,.35);animation:rin .5s cubic-bezier(.22,1,.36,1) both}\n.rw .ic{align-self:stretch;display:grid;place-items:center;background:radial-gradient(circle at 50% 40%,#3f86ff,#0c37b4)}\n.rw .ic img{width:50px;height:50px;object-fit:contain}\n.rw p{margin:0;padding:0 6px 0 13px;display:grid;justify-items:center}\n.rw u{width:36px;height:36px;margin-right:12px;border-radius:50%;background:linear-gradient(180deg,#ff3f4b,#c80a18);display:grid;place-items:center}\n.rw u svg{width:18px;height:18px}\n.m .rw{left:16px;right:16px;gap:7px}\n.m .rw>div{height:48px;border-radius:12px;grid-template-columns:46px minmax(0,1fr) auto}\n.m .rw .ic img{width:36px;height:36px}\n.m .rw u{width:27px;height:27px;margin-right:9px}\n.q img{display:block}\n.L,.B{will-change:transform}\n@keyframes qsl{from{opacity:0;transform:translateY(18px) scale(.95)}to{opacity:1;transform:none}}\n@keyframes rin{from{opacity:0;transform:translateX(60px)}}",
 "CF": ".q,.q *{box-sizing:border-box}\n.q{position:relative;overflow:hidden;background:var(--b);background:radial-gradient(75% 42% at 50% 47%,color-mix(in srgb,var(--c) 78%,transparent),transparent),var(--b);font-family:RKArchivo;color:#fff;isolation:isolate;-webkit-font-smoothing:antialiased;line-height:1}\n.L{display:block;width:max-content;margin:0 auto;white-space:nowrap;font-weight:900;line-height:1;text-box:trim-both cap alphabetic;padding:.16em .04em;margin-block:-.16em;letter-spacing:-.02em;word-spacing:.05em;text-transform:uppercase;color:transparent;background:var(--g);-webkit-background-clip:text;background-clip:text;filter:drop-shadow(0 .022em 0 var(--e)) drop-shadow(0 .1em .16em rgba(0,0,0,.42));animation:qsl .7s cubic-bezier(.22,1,.36,1) both}\n.L+.L{margin-top:calc(-.16em + var(--gp,13px))}\n.g{--g:linear-gradient(180deg,#fffdf0 14%,#ffe690 38%,#ffbe32 58%,#ffd768 72%,#fff0b8 88%)}\n.w{--g:linear-gradient(180deg,#fff 26%,var(--t) 90%)}\n.bx{position:absolute;z-index:3;display:flex;flex-direction:column;justify-content:center;align-items:center}\n.bx .L,.vs .L{margin-inline:0;align-self:center;justify-self:center}\n.L,.B{will-change:transform}\n.bt{border-radius:0;font-family:RKInter}\n.bt .ln{display:grid;justify-items:center}\n.bt .i{font:900 40px/1 RKInter;letter-spacing:-.035em;margin-right:.035em;white-space:nowrap;text-box:trim-both cap alphabetic}\n.bt .z{position:absolute;z-index:3;display:grid;place-content:center;justify-items:center}\n.bt .edge{position:absolute;inset:0;border-radius:inherit;border:1.5px solid rgba(255,255,255,.22);z-index:8;pointer-events:none}\n.bt .L{font-family:RKArchivo}\n.cf08{background:radial-gradient(90% 60% at 50% 50%,#ff5a4a,#c30d1c 55%,#5d040c)!important}\n.cf08 .blk{position:absolute;z-index:3;animation:cfroll .7s cubic-bezier(.22,1,.36,1) both;filter:drop-shadow(0 16px 18px rgba(50,0,4,.55))}\n.cf08 .tf{position:absolute;left:0;right:0;top:0;clip-path:polygon(24px 0,calc(100% - 24px) 0,100% 100%,0 100%)}\n.cf08 .ff8{position:absolute;left:0;right:0;border-radius:0 0 14px 14px;box-shadow:inset 0 3px 0 rgba(255,255,255,.65),inset 0 -8px 0 rgba(0,0,0,.28)}\n.cf08 .skw i{display:block;width:100%;height:100%;border-radius:9px;background:#ff2b3a;box-shadow:0 2px 4px rgba(0,0,0,.5);transform:rotate(-4deg);animation:cfsk .35s both}\n.cf08 .skw{place-content:stretch;justify-items:stretch;z-index:4}\n@keyframes qsl{from{opacity:0;transform:translateY(18px) scale(.95)}to{opacity:1;transform:none}}\n@keyframes btdraw{from{stroke-dashoffset:var(--d)}}\n@keyframes cfroll{from{opacity:0;transform:perspective(900px) rotateX(70deg) translateY(-30px)}}\n@keyframes cfsk{from{transform:rotate(-4deg) scaleX(0)}}",
@@ -1668,7 +1668,7 @@ const low = (s) => s.replace(/^./, (c) => c.toUpperCase());
 
 /* what every piece can use, all from the settings file */
 const words = (a) => {
-  const w = (CFG.offer && CFG.offer.words) || {}, n = a.count || PJ.spotsLeft || PJ.spots, L = Math.ceil(a.left());
+  const w = (CFG.offer && CFG.offer.words) || {}, n = a.count || PJ.spotsLeft || PJ.spots, L = Math.max(0, Math.floor(a.left()));
   return { name: a.name(), link: LINK(), st: w.steps || [], need: (w.noNeed || []).map((x) => x[0]), ic: (w.noNeed || []).map((x) => x[1]), all: w.allYouNeed, time: w.time || [], ai: w.ai || [], get: w.includes || [],
     off: PJ.discount.replace(/\s*off\s*$/i, ''), n: PJ.bonuses, val: PJ.bonusValue, gb: PJ.days + '-day guarantee', low: low(PJ.priceWords || ''), now: PJ.priceNow, was: PJ.priceFull,
     spots: n, s2: n, s3: n, tot: Math.max(PJ.spots, n), clk: ms(L) };
@@ -1681,25 +1681,54 @@ function plus(a, tag) {
   sh.innerHTML = `<style>${px(CSS[lane])}${FRAME}</style><div id="w" class="${spot}${a.still ? ' still' : ''}"><div id="b"></div><div id="r">${html}</div></div>`;
   const w = sh.getElementById('w'), r = sh.getElementById('r'), b = sh.getElementById('b'), q = r.firstElementChild, W0 = q.offsetWidth, H0 = q.offsetHeight;
   FIT2(r);
+  if (panel) {
+    ['--b', '--c', '--e', '--t'].forEach((p) => { const v = q.style.getPropertyValue(p); if (v) w.style.setProperty(p, v); });
+    const qCs = getComputedStyle(q), qBg = qCs.background;
+    w.style.background = (qBg && qBg !== 'rgba(0, 0, 0, 0)' && !/^none\b/.test(qBg)) ? qBg : ((qCs.backgroundImage && qCs.backgroundImage !== 'none' ? qCs.backgroundImage + ',' : '') + (qCs.backgroundColor || '#04123f'));
+    w.classList.add('bleed');
+  }
   const lay = () => {
     const W = panel ? a.side.offsetWidth : box.clientWidth, H = panel ? a.side.offsetHeight : 0; if (!W) return;
     let k = panel ? Math.min(W / W0, H / H0) : W / W0;
-    if (panel) { const c = Math.max(W / W0, H / H0); if (c / k < 1.03) k = c; } /* almost the exact shape: fill it, the few pixels past the edge are only background */
+    if (panel) { const c = Math.max(W / W0, H / H0); if (c / k < 1.036) k = c; } /* almost the exact shape: fill it, the few pixels past the edge are only background */
     if (spot === 'above' && !m) k = Math.min(k, 1, a.free ? a.free() / H0 : 1);
     const x = (W - W0 * k) / 2, y = panel ? (H - H0 * k) / 2 : 0; r.style.transform = `translate(${x.toFixed(2)}px,${y.toFixed(2)}px) scale(${k.toFixed(5)})`; r.style.width = W0 + 'px';
     if (!panel) { w.style.height = box.style.height = (H0 * k).toFixed(2) + 'px'; return; }
-    /* a column that isn't the exact shape: the same picture, soft, fills the edges. No words are in it, and the piece itself is never stretched */
-    const gap = Math.max(x, y); r.className = gap > 2 ? (x > y ? 'fx' : 'fy') : ''; if (gap <= 2) { b.innerHTML = ''; return; }
-    if (!b.firstChild) { const c = q.cloneNode(true); c.querySelectorAll('.B,.k,.L,[data-fit],[data-t],svg').forEach((e) => { e.style.visibility = 'hidden'; }); b.appendChild(c); w.style.background = getComputedStyle(q).backgroundColor; }
-    const zx = W / W0 * 1.16, zy = H / H0 * 1.16; b.style.cssText = `width:${W0}px;height:${H0}px;transform:translate(${((W - W0 * zx) / 2).toFixed(1)}px,${((H - H0 * zy) / 2).toFixed(1)}px) scale(${zx.toFixed(4)},${zy.toFixed(4)})`;
+    r.className = ''; b.innerHTML = '';
+    const padX = Math.max(0, (W / k - W0) / 2), padY = Math.max(0, (H / k - H0) / 2);
+    q.querySelectorAll(':scope>.sh').forEach((el) => { el.style.inset = `${(-padY - 2).toFixed(1)}px ${(-padX - 2).toFixed(1)}px`; });
+    q.querySelectorAll(':scope>.pp').forEach((el) => { el.style.inset = `${(-padY - 2).toFixed(1)}px ${(-padX - 2).toFixed(1)}px 0 ${(-padX - 2).toFixed(1)}px`; });
+    q.querySelectorAll(':scope>.b3').forEach((el) => { el.style.left = `${(-padX - 1).toFixed(1)}px`; el.style.right = `${(-padX - 1).toFixed(1)}px`; });
+    if (q.classList.contains('df03')) {
+      const hdr = q.querySelector(':scope>.hdr'), bm = q.querySelector(':scope>img.p');
+      if (hdr) {
+        hdr._h0 = hdr._h0 || parseFloat(hdr.style.height) || (m ? 56 : 92);
+        hdr.style.left = `${(-padX - 1).toFixed(1)}px`; hdr.style.top = `${(-padY - 1).toFixed(1)}px`;
+        hdr.style.width = `${(W0 + padX * 2 + 2).toFixed(1)}px`; hdr.style.height = `${(hdr._h0 + padY + 1).toFixed(1)}px`;
+        hdr.style.paddingTop = `${padY.toFixed(1)}px`;
+      }
+      if (bm && (padX > 0 || padY > 0)) {
+        bm._t0 = bm._t0 != null ? bm._t0 : (parseFloat(bm.style.top) || -10);
+        bm._h0 = bm._h0 || parseFloat(bm.style.height) || (m ? 764 : 914);
+        bm.style.top = `${(bm._t0 - padY).toFixed(1)}px`; bm.style.height = `${(bm._h0 + padY * 2).toFixed(1)}px`;
+      }
+    }
+    if (q.classList.contains('hf06')) {
+      const red = q.querySelector(':scope>.red');
+      if (red) {
+        red._h0 = red._h0 || parseFloat(red.style.height) || ((m ? 512 : 900) - (m ? 206 : 396));
+        red.style.left = `${(-padX - 1).toFixed(1)}px`; red.style.width = `${(W0 + padX * 2 + 2).toFixed(1)}px`;
+        red.style.height = `${(red._h0 + padY + 2).toFixed(1)}px`;
+      }
+    }
   };
   lay(); a.relay = lay;
   sh.querySelectorAll('a').forEach((e) => { e.dataset.rkCode = tag; });
   sh.querySelectorAll('img').forEach((i) => i.addEventListener('error', () => { i.style.visibility = 'hidden'; }, { once: true }));
-  /* the clocks inside follow the real one (supports both MM:SS and H:MM:SS >= 60m) */
+  /* the clocks inside follow the real one at 20Hz via engine syncNpClock (supports both MM:SS and H:MM:SS >= 60m) */
   const T = [...sh.querySelectorAll('#r [data-t]')].filter((e) => !e.children.length && /^\d+(?::\d\d)+$/.test(e.textContent.trim())), M = [...sh.querySelectorAll('#r [data-min]')].filter((e) => !e.children.length && /^\d+$/.test(e.textContent.trim()));
-  const tick = () => { const l = a.left(), t = ms(Math.ceil(l)), u = String(Math.max(1, Math.ceil(l / 60))); T.forEach((e) => { if (e.textContent !== t) e.textContent = t; }); M.forEach((e) => { if (e.textContent !== u) e.textContent = u; }); };
-  if (T.length || M.length) { tick(); a.every(250, tick); }
+  const tick = () => { const l = Math.max(0, a.left()), t = ms(l), u = String(Math.max(1, Math.floor(l / 60))); T.forEach((e) => { if (e.textContent !== t) e.textContent = t; }); M.forEach((e) => { if (e.textContent !== u) e.textContent = u; }); };
+  if (T.length || M.length) { tick(); a.every(80, tick); }
   if (panel) a.after(a.stay, () => { w.classList.add('out'); a.after(520, a.done); });
 }
 
@@ -2142,7 +2171,7 @@ const SHOWQ = (api, p0) => {
     api.room.querySelectorAll('.cfx i').forEach((e) => e.style.setProperty('--dl', parseFloat(e.style.getPropertyValue('--dl')) + p.cd + 's'));
   let o = '';
   const tick = () => {
-    const l = api.left(),
+    const l = Math.max(0, Math.floor(api.left())),
       s = api.ms(l);
     if (s == o) return;
     const lenChanged = o && (s.length > 5) !== (o.length > 5);
@@ -2151,11 +2180,11 @@ const SHOWQ = (api, p0) => {
       e.textContent = s;
       e.toggleAttribute('data-long', s.length > 5);
     });
-    P.querySelectorAll('[data-sec]').forEach((e) => (e.textContent = Math.ceil(l)));
+    P.querySelectorAll('[data-sec]').forEach((e) => (e.textContent = l));
     if (lenChanged) lay();
   };
   tick();
-  api.every(200, tick);
+  api.every(60, tick);
   const ct = P.querySelector('[data-cnt]');
   if (ct) {
     ct.textContent = AMT(0);
@@ -2406,7 +2435,7 @@ piece(
   'Minutes left tag, counts down',
   (a) =>
     a.tag(
-      `<div class="fk9 ts a">${CLK9}<span>${+a.under() > 60 ? "" : "ONLY "}<span data-min>${a.under()}</span> <var data-mq>${a.mobile ? 'MIN' : 'MINUTES'}</var> LEFT</span></div>`,
+      `<div class="fk9 ts a">${CLK9}<span>${+a.min() > 60 ? "" : "ONLY "}<span data-min>${a.min()}</span> <var data-mq>${a.mobile ? 'MIN' : (a.min() === 1 ? 'MINUTE' : 'MINUTES')}</var> LEFT</span></div>`,
     ),
   { num: 24 },
 );
@@ -2952,7 +2981,7 @@ piece(
       pSpans = `${PJ.bonuses > 0 ? '<span>+ {n} {BonW}</span>' : ''}${PJ.days > 0 ? '<span>+ {Guar}</span>' : ''}`;
     a.slot('pin').style.paddingTop = (m ? 8 : 10) + 'px';
     a.slot('pin').innerHTML =
-      `<div class="fk9 cd pl6 pl11"><div class="tp16"><b class="l">WORKSHOP<br>CLOSES IN</b><span class="dg4"><span class="dgh" hidden></span>${[0, 1, ':', 2, 3].map((i) => (i == ':' ? '<i>:</i>' : `<b data-dg="${i}">0</b>`)).join('')}</span></div><div class="bd6"><h3 data-fit="${m ? 27 : 30}">You can still join${n ? ', ' + n : ''}!</h3><div class="lk11 bl11"><div class="im">${STK(a, '')}</div><div class="tx"><div><b data-pf="${m ? 34 : 29}">{disc}</b></div>${pSpans ? `<p>${pSpans}</p>` : ''}</div></div>${BB(a, a.text('button', 'JOIN NOW'), '', { h: m ? 62 : 74, c: 'gn11 jn38', f: m ? 0.55 : 0.52 })}</div></div>`;
+      `<div class="fk9 cd pl6 pl11"><div class="tp16"><b class="l">WORKSHOP<br>CLOSES IN</b><span class="dg4"><span class="dgh" hidden></span>${[0, 1, ':', 2, 3].map((i) => (i == ':' ? '<i>:</i>' : `<b data-dg="${i}">0</b>`)).join('')}</span></div><div class="bd6"><h3 data-fit="${m ? 29 : 31}">You can still join${n ? ', ' + n : ''}!</h3><div class="lk11 bl11"><div class="im">${STK(a, '')}</div><div class="tx"><div><b data-pf="${m ? 40 : 36}">{disc}</b></div>${pSpans ? `<p>${pSpans}</p>` : ''}</div></div>${BB(a, a.text('button', 'JOIN NOW'), '', { h: m ? 62 : 72, c: 'gn11 jn38', f: m ? 0.55 : 0.52 })}</div></div>`;
   },
   { num: 38, message: 1 },
 );
@@ -3053,7 +3082,7 @@ piece(
       pSpans = `${PJ.bonuses > 0 ? '<span>+ {n} {BonW}</span>' : ''}${PJ.days > 0 ? '<span>+ {Guar}</span>' : ''}`;
     a.slot('dock').innerHTML = DM(
       a,
-      `<h3 class="h4" data-fit="${m ? 26 : 27}">Have you joined yet${n ? ', ' + n : ''}?</h3><p class="m" style="margin-top:5px">${custom ? linkifyMsg(custom) : "Claim your discount, bonuses and guarantee before the workshop closes. Here's your link:"}</p><a class="lk11" href="${LINK()}" target="_blank"><div class="im">${STK(a, '')}</div><div class="tx"><div><b data-pf="${m ? 35 : 31}">{disc}</b></div>${pSpans ? `<p>${pSpans}</p>` : ''}</div></a>${BB(a, a.text('button', 'JOIN NOW'), '', { h: m ? 64 : 70, f: 0.52, c: 'jn18' })}`,
+      `<h3 class="h4" data-fit="${m ? 27 : 28}">Have you joined yet${n ? ', ' + n : ''}?</h3><p class="m" style="margin-top:5px">${custom ? linkifyMsg(custom) : "Claim your discount, bonuses and guarantee before the workshop closes. Here's your link:"}</p><a class="lk11" href="${LINK()}" target="_blank"><div class="im">${STK(a, '')}</div><div class="tx"><div><b data-pf="${m ? 39 : 35}">{disc}</b></div>${pSpans ? `<p>${pSpans}</p>` : ''}</div></a>${BB(a, a.text('button', 'JOIN NOW'), '', { h: m ? 62 : 68, f: 0.52, c: 'jn18' })}`,
     );
   },
   { num: 46, message: 1 },
@@ -3089,10 +3118,10 @@ piece(
     const n = a.name(),
       m = a.mobile,
       custom = a.text('text', ''),
-      subLine = PJ.bonuses > 0 ? '<div data-fit="15" style="font-weight:780;margin-top:4px">+ {Bons}</div>' : (PJ.days > 0 ? '<div data-fit="15" style="font-weight:780;margin-top:4px">+ {Guar}</div>' : '');
+      subLine = PJ.bonuses > 0 ? '<div data-fit="16.5" style="font-weight:780;margin-top:4px">+ {Bons}</div>' : (PJ.days > 0 ? '<div data-fit="16.5" style="font-weight:780;margin-top:4px">+ {Guar}</div>' : '');
     a.slot('dock').innerHTML = DM(
       a,
-      `<p class="m">${custom ? linkifyMsg(custom) : `${n ? `<b>${n}</b>, under` : 'Under'} <var data-up>${a.under()}</var> <var data-uw>${a.under() === 1 ? 'minute' : 'minutes'}</var> now. Your link still has this on it:`}</p><div class="sk4">${STK(a, '')}<div><div data-fit="${m ? 28 : 28}" style="font-weight:900;color:#ffe04a">{disc}</div>${subLine}</div></div>`,
+      `<p class="m">${custom ? linkifyMsg(custom) : `${n ? `<b>${n}</b>, under` : 'Under'} <var data-up>${a.under()}</var> <var data-uw>${a.under() === 1 ? 'minute' : 'minutes'}</var> now. Your link still has this on it:`}</p><div class="sk4">${STK(a, '')}<div><div data-fit="32" style="font-weight:900;color:#ffe04a">{disc}</div>${subLine}</div></div>`,
       {
         btn: `<a class="nb14 y16" href="${LINK()}" target="_blank"><span class="g"><b>${a.text('button', 'JOIN NOW')}</b>${AR9}</span><span class="t"><b class="ck" data-clk>00:00</b></span></a>`,
       },
@@ -3130,8 +3159,8 @@ const AC3 = (s, c = '#ffd21f', bg = '#170f00', up = 0) => `<span class="ar" styl
 const BT3 = (t, h, z, { c = '', ar = 0, w = 100, st = '', nf = '.88' } = {}) => `<a class="bp ${c}" href="${LINK()}" target="_blank" style="height:${h};${st}"><span class="in">${L3(t, z, w, ar ? 'word-spacing:.04em' : 'word-spacing:.13em', `${ar ? +nf - 0.14 : nf},${parseFloat(z)}`)}${ar ? AC3(`calc(${z}*1.45)`, c === 'g' ? '#079a49' : '#ffd21f', c === 'g' ? '#fff' : '#170f00', ar === 2) : ''}</span></a>`;
 const DOL = (s) => s.replace(/\s*off\s*$/i, '');
 const NX = (s) => SVG3(24, '<circle cx="12" cy="12" r="12" fill="#e3202c"/><path d="M8 8l8 8M16 8l-8 8" stroke="#fff" stroke-width="3" stroke-linecap="round"/>', s);
-const CB3 = (a, z) => (a.clock ? `<div class="cb3" style="height:${z(46)};border-radius:${z(13)}">${L3('Workshop closes in', z(17), 88, 'color:#fff')}${L3('00:00', z(27), 96, 'color:#ffe04a;font-variant-numeric:tabular-nums').replace('<span', '<span data-clk')}</div>` : '');
-const DM3 = (a, z, body) => `<div class="n3 dm3" style="border-radius:${z(26)};padding:${z(16)} ${z(16)} ${z(18)}"><div style="display:flex;align-items:center;gap:${z(13)}"><img class="ph3" src="${a.img.host}" alt="" style="width:${z(54)};height:${z(54)}"><div style="flex:1;min-width:0">${X3(PJ.host, z(20), 'font-weight:820;letter-spacing:-.015em', '1,' + parseFloat(z(20)))}<div class="x" data-nf="1,${parseFloat(z(15))}" style="font-size:${z(15)};margin-top:${z(13)};letter-spacing:0;color:#5a6072">${a.name() ? `to ${a.name()} ` : ''}<b style="color:#c40d1a;font-weight:750">(Direct Message)</b></div></div></div>${body}</div>`;
+const CB3 = (a, z) => (a.clock ? `<div class="cb3" style="height:${z(42)};border-radius:${z(12)}">${L3('Workshop closes in', z(17.5), 90, 'color:#fff')}${L3('00:00', z(26.5), 96, 'color:#ffe04a;font-variant-numeric:tabular-nums').replace('<span', '<span data-clk')}</div>` : '');
+const DM3 = (a, z, body) => `<div class="n3 dm3" style="border-radius:${z(22)};padding:${z(13)} ${z(14)} ${z(14)}"><div style="display:flex;align-items:center;gap:${z(11)}"><img class="ph3" src="${a.img.host}" alt="" style="width:${z(46)};height:${z(46)}"><div style="flex:1;min-width:0">${X3(PJ.host, z(19), 'font-weight:820;letter-spacing:-.015em', '1,' + parseFloat(z(19)))}<div class="x" data-nf="1,${parseFloat(z(14.5))}" style="font-size:${z(14.5)};margin-top:${z(9)};letter-spacing:0;color:#5a6072">${a.name() ? `to ${a.name()} ` : ''}<b style="color:#c40d1a;font-weight:750">(Direct Message)</b></div></div></div>${body}</div>`;
 const nm3 = (a, before, after = '') => (a.name() ? before + a.name() + after : '');
 const top3 = (a) => { a.slot('pin').style.paddingTop = '10px'; };
 
@@ -3156,45 +3185,45 @@ piece('RIGHT-PANEL-SEAT-1', 'panel', 'Your seat is ready panel, name badge', (a)
 /* TOP-RIGHT-PRICE-1 : Price forecast (favorite 185) */
 piece('TOP-RIGHT-PRICE-1', 'pin', 'Price forecast', (a) => {
   const z = Z3(a), sun = (s) => SVG3(48, '<g stroke="#ffd43a" stroke-width="4" stroke-linecap="round"><path d="M24 3v6M24 39v6M3 24h6M39 24h6M9.200 9.200l4.200 4.200M34.600 34.600l4.200 4.200M38.800 9.200l-4.200 4.200M13.400 34.600l-4.200 4.200"/></g><circle cx="24" cy="24" r="10.500" fill="#ffd43a"/>', s);
-  const row = (i, t, p, bg, c, d) => `<div class="up3" style="animation-delay:${d}s;display:flex;align-items:center;gap:${z(11)};height:${z(64)};border-radius:${z(17)};background:${bg};padding:0 ${z(15)}"><div style="width:${z(40)};flex:none;display:grid;place-items:center">${i}</div><div style="flex:1;min-width:0">${X3(t, z(18), 'font-weight:680;color:#fff;letter-spacing:-.025em')}</div>${L3(p, z(30), 86, 'color:' + c)}</div>`;
+  const row = (i, t, p, bg, c, d) => `<div class="up3" style="animation-delay:${d}s;display:flex;align-items:center;gap:${z(11)};height:${z(56)};border-radius:${z(15)};background:${bg};padding:0 ${z(14)}"><div style="width:${z(38)};flex:none;display:grid;place-items:center">${i}</div><div style="flex:1;min-width:0">${X3(t, z(18), 'font-weight:680;color:#fff;letter-spacing:-.025em')}</div>${L3(p, z(29), 86, 'color:' + c)}</div>`;
   top3(a);
-  a.slot('pin').innerHTML = `<div class="n3 nc3" style="background:linear-gradient(180deg,#1c74e8,#58aefc 62%,#8fcbff);border-radius:${z(28)};padding:${z(24)} ${z(17)} ${z(18)};color:#fff"><div class="cc">${X3(a.name() ? 'Forecast for ' + a.name() : 'Your price forecast', z(21), 'font-weight:640', '1,' + parseFloat(z(21)))}</div><div class="cc" style="margin-top:${z(22)}">${X3('Today, ' + PJ.priceWords, z(18), 'font-weight:560;color:#e4f1ff;letter-spacing:0')}</div><div class="cc pop3" style="margin-top:${z(18)};display:flex;justify-content:center;gap:${z(15)};align-items:center">${sun(z(74))}${L3(PJ.priceNow, z(98), 86, 'text-shadow:0 4px 10px rgba(0,40,110,.4)', '.73,' + parseFloat(z(98)))}</div><div style="display:grid;gap:${z(8)};margin:${z(25)} 0 ${z(16)}">${row(sun(z(36)), 'Right now', PJ.priceNow, 'rgba(255,255,255,.2)', '#fff', 0.9)}${row(SVG3(48, '<path d="M14 30a9 9 0 0 1 1-18 12 12 0 0 1 22 3 8 8 0 0 1-1 15z" fill="#dfe6f3"/><path d="M26 25l-8 11h6l-3 9 11-13h-6l4-7z" fill="#ffd43a"/>', z(42)), 'When offer ends', PJ.priceFull, 'rgba(8,22,60,.62)', '#ffd43a', 1.5)}</div>${BT3('Claim your discount', z(74), z(27.5), { w: 80, nf: '.9' })}</div>`;
+  a.slot('pin').innerHTML = `<div class="n3 nc3" style="background:linear-gradient(180deg,#1c74e8,#58aefc 62%,#8fcbff);border-radius:${z(24)};padding:${z(17)} ${z(16)} ${z(15)};color:#fff"><div class="cc">${X3(a.name() ? 'Forecast for ' + a.name() : 'Your price forecast', z(20), 'font-weight:660', '1,' + parseFloat(z(20)))}</div><div class="cc" style="margin-top:${z(13)}">${X3('Today, ' + PJ.priceWords, z(17.5), 'font-weight:580;color:#e4f1ff;letter-spacing:0')}</div><div class="cc pop3" style="margin-top:${z(12)};display:flex;justify-content:center;gap:${z(13)};align-items:center">${sun(z(64))}${L3(PJ.priceNow, z(88), 86, 'text-shadow:0 4px 10px rgba(0,40,110,.4)', '.75,' + parseFloat(z(88)))}</div><div style="display:grid;gap:${z(7)};margin:${z(15)} 0 ${z(13)}">${row(sun(z(34)), 'Right now', PJ.priceNow, 'rgba(255,255,255,.2)', '#fff', 0.9)}${row(SVG3(48, '<path d="M14 30a9 9 0 0 1 1-18 12 12 0 0 1 22 3 8 8 0 0 1-1 15z" fill="#dfe6f3"/><path d="M26 25l-8 11h6l-3 9 11-13h-6l4-7z" fill="#ffd43a"/>', z(38)), 'When offer ends', PJ.priceFull, 'rgba(8,22,60,.62)', '#ffd43a', 1.5)}</div>${BT3('Claim your discount', z(64), z(26), { w: 82, nf: '.9' })}</div>`;
 }, { num: 185, message: 1, needs: 'price' });
 /* BOTTOM-RIGHT-DM-WAIT-1 : Zero good reasons to wait (favorite 201) */
 piece('BOTTOM-RIGHT-DM-WAIT-1', 'dm', 'Zero good reasons to wait', (a) => {
-  const z = Z3(a), ln = (t, d) => `<div class="up3" style="animation-delay:${d}s;height:${z(50)};border-radius:${z(14)};background:#fdeaeb;display:flex;align-items:center;justify-content:center;gap:${z(11)}">${NX(z(24))}${X3(t, z(20), 'font-weight:760;letter-spacing:-.025em;color:#8f0a14', '.84,' + parseFloat(z(20)))}</div>`;
+  const z = Z3(a), ln = (t, d) => `<div class="up3" style="animation-delay:${d}s;height:${z(42)};border-radius:${z(12)};background:#fdeaeb;padding:0 ${z(11)};display:flex;align-items:center;justify-content:center;gap:${z(10)}">${NX(z(22))}${X3(t, z(19.5), 'font-weight:780;letter-spacing:-.022em;color:#8f0a14', '.86,' + parseFloat(z(19.5)))}</div>`;
   const R = [`The price goes to ${PJ.priceFull}`, `The ${PJ.bonuses} bonuses are gone`, ...(PJ.goneLater ? [PJ.goneLater] : [])];
-  a.slot('dock').innerHTML = DM3(a, z, `<div class="cc" style="margin-top:${z(26)}">${X3('Good reasons to wait', z(33), 'font-weight:850;letter-spacing:-.035em', '1,' + parseFloat(z(33)))}</div><div class="cc pop3" style="margin-top:${z(24)}">${L3('0', z(a.mobile ? 120 : 168), 104, 'color:#cf1420')}</div><div class="cc" style="margin-top:${z(27)}">${X3(nm3(a, 'If you wait, ', ':') || 'If you wait:', z(18), 'font-weight:680;color:#343a4d', '1,' + parseFloat(z(18)))}</div><div style="display:grid;gap:${z(8)};margin:${z(19)} 0 ${z(14)}">${R.map((t, i) => ln(t, 1.2 + i * 0.5)).join('')}</div>${CB3(a, z)}<div style="height:${a.clock ? z(10) : 0}"></div>${BT3('Join today', z(70), z(29), { ar: 1 })}`);
+  a.slot('dock').innerHTML = DM3(a, z, `<div class="cc" style="margin-top:${z(14)}">${X3('Good reasons to wait', z(31), 'font-weight:850;letter-spacing:-.035em', '1,' + parseFloat(z(31)))}</div><div class="cc pop3" style="margin-top:${z(10)}">${L3('0', z(a.mobile ? 104 : 118), 104, 'color:#cf1420')}</div><div class="cc" style="margin-top:${z(11)}">${X3(nm3(a, 'If you wait, ', ':') || 'If you wait:', z(18), 'font-weight:700;color:#343a4d', '1,' + parseFloat(z(18)))}</div><div style="display:grid;gap:${z(6)};margin:${z(11)} 0 ${z(10)}">${R.map((t, i) => ln(t, 1.2 + i * 0.5)).join('')}</div>${CB3(a, z)}<div style="height:${a.clock ? z(8) : 0}"></div>${BT3('Join today', z(60), z(26), { ar: 1 })}`);
 }, { num: 201, message: 1, needs: 'price' });
 /* TOP-RIGHT-NOTICE-1 : Three phone notifications (favorite 21) */
 piece('TOP-RIGHT-NOTICE-1', 'pin', 'Three phone notifications', (a) => {
-  const z = Z3(a), c0 = PJ.codes[0] || {}, ic = (g, b) => `<div style="width:${z(48)};height:${z(48)};border-radius:${z(12)};background:${g};display:grid;place-items:center;flex:none">${SVG3(24, b, z(28))}</div>`;
-  const N = (i, w, t, s, d) => `<div class="nt3 up3" style="animation-delay:${d}s;border-radius:${z(22)};padding:${z(17)} ${z(15)};gap:${z(14)}">${i}<div style="flex:1;min-width:0"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px">${X3(w, z(14.5), 'font-weight:640;color:#4b5164;letter-spacing:-.005em', '.8,' + parseFloat(z(14.5)))}${X3('now', z(14), 'color:#6b7080')}</div>${X3(t, z(20.5), `font-weight:820;letter-spacing:-.035em;margin-top:${z(17)}`, '1,' + parseFloat(z(20.5)))}${X3(s, z(16), `font-weight:540;margin-top:${z(15)};color:#343a4d;letter-spacing:-.012em`, '1,' + parseFloat(z(16)))}</div></div>`;
+  const z = Z3(a), c0 = PJ.codes[0] || {}, ic = (g, b) => `<div style="width:${z(44)};height:${z(44)};border-radius:${z(11)};background:${g};display:grid;place-items:center;flex:none">${SVG3(24, b, z(26))}</div>`;
+  const N = (i, w, t, s, d) => `<div class="nt3 up3" style="animation-delay:${d}s;border-radius:${z(18)};padding:${z(12)} ${z(13)};gap:${z(12)}">${i}<div style="flex:1;min-width:0"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px">${X3(w, z(14), 'font-weight:660;color:#4b5164;letter-spacing:-.005em', '.8,' + parseFloat(z(14)))}${X3('now', z(13.5), 'color:#6b7080')}</div>${X3(t, z(19.5), `font-weight:820;letter-spacing:-.032em;margin-top:${z(11)}`, '1,' + parseFloat(z(19.5)))}${X3(s, z(15.5), `font-weight:560;margin-top:${z(10)};color:#343a4d;letter-spacing:-.012em`, '1,' + parseFloat(z(15.5)))}</div></div>`;
   top3(a);
-  a.slot('pin').innerHTML = `<div class="n3 wall3" style="border-radius:${z(30)};padding:${z(13)} ${z(13)} ${z(20)}"><div style="display:grid;gap:${z(10)}">${N(`<img class="ph4" src="${a.img.host}" alt="" style="width:${z(48)};height:${z(48)}">`, PJ.host, "We'd love to work with you", nm3(a, '', ', come join us.') || 'Come join us.', 0.1)}${N(ic('linear-gradient(180deg,#ff4a55,#d3101c)', '<path d="M3 12V4a1 1 0 0 1 1-1h8l9 9-9 9z" fill="#fff"/><circle cx="7.500" cy="7.500" r="1.800" fill="#e02631"/>'), PJ.program, `Your ${TKN.amt} off is on`, c0.code ? c0.code + ' is applied.' : "It's already on your link.", 0.7)}${N(ic('linear-gradient(180deg,#a457f2,#6a21bd)', '<path d="M3 8h18v4H3zM4.500 13.500h6.500V21H4.500zM13 13.500h6.500V21H13zM12 7C9 7 6.500 6 7 4s4-1 5 3c1-4 4.500-5 5-3s-2 3-5 3z" fill="#fff"/>'), PJ.program, `Your ${PJ.bonuses} bonuses are in`, PJ.bonusValue ? `Worth ${PJ.bonusValue}. Yours free.` : 'Yours free when you join.', 1.3)}</div><div style="margin-top:${z(13)};position:relative;z-index:3">${BT3('Open my link', z(68), z(32), { c: 'g' })}</div></div>`;
+  a.slot('pin').innerHTML = `<div class="n3 wall3" style="border-radius:${z(24)};padding:${z(11)} ${z(12)} ${z(14)}"><div style="display:grid;gap:${z(8)}">${N(`<img class="ph4" src="${a.img.host}" alt="" style="width:${z(44)};height:${z(44)}">`, PJ.host, "We'd love to work with you", nm3(a, '', ', come join us.') || 'Come join us.', 0.1)}${N(ic('linear-gradient(180deg,#ff4a55,#d3101c)', '<path d="M3 12V4a1 1 0 0 1 1-1h8l9 9-9 9z" fill="#fff"/><circle cx="7.500" cy="7.500" r="1.800" fill="#e02631"/>'), PJ.program, `Your ${TKN.amt} off is on`, c0.code ? c0.code + ' is applied.' : "It's already on your link.", 0.7)}${N(ic('linear-gradient(180deg,#a457f2,#6a21bd)', '<path d="M3 8h18v4H3zM4.500 13.500h6.500V21H4.500zM13 13.500h6.500V21H13zM12 7C9 7 6.500 6 7 4s4-1 5 3c1-4 4.500-5 5-3s-2 3-5 3z" fill="#fff"/>'), PJ.program, `Your ${PJ.bonuses} bonuses are in`, PJ.bonusValue ? `Worth ${PJ.bonusValue}. Yours free.` : 'Yours free when you join.', 1.3)}</div><div style="margin-top:${z(10)};position:relative;z-index:3">${BT3('Open my link', z(60), z(28), { c: 'g' })}</div></div>`;
 }, { num: 21, message: 1 });
 /* BOTTOM-RIGHT-DM-PRICE-1 : Same program, two prices (favorite 224) */
 piece('BOTTOM-RIGHT-DM-PRICE-1', 'dm', 'Same program, two prices', (a) => {
-  const z = Z3(a), v = (s) => +String(s).replace(/[^\d.]/g, '') || 1, H = a.mobile ? 96 : 144, lo = Math.max(38, Math.round((H * v(PJ.priceNow)) / v(PJ.priceFull)));
-  const bar = (h, c, p, cc, d) => `<div style="display:grid;justify-items:center;align-content:end;gap:${z(15)}"><div class="up3" style="animation-delay:${d + 0.6}s">${L3(p, z(34), 84, 'color:' + cc)}</div><div class="ris3" style="animation-delay:${d}s;width:${z(138)};height:${z(h)};border-radius:${z(14)} ${z(14)} 0 0;background:${c}"></div></div>`;
-  a.slot('dock').innerHTML = DM3(a, z, `<div class="cc" style="margin-top:${z(23)}">${X3('Same program. Two prices.', z(29), 'font-weight:830;letter-spacing:-.035em', '1,' + parseFloat(z(29)))}</div><div class="cc" style="margin-top:${z(18)}">${X3('Which price do you want?', z(29), 'font-weight:850;letter-spacing:-.035em;color:#c40d1a', '1,' + parseFloat(z(29)))}</div><div style="display:grid;grid-template-columns:1fr 1fr;gap:${z(10)};margin-top:${z(24)};border-bottom:3px solid #12141d;height:${z(H + 52)};align-items:end">${bar(lo, 'linear-gradient(180deg,#2fd873,#00a04a)', PJ.priceNow, '#0a8f41', 0.3)}${bar(H, 'linear-gradient(180deg,#f8434d,#b80814)', PJ.priceFull, '#c40d1a', 1)}</div><div style="display:grid;grid-template-columns:1fr 1fr;gap:${z(10)};margin:${z(16)} 0 ${z(20)};justify-items:center">${X3('Now, ' + PJ.priceWords, z(16.5), 'font-weight:700')}${X3('After we close', z(16.5), 'font-weight:700')}</div>${CB3(a, z)}<div style="height:${a.clock ? z(10) : 0}"></div>${BT3('Claim discount', z(70), z(24), { c: 'g', ar: 1 })}`);
+  const z = Z3(a), v = (s) => +String(s).replace(/[^\d.]/g, '') || 1, H = a.mobile ? 88 : 108, lo = Math.max(34, Math.round((H * v(PJ.priceNow)) / v(PJ.priceFull)));
+  const bar = (h, c, p, cc, d) => `<div style="display:grid;justify-items:center;align-content:end;gap:${z(11)}"><div class="up3" style="animation-delay:${d + 0.6}s">${L3(p, z(33), 86, 'color:' + cc)}</div><div class="ris3" style="animation-delay:${d}s;width:${z(146)};height:${z(h)};border-radius:${z(13)} ${z(13)} 0 0;background:${c}"></div></div>`;
+  a.slot('dock').innerHTML = DM3(a, z, `<div class="cc" style="margin-top:${z(14)}">${X3('Same program. Two prices.', z(27.5), 'font-weight:830;letter-spacing:-.035em', '1,' + parseFloat(z(27.5)))}</div><div class="cc" style="margin-top:${z(11)}">${X3('Which price do you want?', z(27.5), 'font-weight:850;letter-spacing:-.035em;color:#c40d1a', '1,' + parseFloat(z(27.5)))}</div><div style="display:grid;grid-template-columns:1fr 1fr;gap:${z(10)};margin-top:${z(14)};border-bottom:3px solid #12141d;height:${z(H + 44)};align-items:end">${bar(lo, 'linear-gradient(180deg,#2fd873,#00a04a)', PJ.priceNow, '#0a8f41', 0.3)}${bar(H, 'linear-gradient(180deg,#f8434d,#b80814)', PJ.priceFull, '#c40d1a', 1)}</div><div style="display:grid;grid-template-columns:1fr 1fr;gap:${z(10)};margin:${z(12)} 0 ${z(13)};justify-items:center">${X3('Now, ' + PJ.priceWords, z(16), 'font-weight:720')}${X3('After we close', z(16), 'font-weight:720')}</div>${CB3(a, z)}<div style="height:${a.clock ? z(8) : 0}"></div>${BT3('Claim discount', z(60), z(24), { c: 'g', ar: 1 })}`);
 }, { num: 224, message: 1, needs: 'price' });
 /* TOP-RIGHT-NOTES-1 : Why join today, notes page (favorite 91) */
 piece('TOP-RIGHT-NOTES-1', 'pin', 'Why join today, notes page', (a) => {
   const z = Z3(a), R = [`${TKN.amt} off`, `${PJ.bonuses} bonuses, free`, `${PJ.days}-day guarantee`, 'Our team in your corner'];
   top3(a);
-  a.slot('pin').innerHTML = `<div class="n3 nc3" style="background:linear-gradient(180deg,#fffdf5,#fff8dc);border-radius:${z(28)};padding:${z(22)} ${z(17)} ${z(20)};color:#1c1a12"><div style="display:flex;justify-content:space-between;color:#e39a00">${X3('Notes', z(21), 'font-weight:700')}${X3('Done', z(21), 'font-weight:700')}</div><div class="cc" style="margin-top:${z(26)}">${X3('Why join today', z(46), 'font-weight:850;letter-spacing:-.035em', '1,' + parseFloat(z(46)))}</div><div class="cc" style="margin:${z(31)} 0 ${z(30)}"><div style="display:grid;gap:${z(22)}">${R.map((t, i) => `<div class="up3" style="animation-delay:${0.4 + i * 0.4}s;display:grid;grid-template-columns:${z(28)} max-content;gap:${z(9)};align-items:baseline"><div class="x" style="font-size:${z(25)};font-weight:820;color:#e39a00;text-align:right">${i + 1}.</div>${X3(t, z(24.5), 'font-weight:660;letter-spacing:-.03em')}</div>`).join('')}</div></div>${BT3('Get all 4 now', z(72), z(32), { c: 'y' })}</div>`;
+  a.slot('pin').innerHTML = `<div class="n3 nc3" style="background:linear-gradient(180deg,#fffdf5,#fff8dc);border-radius:${z(24)};padding:${z(16)} ${z(16)} ${z(15)};color:#1c1a12"><div style="display:flex;justify-content:space-between;color:#e39a00">${X3('Notes', z(19), 'font-weight:720')}${X3('Done', z(19), 'font-weight:720')}</div><div class="cc" style="margin-top:${z(16)}">${X3('Why join today', z(42), 'font-weight:850;letter-spacing:-.035em', '1,' + parseFloat(z(42)))}</div><div class="cc" style="margin:${z(18)} 0 ${z(18)}"><div style="display:grid;gap:${z(15)}">${R.map((t, i) => `<div class="up3" style="animation-delay:${0.4 + i * 0.4}s;display:grid;grid-template-columns:${z(26)} max-content;gap:${z(9)};align-items:baseline"><div class="x" style="font-size:${z(23)};font-weight:820;color:#e39a00;text-align:right">${i + 1}.</div>${X3(t, z(23), 'font-weight:680;letter-spacing:-.028em')}</div>`).join('')}</div></div>${BT3('Get all 4 now', z(62), z(29), { c: 'y' })}</div>`;
 }, { num: 91, message: 1 });
 /* BOTTOM-RIGHT-DM-LINK-3 : The link itself, with a preview (favorite 158) */
 piece('BOTTOM-RIGHT-DM-LINK-3', 'dm', 'The link itself, with a preview', (a) => {
   const z = Z3(a);
-  a.slot('dock').innerHTML = DM3(a, z, `<div style="margin-top:${z(20)}">${X3(a.clock ? "Closing soon. Here's your link:" : nm3(a, '', ", here's your link:") || "Here's your link:", z(20.5), 'font-weight:600;letter-spacing:-.006em', '1,' + parseFloat(z(20.5)))}</div><a href="${LINK()}" target="_blank" style="display:block;margin:${z(16)} 0 ${z(17)};border-radius:${z(18)};overflow:hidden;background:#eef1f8;color:#12141d"><div style="height:${z(a.mobile ? 120 : 158)};background:radial-gradient(260px 180px at 50% 40%,#4a9bff,#0a3f9e);display:flex;align-items:center;justify-content:center">${STK(a, `width:${z(a.mobile ? 176 : 232)};display:block`)}</div><div style="padding:${z(16)} ${z(15)} ${z(17)}">${X3(PJ.program, z(19), 'font-weight:820;letter-spacing:-.025em', '1,' + parseFloat(z(19)))}${X3(LINKTEXT(), z(15.5), `font-weight:560;margin-top:${z(12)};color:#2359d6;letter-spacing:0`, '1,' + parseFloat(z(15.5)))}</div></a>${a.clock ? `<a class="spl3" href="${LINK()}" target="_blank" style="height:${z(68)};border-radius:${z(17)}"><span class="g">${L3('Open it', z(32), 100, 'word-spacing:.13em')}</span><span class="t">${L3('00:00', z(31), 96, 'color:#fff;font-variant-numeric:tabular-nums').replace('<span', '<span data-clk')}</span></a>` : BT3('Open it', z(68), z(33), { c: 'y' })}`);
+  a.slot('dock').innerHTML = DM3(a, z, `<div style="margin-top:${z(13)}">${X3(a.clock ? "Closing soon. Here's your link:" : nm3(a, '', ", here's your link:") || "Here's your link:", z(19.5), 'font-weight:640;letter-spacing:-.006em', '1,' + parseFloat(z(19.5)))}</div><a href="${LINK()}" target="_blank" style="display:block;margin:${z(11)} 0 ${z(12)};border-radius:${z(16)};overflow:hidden;background:#eef1f8;color:#12141d"><div style="height:${z(a.mobile ? 118 : 134)};background:radial-gradient(260px 180px at 50% 40%,#4a9bff,#0a3f9e);display:flex;align-items:center;justify-content:center">${STK(a, `width:${z(a.mobile ? 216 : 254)};display:block`)}</div><div style="padding:${z(12)} ${z(14)} ${z(13)}">${X3(PJ.program, z(18.5), 'font-weight:820;letter-spacing:-.025em', '1,' + parseFloat(z(18.5)))}${X3(LINKTEXT(), z(15.5), `font-weight:600;margin-top:${z(10)};color:#2359d6;letter-spacing:0`, '1,' + parseFloat(z(15.5)))}</div></a>${a.clock ? `<a class="spl3" href="${LINK()}" target="_blank" style="height:${z(60)};border-radius:${z(15)}"><span class="g">${L3('Open it', z(28), 100, 'word-spacing:.12em')}</span><span class="t">${L3('00:00', z(28), 96, 'color:#fff;font-variant-numeric:tabular-nums').replace('<span', '<span data-clk')}</span></a>` : BT3('Open it', z(60), z(29), { c: 'y' })}`);
 }, { num: 158, message: 1 });
 /* TOP-RIGHT-SPOTS-1 : Only so many spots left, card (favorite 84). The number is offer.spotsLeft, or the number typed in the tag */
 piece('TOP-RIGHT-SPOTS-1', 'pin', 'Only so many spots left, card', (a) => {
   const z = Z3(a), c = (CFG.offer && CFG.offer.spotsColors) || ['#3a3d4a', '#12141d', '#000000'], v = a.count || (a.spotsLeft ? a.spotsLeft() : PJ.spotsLeft);
   top3(a);
-  a.slot('pin').innerHTML = `<div class="n3 red3" style="border-radius:${z(22)};padding:${z(24)} ${z(16)} ${z(18)}"><div class="cc">${X3('Only', z(34), 'font-weight:800')}</div><div class="cc pop3" style="margin-top:${z(20)}"><span class="l num3" style="--w:100%;font-size:${z(a.mobile ? 140 : 190)};background-image:linear-gradient(180deg,${c[0]} 6%,${c[1]} 46%,${c[2]} 94%)">${v}</span></div><div class="cc" style="margin:${z(20)} 0 ${z(24)}">${X3(v === 1 ? 'spot left' : 'spots left', z(58), 'font-weight:840;letter-spacing:-.035em', '1,' + parseFloat(z(58)))}</div><a class="gz3" href="${LINK()}" target="_blank" style="height:${z(58)};border-radius:${z(15)}">${L3('Grab my spot', z(23), 100, 'word-spacing:.1em')}${a.name() ? L3('Link for ' + a.name(), z(12.5), 100, 'font-weight:780;letter-spacing:.04em', '.7,' + parseFloat(z(12.5))) : ''}${AC3(z(30), '#ffe566', '#1a1200')}</a></div>`;
+  a.slot('pin').innerHTML = `<div class="n3 red3" style="border-radius:${z(22)};padding:${z(18)} ${z(16)} ${z(15)}"><div class="cc">${X3('Only', z(31), 'font-weight:800')}</div><div class="cc pop3" style="margin-top:${z(12)}"><span class="l num3" style="--w:100%;font-size:${z(a.mobile ? 132 : 158)};background-image:linear-gradient(180deg,${c[0]} 6%,${c[1]} 46%,${c[2]} 94%)">${v}</span></div><div class="cc" style="margin:${z(13)} 0 ${z(16)}">${X3(v === 1 ? 'spot left' : 'spots left', z(52), 'font-weight:840;letter-spacing:-.035em', '1,' + parseFloat(z(52)))}</div><a class="gz3" href="${LINK()}" target="_blank" style="height:${z(56)};border-radius:${z(14)}">${L3('Grab my spot', z(22.5), 100, 'word-spacing:.1em')}${a.name() ? L3('Link for ' + a.name(), z(12.5), 100, 'font-weight:780;letter-spacing:.04em', '.7,' + parseFloat(z(12.5))) : ''}${AC3(z(30), '#ffe566', '#1a1200')}</a></div>`;
 }, { num: 84, message: 1, needs: 'spotsLeft' });
 /* OFFER-CARD-2 : The tight offer card (favorite 1). About a third of the height of the big card */
 piece('OFFER-CARD-2', 'offer', 'Tight offer card', (a) => {
@@ -3207,14 +3236,14 @@ const BUB3 = '<u><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 4c5 0 
 piece('TOP-BANNER-MESSAGE-1', 'above', 'Message from the host banner', (a) => {
   const m = a.mobile, n = a.name(), T = String(a.text('text', `${n ? n + ', we' : 'We'}'d love to work with you. | Your ${TKN.amt} off is on. Come join us.`)).split(/\s*\|\s*/).map(tk), b = T[0], s = T[1] || '', H = HALF(b);
   BARS(a, 'above', m
-    ? `<div class="n3 mb3 m"><div style="display:flex;align-items:center;gap:14px"><div class="av3"><img src="${a.img.host}" alt="" style="width:72px;height:72px">${BUB3}</div><div style="flex:1;min-width:0"><div style="display:flex;justify-content:space-between;align-items:center">${X3(PJ.host, '18px', 'font-weight:760')}${X3('now', '16px', 'font-weight:520;color:#6b7080')}</div>${X3(H[0], '26px', 'font-weight:840;letter-spacing:-.035em;margin-top:12px', '1,26')}${H[1] ? X3(H[1], '26px', 'font-weight:840;letter-spacing:-.035em;margin-top:8px', '1,26') : ''}</div></div><div style="margin-top:17px">${BT3('Join now', '66px', '27px', { c: 'g', ar: 1 })}</div></div>`
+    ? `<div class="n3 mb3 m"><div style="display:flex;align-items:center;gap:12px"><div class="av3"><img src="${a.img.host}" alt="" style="width:60px;height:60px">${BUB3}</div><div style="flex:1;min-width:0"><div style="display:flex;justify-content:space-between;align-items:center">${X3(PJ.host, '17px', 'font-weight:760')}${X3('now', '15px', 'font-weight:520;color:#6b7080')}</div>${X3(H[0], '24px', 'font-weight:840;letter-spacing:-.032em;margin-top:8px', '1,24')}${H[1] ? X3(H[1], '24px', 'font-weight:840;letter-spacing:-.032em;margin-top:6px', '1,24') : ''}</div></div><div style="margin-top:11px">${BT3('Join now', '54px', '24px', { c: 'g', ar: 1 })}</div></div>`
     : `<div class="n3 mb3"><div class="av3" style="margin-left:17px"><img src="${a.img.host}" alt="" style="width:74px;height:74px">${BUB3}</div><div style="flex:1;min-width:0;margin-left:24px;position:relative;top:-2px"><div style="display:flex;align-items:center;gap:9px">${X3(PJ.host, '17px', 'font-weight:780;letter-spacing:-.01em')}${X3('now', '15.5px', 'font-weight:520;color:#6b7080;letter-spacing:0')}</div>${X3(b, '33px', 'font-weight:850;letter-spacing:-.035em;margin-top:9px', '1,33')}${s ? X3(s, '17.5px', 'font-weight:600;margin-top:9px;letter-spacing:-.012em;color:#343a4d', '1,17.5') : ''}</div><div style="flex:none;width:250px;margin:0 16px 0 18px">${BT3('Join now', '68px', '25px', { c: 'g', ar: 1 })}</div></div>`);
 }, { num: 14 });
 /* TOP-BANNER-LINK-1 : The link in an address bar (favorite 36) */
 piece('TOP-BANNER-LINK-1', 'above', 'The link in an address bar', (a) => {
-  const m = a.mobile, n = a.name(), url = (h, f, s, l) => `<a class="url3" href="${LINK()}" target="_blank" style="height:${h}px;border-radius:${h / 2}px"><i style="left:${l}px">${SVG3(24, '<g fill="none" stroke="#1a8f45" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="9" rx="2.500" fill="#1a8f45"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></g>', s + 'px')}</i>${X3(LINKTEXT(), f + 'px', 'font-weight:820;letter-spacing:-.025em;color:#10142a', `${m ? 0.77 : 0.81},${f}`)}</a>`;
+  const m = a.mobile, n = a.name(), url = (h, f, s, l) => `<a class="url3" href="${LINK()}" target="_blank" style="height:${h}px;border-radius:${h / 2}px"><i style="left:${l}px">${SVG3(24, '<g fill="none" stroke="#1a8f45" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="9" rx="2.500" fill="#1a8f45"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></g>', s + 'px')}</i>${X3(LINKTEXT(), f + 'px', 'font-weight:820;letter-spacing:-.025em;color:#10142a', `${m ? 0.78 : 0.81},${f}`)}</a>`;
   BARS(a, 'above', m
-    ? `<div class="n3 lb3 m">${n ? X3(n + ',', '50px', 'font-weight:860;letter-spacing:-.035em', '.94,50') : ''}${X3(n ? 'your link is open.' : 'Your link is open.', '35px', 'font-weight:780;letter-spacing:-.035em;color:#343a4d;margin-top:' + (n ? 21 : 0) + 'px')}<div style="width:calc(100% - 6px);margin:28px 0 19px">${url(62, 21.5, 22, 12)}</div>${BT3('Open now', '70px', '28px', { c: 'g', ar: 2 })}</div>`
+    ? `<div class="n3 lb3 m">${n ? X3(n + ',', '36px', 'font-weight:860;letter-spacing:-.035em', '.94,36') : ''}${X3(n ? 'your link is open.' : 'Your link is open.', '27px', 'font-weight:780;letter-spacing:-.03em;color:#343a4d;margin-top:' + (n ? 10 : 0) + 'px')}<div style="width:calc(100% - 6px);margin:13px 0 11px">${url(50, 20.5, 20, 12)}</div>${BT3('Open now', '54px', '24px', { c: 'g', ar: 2 })}</div>`
     : `<div class="n3 lb3"><div style="flex:none;width:196px;margin-left:14px;display:grid;justify-items:center;gap:14px;position:relative;top:-3px">${X3(n ? n + ',' : 'Your link', '32px', 'font-weight:850;letter-spacing:-.035em', '.92,32')}${X3(n ? 'your link is open' : 'is open now', '22.5px', 'font-weight:780;letter-spacing:-.025em', '.92,22.5')}</div><div style="flex:1;margin-left:14px">${url(68, 38, 30, 19)}</div><div style="flex:none;width:216px;margin:0 14px 0 18px">${BT3('Open now', '68px', '22px', { c: 'g', ar: 2, nf: '.92' })}</div></div>`);
 }, { num: 36 });
 /* TOP-BANNER-CODES-1 : The codes that are already applied (favorite 5) */
@@ -3223,7 +3252,7 @@ piece('TOP-BANNER-CODES-1', 'above', 'Your codes are applied', (a) => {
   const ok = '<svg aria-hidden="true" viewBox="-1 -1 26 26" style="width:1.1em;height:1.1em;flex:none;display:block;overflow:visible"><circle cx="12" cy="12" r="12" fill="#12b155"/><path d="M6.500 12.500l3.600 3.600 7.400-8" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>';
   const cd = (c, f) => (c.code && CFG.offer && CFG.offer.showCodeNames ? X3(c.code, f + 'px', 'font-weight:850;letter-spacing:-.015em;color:#0c1020', '.92,' + f) : `<div style="display:flex;align-items:center;gap:7px;font-size:${f}px">${ok}${X3('Applied', f + 'px', 'font-weight:800;color:#0a7a38')}</div>`);
   BARS(a, 'above', m
-    ? `<div class="n3 cb4 m"><div class="cc" style="display:grid;gap:6px">${L3(K, '44px', 76, '', '1,44').replace('class="l"', 'class="l wh3"')}${L3(are, '48px', 76, '', '1,48').replace('class="l"', 'class="l gd3"')}</div><div style="display:grid;gap:6px;margin:11px 0 10px">${C.map((c) => `<div class="tk4"><div>${L3(c.what, '25.5px', 76, 'color:#0b4be0', '.88,25.5')}</div><div>${cd(c, 20.5)}</div></div>`).join('')}</div>${BT3('Join now', '60px', '26px', { ar: 1 })}</div>`
+    ? `<div class="n3 cb4 m"><div class="cc" style="display:grid;gap:5px">${L3(K, '34px', 78, '', '1,34').replace('class="l"', 'class="l wh3"')}${L3(are, '38px', 78, '', '1,38').replace('class="l"', 'class="l gd3"')}</div><div style="display:grid;gap:5px;margin:8px 0 8px">${C.map((c) => `<div class="tk4"><div>${L3(c.what, '23px', 78, 'color:#0b4be0', '.88,23')}</div><div>${cd(c, 19)}</div></div>`).join('')}</div>${BT3('Join now', '52px', '24px', { ar: 1 })}</div>`
     : `<div class="n3 cb4"><div style="flex:none;width:166px;margin-left:13px;display:grid;gap:10px;justify-items:center">${L3(K, '27.6px', 70, '', '1,27.6').replace('class="l"', 'class="l wh3"')}${L3(are, '30.4px', 70, '', '1,30.4').replace('class="l"', 'class="l gd3"')}</div><div style="flex:1;display:flex;gap:7px;margin-left:11px">${C.map((c) => `<div class="tk3">${L3(c.what, '25.5px', 78, 'color:#0b4be0', '.92,25.5')}${cd(c, 20)}</div>`).join('')}</div><div style="flex:none;width:203px;margin:0 11px 0 12px">${BT3('Join now', '78px', '28px')}</div></div>`);
 }, { num: 5, needs: 'codes' });
 
@@ -3294,7 +3323,7 @@ Object.keys(TAGS).forEach((t) => piece(t, TAGS[t][1], TAGS[t][2], (a) => plus(a,
 
 
 const D = document, W = window, NOOP = () => {};
-let cfg, css, booted = false, dead = false, videoEl, tickId = 0, base = '', backupBase = '', scriptBase = '', hideGen = 0;
+let cfg, css, booted = false, dead = false, videoEl, tickId = 0, fastClkId = 0, base = '', backupBase = '', scriptBase = '', hideGen = 0;
 const pinnedImgs = new Map();
 const dataUriMap = new Map();
 const fastImg = u => (u && dataUriMap.get(u)) || u;
@@ -3620,21 +3649,46 @@ function isClosedNow(cur = clock() ?? T) {
   }
   return false;
 }
+let pllVid = null, pllMediaT = 0, pllPerfAt = 0;
+function resetClockPll() { pllVid = null; pllMediaT = 0; pllPerfAt = 0; }
+function smoothVideoTime(v, rawT) {
+  if (typeof W.__AMPX_TEST_SEC === 'number' || !v || v.paused || v.seeking || v.ended || !isFinite(rawT) || rawT <= 0.5) {
+    pllVid = v; pllMediaT = rawT; pllPerfAt = performance.now();
+    return rawT;
+  }
+  const nowP = performance.now(), rate = (isFinite(v.playbackRate) && v.playbackRate > 0) ? v.playbackRate : 1;
+  if (pllVid !== v || pllPerfAt <= 0) {
+    pllVid = v; pllMediaT = rawT; pllPerfAt = nowP;
+    return rawT;
+  }
+  const dt = Math.max(0, (nowP - pllPerfAt) / 1000);
+  let pred = pllMediaT + dt * rate;
+  const err = rawT - pred;
+  if (Math.abs(err) > 0.28 || dt > 1.2) {
+    pred = rawT;
+  } else {
+    pred += err * Math.min(1, dt * 6.5);
+    if (pred < pllMediaT) pred = pllMediaT;
+  }
+  pllMediaT = pred;
+  pllPerfAt = nowP;
+  return pred;
+}
 function clock() {
   if (syncAt) return syncAt[0] + (Date.now() - syncAt[1]) / 1000;
+  if (typeof W.__AMPX_TEST_SEC === 'number' && isFinite(W.__AMPX_TEST_SEC)) return W.__AMPX_TEST_SEC;
   const r = cfg.clock && cfg.clock.read;
   if (typeof r === 'function') {
-    const v = guard(r, 'clock.read');
-    if (typeof v === 'number' && isFinite(v)) return v;
+    const rv = guard(r, 'clock.read');
+    if (typeof rv === 'number' && isFinite(rv)) return smoothVideoTime(video(), rv);
   }
-  if (typeof W.__AMPX_TEST_SEC === 'number' && isFinite(W.__AMPX_TEST_SEC)) return W.__AMPX_TEST_SEC;
   const off = secs(cfg.clock.offset) || 0;
   const v = video();
   if (v) {
-    if (isFinite(v.currentTime) && v.currentTime > 0.5) return v.currentTime + off;
+    if (isFinite(v.currentTime) && v.currentTime > 0.5) return smoothVideoTime(v, v.currentTime) + off;
     try {
       const pl = v.player, pt = pl && pl.currentTime ? pl.currentTime() : 0;
-      if (pt > 0.5 && isFinite(pt)) return pt + off;
+      if (pt > 0.5 && isFinite(pt)) return smoothVideoTime(v, pt) + off;
     } catch (_) {}
   }
   if (hasZm()) {
@@ -4135,20 +4189,21 @@ function size(n) {
         css1(h, { width: rawBarW + 'px', margin: '0' });
         const isN3 = !!s.querySelector('.n3');
         const natN3W = 394;
-        k = isPlus ? 1.0 : Math.min(isN3 ? 0.98 : 0.94, Math.max(0.64, rawBarW / (isN3 ? natN3W : 426)));
-        const maxBarH = Math.min(isN3 ? 164 : W.innerHeight * 0.42, Math.max(W.innerHeight < 540 ? 54 : 108, W.innerHeight - (44 + (stW * 9 / 16) + (isN3 ? 196 : 180))));
+        const n3StgW = Math.max(360, Math.min(rawBarW, natN3W));
+        k = isPlus ? 1.0 : Math.min(isN3 ? 0.99 : 0.96, Math.max(0.64, rawBarW / (isN3 ? n3StgW : 388)));
+        const maxBarH = Math.min(isN3 ? 196 : W.innerHeight * 0.42, Math.max(W.innerHeight < 540 ? 54 : 112, W.innerHeight - (44 + (stW * 9 / 16) + (isN3 ? 186 : 178))));
         if (isN3 || isPlus) {
           for (let i = 0; i < 5; i++) {
-            const stgW = isPlus ? rawBarW : Math.max(natN3W, rawBarW / Math.max(0.34, k));
+            const stgW = isPlus ? rawBarW : n3StgW;
             css1(s, { width: stgW + 'px', left: ((rawBarW - stgW * k) / 2) + 'px', transform: `scale(${k})` });
             h.toggleAttribute('data-m', true);
             if (isPlus && live[n] && live[n].relay) guard(live[n].relay, 'layout');
             const t = s.offsetHeight * k;
             if (t <= maxBarH + 1) break;
-            k = Math.max(0.34, k * (maxBarH / t) * 0.985);
+            k = Math.max(0.42, k * (maxBarH / t) * 0.985);
           }
         }
-        w = isPlus ? rawBarW : (isN3 ? Math.max(natN3W, rawBarW / Math.max(0.34, k)) : (rawBarW / k)); h._free = 999; h._b = null;
+        w = isPlus ? rawBarW : (isN3 ? n3StgW : Math.min(404, rawBarW / k)); h._free = 999; h._b = null;
       } else {
         const b = band(n); if (!b) return null;
         m = b.w < 580;
@@ -4186,30 +4241,27 @@ function size(n) {
       }
       const isN3Card = !!s.querySelector('.n3');
       const isSelfScaled = isN3Card || isPlus;
-      const isFixedCanvas = isPlus || curCode === 'OFFER-CARD-2';
+      const isFixedCanvas = isPlus || curCode === 'OFFER-CARD-2' || isTextMsg;
+      const isPlainDm = /^BOTTOM-RIGHT-DM-(HELLO-1|LINK-2)$/.test(curCode);
       const colW = w;
-      if (isSelfScaled) {
-        // .n3 Favorites and 3.2 plus ShadowRoot cards already scale internally to their container width — base k MUST be 1.0!
+      if (isSelfScaled || isTextMsg) {
+        // .n3 Favorites, 3.2 plus ShadowRoot cards, and mobile text cards fill 100% left-to-right at native scale!
         k = 1.0;
-      } else if (isTextMsg) {
-        // Mobile & narrow text-message cards (Workshop Team sticky + compact text DMs) render at crisp native legibility while Desktop (>900px) stays untouched
-        k = Math.min(0.98, Math.max(0.84, w / 372));
       } else {
         const baseDiv = hasZm()
-          ? (n === 'dm'
-            ? (curCode === 'BOTTOM-RIGHT-DM-JOIN-1' ? (m ? 508 : 492) : (m ? 474 : 458))
-            : (m ? 440 : 416))
-          : (m ? 390 : 363);
-        k = Math.min(hasZm() ? 0.88 : 1.25, Math.max(.64, w / baseDiv));
+          ? (isPlainDm ? 428 : (n === 'dm' ? (m ? 392 : 386) : (m ? 388 : 378)))
+          : (m ? 388 : 363);
+        k = Math.min(hasZm() ? (isPlainDm ? 0.88 : 0.96) : 1.25, Math.max(.64, w / baseDiv));
       }
+      const maxCardStageW = isPlainDm ? 440 : 404;
       if (n !== 'chat') {
         const max = roomFor(n);
         if (max > 24) {
           const isReadableMsg = /^(TOP-RIGHT-MESSAGE-1|BOTTOM-RIGHT-DM-(HELLO-1|LINK-2))$/.test(curCode);
           const minK = sideH < 520 ? (isReadableMsg ? 0.56 : 0.20) : (isReadableMsg ? 0.76 : 0.46);
           for (let i = 0; i < 5; i++) {
-            const stageW = isFixedCanvas ? colW : (w / k);
-            css1(s, { width: stageW + 'px', left: isFixedCanvas ? ((colW - colW * k) / 2) + 'px' : '0px', transform: `scale(${k})` });
+            const stageW = isFixedCanvas ? colW : Math.min(maxCardStageW, w / k);
+            css1(s, { width: stageW + 'px', left: ((colW - stageW * k) / 2) + 'px', transform: `scale(${k})` });
             h.toggleAttribute('data-m', m);
             if (isPlus && live[n] && live[n].relay) guard(live[n].relay, 'layout');
             const t = s.offsetHeight * k;
@@ -4219,12 +4271,10 @@ function size(n) {
         }
       }
       h._k = k;
-      w = isFixedCanvas ? colW : (w / k);
+      w = isFixedCanvas ? colW : Math.min(maxCardStageW, w / k);
     }
-    const isFixedOuter = (n === 'offer' || n === 'pin' || n === 'dm')
-      ? (isPlus || ((live[n] && live[n].code) === 'OFFER-CARD-2'))
-      : ((n === 'above' || n === 'below') && ph && (isPlus || !!s.querySelector('.n3')));
-    const leftOff = isFixedOuter ? ((h.clientWidth - w * k) / 2) : 0;
+    const centerInHost = (n === 'offer' || n === 'pin' || n === 'dm') || ((n === 'above' || n === 'below') && ph);
+    const leftOff = centerInHost ? ((h.clientWidth - w * k) / 2) : 0;
     css1(s, { width: w + 'px', left: leftOff + 'px', transform: `scale(${k})` }); h.toggleAttribute('data-m', m); H = s.offsetHeight;
     css1(h, { height: H * k + 'px' });
     if (h._b && !ph) { const gp = Math.max(3, Math.min(9, (h._b.free - H * k) * 0.42)); css1(h, { top: (n === 'above' ? h._b.y - H * k - gp : h._b.y + gp) + 'px' }); }
@@ -4328,14 +4378,14 @@ const alive = p => live[p.spot] === p;
 function clocks(root, p) {
   if (p && p._syncNpClock) p._syncNpClock();
   if (!root) return;
-  const l = pieceLeft(p), sSec = Math.max(0, Math.ceil(l) | 0), t = ms(sSec), isLong = t.length > 5;
+  const l = Math.max(0, pieceLeft(p)), sSec = Math.floor(l) | 0, t = ms(sSec), isLong = t.length > 5;
   // Flip-clock (.dg4): < 60 min (0..3599s) shows 4-tile MM:SS; >= 60 min (3600s+) shows 5-tile H:MM:SS matching [data-clk]/[data-tx] 1:1 everywhere!
   const over1h = sSec >= 3600;
   const d = over1h
     ? String(Math.floor((sSec % 3600) / 60)).padStart(2, '0') + String(sSec % 60).padStart(2, '0')
     : String(Math.floor(sSec / 60)).padStart(2, '0') + String(sSec % 60).padStart(2, '0');
   const hDig = over1h ? String(Math.floor(sSec / 3600)) : '';
-  const min = Math.max(1, Math.ceil(l / 60)), up = min, lessVal = min;
+  const min = Math.max(1, Math.floor(sSec / 60)), up = Math.max(1, Math.ceil(sSec / 60)), lessVal = up;
   let tagDigitsChanged = false;
   const S = (q, v) => root.querySelectorAll(q).forEach(e => {
     const sv = String(v);
@@ -4359,10 +4409,10 @@ function clocks(root, p) {
     }
   });
   root.querySelectorAll('[data-dg]').forEach(e => { const c = d[+e.dataset.dg] || '0'; if (e.textContent !== c) e.textContent = c; });
-  S('[data-mn]', min);
+  S('[data-mn],[data-min]', min);
   S('[data-mp]', min === 1 ? 'MINUTE' : 'MINUTES');
   S('[data-ml]', min === 1 ? 'minute' : 'minutes');
-  S('[data-min],[data-up]', up);
+  S('[data-up]', up);
   S('[data-less]', lessVal);
   S('[data-lq]', p && p.m ? 'MIN' : (lessVal === 1 ? 'MINUTE' : 'MINUTES'));
   S('[data-mq]', p && p.m ? 'MIN' : (min === 1 ? 'MINUTE' : 'MINUTES'));
@@ -4405,12 +4455,7 @@ const missing = (def, item) => {
   return PJ[n] ? '' : 'offer.' + ({ days: 'guaranteeDays' }[n] || n) + ' is not set';
 };
 
-function n3CardScale(code, isMob) {
-  if (code === 'BOTTOM-RIGHT-DM-WAIT-1') return isMob ? 0.56 : 0.66;
-  if (code === 'BOTTOM-RIGHT-DM-PRICE-1') return isMob ? 0.66 : 0.72;
-  if (code === 'BOTTOM-RIGHT-DM-LINK-3') return isMob ? 0.74 : 0.76;
-  if (code === 'TOP-RIGHT-NOTICE-1' || code === 'TOP-RIGHT-PRICE-1' || code === 'TOP-RIGHT-NOTES-1') return isMob ? 0.72 : 0.84;
-  if (code === 'TOP-RIGHT-SPOTS-1') return isMob ? 0.86 : 0.90;
+function n3CardScale() {
   return 1.0;
 }
 
@@ -4453,9 +4498,9 @@ function build(p) {
     spots: () => sp,
     spotsLeft: () => sl,
     name: () => TKN.name,
-    min: () => Math.max(1, Math.ceil(pLeft() / 60)),
-    under: () => Math.max(1, Math.ceil(pLeft() / 60)),
-    less: () => Math.max(1, Math.ceil(pLeft() / 60)),
+    min: () => Math.max(1, Math.floor(Math.max(0, pLeft()) / 60)),
+    under: () => Math.max(1, Math.ceil(Math.floor(Math.max(0, pLeft())) / 60)),
+    less: () => Math.max(1, Math.ceil(Math.floor(Math.max(0, pLeft())) / 60)),
     clock: clockOn(p),
     w: unscaledInnerW,
     count: (p.item && (+p.item.count || +p.item.spotsLeft)) || 0,
@@ -4487,7 +4532,8 @@ function build(p) {
   };
   a.stage = p.hn === 'panel' ? { appendChild: n => a.sky().appendChild(n) } : rootStage;
   a.room = { querySelectorAll: q => rootStage.querySelectorAll(q) };
-  a.free = () => { const h1 = hosts[p.hn]; return h1 && h1._free > 20 ? Math.max(52, h1._free - 6) / (h1.offsetWidth / Math.max(1, s.offsetWidth)) : 1e4; };
+  a.free = () => { const h1 = hosts[p.hn]; return h1 && h1._free > 20 ? Math.max(52, h1._free - 3) / (h1.offsetWidth / Math.max(1, s.offsetWidth)) : 1e4; };
+  p._lastClkSec = -1;
   letters(/^RIGHT-PANEL-SPOTS-[12]$/.test(p.code) ? 84 : 62);
   def.run(a, p.row);
   if (def.np) {
@@ -4507,7 +4553,7 @@ function build(p) {
         tNodes.forEach(e => { if (e.closest('.GNdg')) e._rkFs0 = parseFloat(e.style.fontSize) || (z.m ? 55 : 72); });
         let lastLen = 0, lastCur = -1;
         const syncNpClock = () => {
-          const rem = Math.max(0, pLeft()), tStr = ms(Math.ceil(rem)), mStr = String(Math.max(1, Math.ceil(rem / 60)));
+          const rem = Math.max(0, pLeft()), sSec = Math.floor(rem) | 0, tStr = ms(sSec), mStr = String(Math.max(1, Math.floor(sSec / 60)));
           const changedLen = tStr.length !== lastLen;
           tNodes.forEach(e => {
             if (e.textContent !== tStr) e.textContent = tStr;
@@ -4521,7 +4567,7 @@ function build(p) {
             if (rEl && typeof FIT2 === 'function' && tNodes.some(e => e.classList.contains('L'))) FIT2(rEl);
           }
           if (fnls.length === 4) {
-            const mn = Math.ceil(rem / 60), curStg = mn <= 15 ? 2 : mn <= 30 ? 1 : 0;
+            const mn = Math.floor(sSec / 60), curStg = mn < 15 ? 2 : mn < 30 ? 1 : 0;
             if (curStg !== lastCur) {
               lastCur = curStg;
               fnls.forEach((fEl, idx) => {
@@ -4535,7 +4581,7 @@ function build(p) {
         };
         p._syncNpClock = syncNpClock;
         syncNpClock();
-        a.every(250, syncNpClock);
+        a.every(80, syncNpClock);
       }
     }
   }
@@ -5423,6 +5469,20 @@ function step() {
 
 const away = [];
 const missed = s => { if (s.catchUp) { away.length = 0; away.push(s); } };
+function tickLiveClocks() {
+  if (dead || D.hidden) return;
+  const keys = Object.keys(live);
+  if (!keys.length) return;
+  for (let i = 0; i < keys.length; i++) {
+    const p = live[keys[i]];
+    if (!p) continue;
+    const sSec = Math.max(0, Math.floor(pieceLeft(p)) | 0);
+    if (p._lastClkSec === sSec) continue;
+    p._lastClkSec = sSec;
+    const stg = (p.spot === 'button' && hasZm() && !phone()) ? ensureZmTopBtnHost().firstElementChild : stage(p.hn);
+    clocks(stg, p);
+  }
+}
 function beat() {
   clearTimeout(tickId);
   if (dead) return;
@@ -6067,6 +6127,7 @@ const RoomKit = {
       setTimeout(() => {
         if (!dead) [PJ.ticket ? 'TOP-TAG-STAY-2' : 'TOP-TAG-STAY-1', PJ.ticket ? 'RIGHT-PANEL-STAY-2' : 'RIGHT-PANEL-STAY-1', 'RIGHT-PANEL-WELCOME-1', 'BELOW-BANNER-DEADLINE-1'].forEach(preload);
       }, 1800);
+      if (!fastClkId) fastClkId = setInterval(() => guard(tickLiveClocks, 'clocks'), 50);
       if (css.ready) beat(); else css.then(beat);
       const qs = W.location.search || '';
       const qSyncM = /[?&]rk_sync=([^&#]+)/i.exec(qs);
@@ -6144,6 +6205,8 @@ const RoomKit = {
   },
   sync(sec) {
     planPaused = false;
+    resetClockPll();
+    Object.values(live).forEach(p => { p._lastClkSec = -1; });
     const target = sec == null ? null : secs(sec);
     syncAt = target == null ? null : [target, Date.now()];
     const c = CLOSE();
@@ -6225,6 +6288,8 @@ const RoomKit = {
     releasePanelVideos();
     dead = true;
     clearTimeout(tickId);
+    if (fastClkId) { clearInterval(fastClkId); fastClkId = 0; }
+    resetClockPll();
     mo && mo.disconnect();
     Object.values(hosts).forEach(h => h.remove());
     if (zmTopBtnHost) zmTopBtnHost.remove();

@@ -4,7 +4,7 @@ window.ROOM_KIT_SETTINGS = {
   id: 'ht-one-order-away',
   enabled: true,
   motion: 'always',
-  assets: 'https://cdn.jsdelivr.net/gh/amplifydig/ew-room-kit-cdn@v3.3.6/', // web address of the hosted "dist" folder, ending in /
+  assets: 'https://cdn.jsdelivr.net/gh/amplifydig/ew-room-kit-cdn@v3.3.7/', // web address of the hosted "dist" folder, ending in /
 
   /* ============ SWAP THESE FOR EVERY PROJECT ============ */
   attendee: {
@@ -58,7 +58,7 @@ window.ROOM_KIT_SETTINGS = {
   clock: {
     open: '1:39:22',
     close: '3:24:16',
-    timerEnd: '3:24:06.65',
+    timerEnd: '3:24:06.79',
     showUnder: '60:00',
     read: function () {
       if (typeof window.__ZM_VIDEO_SEC === 'function') return window.__ZM_VIDEO_SEC();
