@@ -1977,11 +1977,11 @@ const SHOWQ = (api, p0) => {
   const D = api.side,
     m = api.mobile,
     n = api.name(),
-    W = D.clientWidth,
-    H = D.clientHeight,
     LL = (m && p.ml) || p.lines,
     L = typeof LL == 'function' ? LL(n.toUpperCase()) : LL,
     S = typeof p.s == 'function' ? p.s(n) : p.s;
+  let W = D.clientWidth,
+    H = D.clientHeight;
   const phone = m && p.ph,
     AS = phone ? 0.75 : 0.5625;
   let iw = 100,
@@ -2002,9 +2002,11 @@ const SHOWQ = (api, p0) => {
   }
   /* type */
   const hd = P.querySelector('.hd'),
-    tw = p.nx ? W - (m ? 44 : 54) : m ? W - 108 : W - 58,
     [hx, hmx] = p.hh || [104, 60];
   const lay = () => {
+    W = D.clientWidth || W;
+    H = D.clientHeight || H;
+    const tw = p.nx ? W - (m ? 44 : 54) : m ? W - 108 : W - 58;
     const cap = (m ? (L.length > 2 ? 48 : hmx) : L.length > 2 ? 86 : hx) * 0.88;
     let w = tw;
     if (L.length) {
@@ -3221,7 +3223,7 @@ piece('TOP-BANNER-CODES-1', 'above', 'Your codes are applied', (a) => {
   const ok = '<svg aria-hidden="true" viewBox="-1 -1 26 26" style="width:1.1em;height:1.1em;flex:none;display:block;overflow:visible"><circle cx="12" cy="12" r="12" fill="#12b155"/><path d="M6.500 12.500l3.600 3.600 7.400-8" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>';
   const cd = (c, f) => (c.code && CFG.offer && CFG.offer.showCodeNames ? X3(c.code, f + 'px', 'font-weight:850;letter-spacing:-.015em;color:#0c1020', '.92,' + f) : `<div style="display:flex;align-items:center;gap:7px;font-size:${f}px">${ok}${X3('Applied', f + 'px', 'font-weight:800;color:#0a7a38')}</div>`);
   BARS(a, 'above', m
-    ? `<div class="n3 cb4 m"><div class="cc" style="display:grid;gap:9px">${L3(K, '54px', 74, '', '1,54').replace('class="l"', 'class="l wh3"')}${L3(are, '59.5px', 74, '', '1,59.5').replace('class="l"', 'class="l gd3"')}</div><div style="display:grid;gap:9px;margin:20px 0 14px">${C.map((c) => `<div class="tk4"><div>${L3(c.what, '21.5px', 70, 'color:#0b4be0', '.82,21.5')}</div><div>${cd(c, 19)}</div></div>`).join('')}</div>${BT3('Join now', '74px', '30px', { ar: 1 })}</div>`
+    ? `<div class="n3 cb4 m"><div class="cc" style="display:grid;gap:6px">${L3(K, '44px', 76, '', '1,44').replace('class="l"', 'class="l wh3"')}${L3(are, '48px', 76, '', '1,48').replace('class="l"', 'class="l gd3"')}</div><div style="display:grid;gap:6px;margin:11px 0 10px">${C.map((c) => `<div class="tk4"><div>${L3(c.what, '25.5px', 76, 'color:#0b4be0', '.88,25.5')}</div><div>${cd(c, 20.5)}</div></div>`).join('')}</div>${BT3('Join now', '60px', '26px', { ar: 1 })}</div>`
     : `<div class="n3 cb4"><div style="flex:none;width:166px;margin-left:13px;display:grid;gap:10px;justify-items:center">${L3(K, '27.6px', 70, '', '1,27.6').replace('class="l"', 'class="l wh3"')}${L3(are, '30.4px', 70, '', '1,30.4').replace('class="l"', 'class="l gd3"')}</div><div style="flex:1;display:flex;gap:7px;margin-left:11px">${C.map((c) => `<div class="tk3">${L3(c.what, '25.5px', 78, 'color:#0b4be0', '.92,25.5')}${cd(c, 20)}</div>`).join('')}</div><div style="flex:none;width:203px;margin:0 11px 0 12px">${BT3('Join now', '78px', '28px')}</div></div>`);
 }, { num: 5, needs: 'codes' });
 
@@ -4062,16 +4064,16 @@ function size(n) {
     if (n === 'above' || n === 'below') {
       if (isShortLandscape()) { h._free = 0; return null; }
       const pEl = h.parentNode, stW = pEl ? pEl.clientWidth : W.innerWidth;
-      if (ph && stW >= 600) {
+      if (ph && stW >= 480) {
         m = false;
-        const availW = Math.min(stW - 32, 860);
+        const availW = Math.min(stW - 24, 860);
         if (isPlus) {
           k = 1;
           w = availW;
           css1(h, { width: availW + 'px', margin: '6px auto' });
         } else {
-          k = Math.min(0.82, Math.max(0.56, availW / 1040));
-          const targetW = Math.round(1040 * k);
+          k = Math.min(0.82, Math.max(0.43, availW / 1040));
+          const targetW = Math.min(availW, Math.round(1040 * k));
           w = targetW / k;
           css1(h, { width: targetW + 'px', margin: '6px auto' });
         }
@@ -4120,9 +4122,11 @@ function size(n) {
       const p = h.parentNode, cs = getComputedStyle(p);
       const rawW = p.clientWidth - (n === 'chat' ? 0 : parseFloat(cs.paddingLeft) + parseFloat(cs.paddingRight));
       if (rawW < 40) return null;
+      const curCode = (live[n] && live[n].code) || '';
+      const isTextMsg = ph && /^(TOP-RIGHT-MESSAGE-1|BOTTOM-RIGHT-DM-(HELLO-1|LINK-2))$/.test(curCode);
       const capTablet = n !== 'chat' && rawW > 500;
-      w = capTablet ? 376 : rawW;
-      css1(h, { width: w + 'px', margin: capTablet ? '0 auto' : '0' });
+      w = capTablet ? (isTextMsg ? Math.min(rawW, 520) : 376) : rawW;
+      css1(h, { width: w + 'px', margin: (capTablet && !isTextMsg) ? '0 auto' : '0' });
       let sideH = W.innerHeight;
       if (n !== 'chat') {
         const S = ANCHOR.side();
@@ -4130,7 +4134,6 @@ function size(n) {
         // Offer card switches to sleek compact horizontal layout ONLY when a Bottom-Right DM is also active on < 820px tall screens (900p/1080p easily fit tall Offer Card + sleek DM!)
         m = ph || sideH < 560 || isShortLandscape() || (n === 'offer' && !!(live.dm && sideH < 820));
       }
-      const curCode = (live[n] && live[n].code) || '';
       const isN3Card = !!s.querySelector('.n3');
       const isSelfScaled = isN3Card || isPlus;
       const isFixedCanvas = isPlus || curCode === 'OFFER-CARD-2';
@@ -4138,6 +4141,9 @@ function size(n) {
       if (isSelfScaled) {
         // .n3 Favorites and 3.2 plus ShadowRoot cards already scale internally to their container width — base k MUST be 1.0!
         k = 1.0;
+      } else if (isTextMsg) {
+        // Mobile & narrow text-message cards (Workshop Team sticky + compact text DMs) render at crisp native legibility while Desktop (>900px) stays untouched
+        k = Math.min(0.98, Math.max(0.84, w / 372));
       } else {
         const baseDiv = hasZm()
           ? (n === 'dm'
@@ -4698,6 +4704,10 @@ function show(code, { item = {}, stay, quiet = false, row = null, at = null, for
     drop(spot, 'no room', true);
     return false;
   }
+  if ((hn === 'above' || hn === 'below') && live.panel) {
+    refit(live.panel);
+    W.requestAnimationFrame && W.requestAnimationFrame(() => live.panel && refit(live.panel));
+  }
   if (spot === 'button' || spot === 'tag') {
     const o = live[spot === 'tag' ? 'button' : 'tag'];
     if (o && phone() && spot === 'tag') { o.still = true; guard(() => build(o), o.code); }
@@ -4750,6 +4760,10 @@ function drop(spot, why, instant) {
     }
     crowd();
     notifyZmLayout();
+    if ((p.hn === 'above' || p.hn === 'below') && live.panel) {
+      refit(live.panel);
+      W.requestAnimationFrame && W.requestAnimationFrame(() => live.panel && refit(live.panel));
+    }
   };
   const swapToAsideOffer = spot === 'pin' && !!(live.offer && hosts.offer && hosts.offer._aside);
   if (instant || still || why === 'done' || p.hn === 'top' || swapToAsideOffer) clear();
@@ -5244,10 +5258,13 @@ const queueHas = spot => plan.some(s => s.spot === spot && T != null && s.at <= 
 const replay = () => { const r = cfg.replay; return typeof r === 'function' ? !!guard(r, 'replay') : !!r; };
 const allowed = c => !(bought && SELLS(c)) && !(replay() && TIMED(c));
 function nextPanel() {
-  if (live.panel || !queue.length || D.hidden) return;
+  if (live.panel || !queue.length) return;
   const q = queue.shift();
-  if (T != null && q.at != null && T - q.at > (cfg.panelWait || 25)) return nextPanel();
-  show(q.code, { item: q, stay: q.stay });
+  const maxAge = Math.max(cfg.panelWait || 25, q.stay || 0);
+  if (T != null && q.at != null && T - q.at > maxAge) return nextPanel();
+  const elapsed = (T != null && q.at != null && T > q.at) ? (T - q.at) : 0;
+  const remStay = q.stay ? Math.max(4, q.stay - elapsed) : q.stay;
+  show(q.code, { item: q, stay: remStay, quiet: D.hidden || elapsed > 4 });
 }
 
 function syncDynamicAttendeeName() {
@@ -5325,14 +5342,18 @@ function step() {
     plan.forEach(s => {
       if (!s.shot || !allowed(s.code)) return;
       const key = 'p' + s.code + '@' + s.at;
-      if (s.at <= t && t - s.at < 8 && (prevT == null || jump || prevT < s.at) && !store.get(key)) {
+      const win = Math.max(8, (s.stay || 20) - 2);
+      if (s.at <= t && t - s.at < win && (prevT == null || jump || prevT < s.at || t - s.at < win) && !store.get(key)) {
+        if (prevT == null && !s.catchUp && t - s.at >= 8) return;
         store.set(key, 1);
-        if (D.hidden) { missed(s); return; }
-        live.panel ? queue.push(s) : show(s.code, { item: s, stay: s.stay, at: s.at });
+        const elapsed = Math.max(0, t - s.at);
+        const remStay = s.stay ? Math.max(4, s.stay - elapsed) : s.stay;
+        const qItem = remStay && s.stay ? { ...s, stay: remStay } : s;
+        live.panel ? queue.push(qItem) : show(s.code, { item: s, stay: remStay, at: s.at, quiet: D.hidden || elapsed > 4 });
       } else if (jump && s.at <= t && !store.get(key) && t - s.at < (s.stay || 30) && s.catchUp) {
         store.set(key, 1);
         const remStay = Math.max(5, (s.stay || 30) - (t - s.at));
-        live.panel ? queue.push({ ...s, stay: remStay }) : show(s.code, { item: s, stay: remStay, at: s.at });
+        live.panel ? queue.push({ ...s, stay: remStay }) : show(s.code, { item: s, stay: remStay, at: s.at, quiet: true });
       }
     });
   }
@@ -5398,6 +5419,17 @@ function relayout(p) {
   const was = p.m, z = size(p.hn);
   if (!z) return;
   const hEl = hosts[p.hn];
+  if (performance.now() - p.born > 2400 && !p.still) {
+    p.still = true;
+    if (hEl) {
+      hEl.classList.add('rk-still');
+      const shHost = [...hEl.querySelectorAll('*')].find(x => x.shadowRoot);
+      if (shHost && shHost.shadowRoot) {
+        const wEl = shHost.shadowRoot.getElementById('w');
+        if (wEl) wEl.classList.add('still');
+      }
+    }
+  }
   const isColCard = /^(offer|pin|dm)$/.test(p.hn);
   const rawColW = isColCard && hEl && hEl.parentNode ? (hEl.parentNode.clientWidth > 500 ? 376 : hEl.parentNode.clientWidth) : z.w;
   const curInnerW = Math.round(Math.max(160, (rawColW - (isColCard ? (z.m ? 24 : 28) : (z.m ? 22 : 20)) - (p.code === 'OFFER-CARD-2' ? 6 : 0)) * n3CardScale(p.code, z.m)));
