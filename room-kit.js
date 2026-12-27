@@ -128,10 +128,28 @@ const tk = (s, extra = null) => {
   });
 };
 
-/* The buy link. Read fresh on every render so tracking parameters added late still count. */
+/* The buy link. Read fresh on every render so tracking/attribution parameters (UTMs, fbclid, gclid, hyros, etc.) carry through cleanly. */
+const ATTR_PARAM_RE = /^(?:utm_[a-z0-9_]+|fbclid|gclid|wbraid|gbraid|ttclid|msclkid|twclid|li_fat_id|epik|sccid|fbc|fbp|hyros_[a-z0-9_]+|h_ad_id|ad_id|adset_id|campaign_id|placement|site_source_name|el|aid|aff|affiliate|ref|source|subid|tid|cid|mc_cid|mc_eid)$/i;
 const LINK = () => {
-  const l = CFG.link, u = String((typeof l === 'function' ? l() : l) || '');
-  return /^https?:\/\//i.test(u) ? u.replace(/"/g, '%22') : '#';
+  const l = CFG.link, raw = String((typeof l === 'function' ? l() : l) || '');
+  if (!/^https?:\/\//i.test(raw)) return '#';
+  let out = raw;
+  try {
+    const qs = typeof window !== 'undefined' && window.location ? window.location.search : '';
+    if (qs && qs.length > 1) {
+      const src = new URLSearchParams(qs);
+      const u = new URL(raw);
+      let added = false;
+      src.forEach((val, key) => {
+        if (val && ATTR_PARAM_RE.test(key) && !u.searchParams.has(key)) {
+          u.searchParams.set(key, val);
+          added = true;
+        }
+      });
+      if (added) out = u.toString();
+    }
+  } catch (_) {}
+  return out.replace(/"/g, '%22');
 };
 const LINKTEXT = () => {
   const o = CFG.offer || {};
@@ -1678,8 +1696,8 @@ function plus(a, tag) {
   lay(); a.relay = lay;
   sh.querySelectorAll('a').forEach((e) => { e.dataset.rkCode = tag; });
   sh.querySelectorAll('img').forEach((i) => i.addEventListener('error', () => { i.style.visibility = 'hidden'; }, { once: true }));
-  /* the clocks inside follow the real one */
-  const T = [...sh.querySelectorAll('#r [data-t]')].filter((e) => !e.children.length && /^\d+:\d\d$/.test(e.textContent.trim())), M = [...sh.querySelectorAll('#r [data-min]')].filter((e) => !e.children.length && /^\d+$/.test(e.textContent.trim()));
+  /* the clocks inside follow the real one (supports both MM:SS and H:MM:SS >= 60m) */
+  const T = [...sh.querySelectorAll('#r [data-t]')].filter((e) => !e.children.length && /^\d+(?::\d\d)+$/.test(e.textContent.trim())), M = [...sh.querySelectorAll('#r [data-min]')].filter((e) => !e.children.length && /^\d+$/.test(e.textContent.trim()));
   const tick = () => { const l = a.left(), t = ms(Math.ceil(l)), u = String(Math.max(1, Math.ceil(l / 60))); T.forEach((e) => { if (e.textContent !== t) e.textContent = t; }); M.forEach((e) => { if (e.textContent !== u) e.textContent = u; }); };
   if (T.length || M.length) { tick(); a.every(250, tick); }
   if (panel) a.after(a.stay, () => { w.classList.add('out'); a.after(520, a.done); });
@@ -4426,12 +4444,13 @@ function build(p) {
       sr.appendChild(stNp);
       const rEl = sr.getElementById('r');
       const tNodes = rEl ? [...rEl.querySelectorAll('[data-t]')].filter(e => !e.children.length && /^\d+(?::\d\d)+$/.test(e.textContent.trim())) : [];
+      const mNodes = rEl ? [...rEl.querySelectorAll('[data-min]')].filter(e => !e.children.length && /^\d+$/.test(e.textContent.trim())) : [];
       const fnls = rEl ? [...rEl.querySelectorAll('.fnl')] : [];
-      if (tNodes.length || fnls.length) {
+      if (tNodes.length || mNodes.length || fnls.length) {
         tNodes.forEach(e => { if (e.closest('.GNdg')) e._rkFs0 = parseFloat(e.style.fontSize) || (z.m ? 55 : 72); });
         let lastLen = 0, lastCur = -1;
         const syncNpClock = () => {
-          const rem = Math.max(0, pLeft()), tStr = ms(Math.ceil(rem));
+          const rem = Math.max(0, pLeft()), tStr = ms(Math.ceil(rem)), mStr = String(Math.max(1, Math.ceil(rem / 60)));
           const changedLen = tStr.length !== lastLen;
           tNodes.forEach(e => {
             if (e.textContent !== tStr) e.textContent = tStr;
@@ -4439,6 +4458,7 @@ function build(p) {
               e.style.fontSize = (tStr.length > 5 ? (e._rkFs0 * (z.m ? 0.72 : 0.74)).toFixed(1) : e._rkFs0) + 'px';
             }
           });
+          mNodes.forEach(e => { if (e.textContent !== mStr) e.textContent = mStr; });
           if (changedLen) {
             lastLen = tStr.length;
             if (rEl && typeof FIT2 === 'function' && tNodes.some(e => e.classList.contains('L'))) FIT2(rEl);
@@ -5487,10 +5507,10 @@ function listen() {
     const sideRect = sideEl ? sideEl.getBoundingClientRect() : null;
     const sideLeft = (sideRect && sideRect.width > 0) ? sideRect.left : (W.innerWidth - 380);
     if (e.clientX < 16 || e.clientX >= sideLeft - 56) return;
-    // 3) Never trigger directly above top-bar GET STARTED NOW button or top tag!
-    const tb = D.querySelector('[data-rk="top-btn"]:not([hidden]), .rk-topbtn:not([hidden])');
-    if (tb) {
-      const r = tb.getBoundingClientRect();
+    // 3) Never trigger directly above top-bar GET STARTED NOW button, top tag, ON AIR pill, or session info icon!
+    const topTargets = D.querySelectorAll('[data-rk="top-btn"]:not([hidden]), [data-rk="top"]:not([hidden]), .rk-topbtn:not([hidden]), #zm-onair, #zm-info');
+    for (let ti = 0; ti < topTargets.length; ti++) {
+      const r = topTargets[ti].getBoundingClientRect();
       if (r.width > 0 && e.clientX >= r.left - 36 && e.clientX <= r.right + 36) return;
     }
     // 4) Never trigger if user recently hovered a CTA / right column or was moving diagonally rightward toward top-right!
