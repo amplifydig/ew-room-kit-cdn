@@ -15,7 +15,7 @@
   W.__RK_TAGS_BOOTED = 1;
   const O = Object.assign({ chatRow: 'ul.chat_list > li', sticky: '', offer: '', settle: 4000 }, W.ROOM_KIT_TAGS || {});
   const ZW = /[\u200B-\u200D\uFEFF]/g;
-  const RE = /\[\s*([A-Za-z]+(?:-[A-Za-z]+)*-\d+)(?:\s+#(\d+))?(?:\s+(\d+(?::\d{2}){0,2}))?(?:\s+(\d+)s)?\s*\]/, HOLD = { panel: 30, dm: 90, card: 20 };
+  const RE = /\[\s*([A-Za-z]+(?:-[A-Za-z]+)*-\d+)(?:\s+#(\d+))?(?:\s+(\d+(?::\d{2}){0,2}))?(?:\s+(\d+)s)?\s*\]/, HOLD = { panel: 30, dm: 90, card: 48 };
   const K = () => W.RoomKit, S = () => W.ROOM_KIT_SETTINGS || {}, born = Date.now(), held = new Map(), done = new WeakSet(), log = [];
   const sec = v => { const p = String(v).split(':').map(Number); return p.length === 1 ? p[0] * 60 : p.reduce((a, b) => a * 60 + b, 0); };
   const time = v => { const p = String(v || '').split(':').map(Number); return p.reduce((a, b) => a * 60 + b, 0); };
@@ -67,10 +67,18 @@
     if (done.has(el) && chat) return;
     done.add(el);
     syncCloseAt();
+    const planHandled = !!(K().hasPlanMatch && K().hasPlanMatch(code, { count, timer, text }));
     if (chat) {
-      if (!fresh) return;
+      if (!fresh || planHandled) return;
       const kind = code.includes('-DM-') ? 'dm' : code.startsWith('RIGHT-PANEL') ? 'panel' : code.startsWith('BOTTOM-RIGHT') ? 'card' : '';
-      fire(code, { stay: +hold || HOLD[kind] || 36, text, count, ...(timer != null ? { timer } : {}) });
+      const pastOpen = !!(K().isPastOpen && K().isPastOpen());
+      let staySec = +hold || HOLD[kind] || 45;
+      if (pastOpen && (kind === 'card' || code.startsWith('TOP-RIGHT-')) && staySec < 45) staySec = 45;
+      fire(code, { stay: staySec, text, count, _fromTags: true, ...(timer != null ? { timer } : {}) });
+      return;
+    }
+    if (planHandled) {
+      held.set(el, { full, code, goneAt: 0, hadRects, planHandled: true });
       return;
     }
     // Check if an identical active sticky/offer was briefly unmounted or hidden by Vue (<950ms) so it doesn't re-animate
@@ -78,7 +86,7 @@
       if (oldEl !== el && oldV.full === full && oldV.goneAt && Date.now() - oldV.goneAt < 950) {
         held.delete(oldEl);
         const prevHeld = held.get(el);
-        if (prevHeld && prevHeld.code && prevHeld.code !== code) {
+        if (prevHeld && prevHeld.code && prevHeld.code !== code && !prevHeld.planHandled && !(prevHeld.code === 'TOP-BUTTON-1' && K().isPastOpen && K().isPastOpen())) {
           const stillUsed = [...held.entries()].some(([kEl, kV]) => kEl !== el && kV.code === prevHeld.code);
           if (!stillUsed) K().hide(prevHeld.code);
         }
@@ -86,9 +94,9 @@
         return;
       }
     }
-    // If this sticky/offer container previously held a DIFFERENT tag code, hide the previous code if no other held node uses it!
+    // If this sticky/offer container previously held a DIFFERENT tag code, hide the previous code ONLY if it isn't schedule-managed or persistent TOP-BUTTON-1!
     const prevHeld = held.get(el);
-    if (prevHeld && prevHeld.code && prevHeld.code !== code) {
+    if (prevHeld && prevHeld.code && prevHeld.code !== code && !prevHeld.planHandled && !(K().isPlanActive && K().isPlanActive(prevHeld.code)) && !(prevHeld.code === 'TOP-BUTTON-1' && K().isPastOpen && K().isPastOpen())) {
       const stillUsed = [...held.entries()].some(([kEl, kV]) => kEl !== el && kV.code === prevHeld.code);
       if (!stillUsed) K().hide(prevHeld.code);
     }
@@ -147,6 +155,7 @@
       held.delete(el);
       done.delete(el);
       el.classList.remove('rkt-off');
+      if (v.planHandled || (K().isPlanActive && K().isPlanActive(v.code)) || (v.code === 'TOP-BUTTON-1' && K().isPastOpen && K().isPastOpen())) return;
       const now = K().now().showing;
       const aside = K().now().aside || {};
       if ((Object.values(now).includes(v.code) || Object.values(aside).includes(v.code)) && ![...held.values()].some(x => x.code === v.code)) {

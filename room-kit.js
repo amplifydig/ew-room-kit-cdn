@@ -3540,8 +3540,12 @@ function secs(v, c = cfg, unitIfBare = 's') {
 }
 
 const CLOSE = () => secs(cfg.clock.close);
+const TIMER_END = () => {
+  const te = cfg.clock && cfg.clock.timerEnd != null && cfg.clock.timerEnd !== '' ? secs(cfg.clock.timerEnd) : null;
+  return te != null ? te : CLOSE();
+};
 const OPEN = () => secs(cfg.clock.open);
-let syncAt = null, closedLatched = false;
+let syncAt = null, closedLatched = false, planPaused = false;
 function isClosedNow(cur = clock() ?? T) {
   if (closedLatched) return true;
   const c = CLOSE();
@@ -3582,9 +3586,9 @@ function clock() {
 }
 
 const left = () => {
-  const c = CLOSE();
+  const te = TIMER_END();
   const cur = clock() ?? T;
-  return c == null || cur == null ? 0 : Math.max(0, c - cur);
+  return te == null || cur == null ? 0 : Math.max(0, te - cur);
 };
 const clockOn = (p) => {
   if (p && p.timerSec != null) return true;
@@ -3605,20 +3609,29 @@ function resolveNativeBornT(spot, code, timerSec, cur) {
    2) Preserves scheduled `at` AND persists native sticky/offer start times across page refreshes (never resets!).
    3) Never allows any deadline countdown to exceed actual remaining workshop time `CLOSE() - cur` on refresh or late join! */
 function pieceLeft(p) {
-  const c = CLOSE(), cur = clock() ?? T;
+  const c = CLOSE(), tEnd = TIMER_END(), cur = clock() ?? T;
   const closeRem = (c != null && cur != null) ? Math.max(0, c - cur) : null;
+  const timerRem = (tEnd != null && cur != null) ? Math.max(0, tEnd - cur) : closeRem;
   if (p && p.timerSec != null) {
-    // If scheduled `at + timerSec` targets the workshop close (within 4s), lock 1:1 directly to `closeRem` so all simultaneous timers tick on the exact same second!
-    if (closeRem != null && p.explicitAt != null && c != null && Math.abs((p.explicitAt + p.timerSec) - c) <= 4) {
-      return closeRem;
+    const isAutoSource = !!(p._fromNative || (p.item && (p.item._fromTags || p.item.i != null)));
+    // 1) If scheduled `at + timerSec` targets workshop close (within 30s), lock 1:1 directly to `Math.floor(timerRem)` so every timer matches the burned-in video countdown to the exact second!
+    if (timerRem != null && p.explicitAt != null && c != null && Math.abs((p.explicitAt + p.timerSec) - c) <= 30) {
+      p._lockedVideo = true;
+      return Math.floor(timerRem);
     }
+    // 2) If fired from EverWebinar tags / native stickies / schedule and `timerSec` was authored against workshop close (within 90s of `closeRem`/`timerRem`, or `>= timerRem - 15`), lock 1:1 to `Math.floor(timerRem)`!
+    if (isAutoSource && timerRem != null && ((closeRem != null && Math.abs(p.timerSec - closeRem) <= 90) || Math.abs(p.timerSec - timerRem) <= 90 || p.timerSec >= timerRem - 15)) {
+      p._lockedVideo = true;
+      return Math.floor(timerRem);
+    }
+    p._lockedVideo = false;
     if (p.explicitAt != null) {
       p.bornT = p.explicitAt;
     } else if (cur != null) {
       const clockReady = cur > 2 || syncAt != null || typeof W.__AMPX_TEST_SEC === 'number' || !!(video() && !video().paused && video().currentTime > 0.2);
       if (p.bornT == null && clockReady) {
-        p.bornT = p._fromNative ? resolveNativeBornT(p.spot, p.code, p.timerSec, cur) : (cur - ((performance.now() - p.born) / 1000));
-      } else if (p._fromNative && p.bornT != null && p.bornT <= 2 && cur > 10) {
+        p.bornT = isAutoSource ? resolveNativeBornT(p.spot, p.code, p.timerSec, cur) : (cur - ((performance.now() - p.born) / 1000));
+      } else if (isAutoSource && p.bornT != null && p.bornT <= 2 && cur > 10) {
         p.bornT = resolveNativeBornT(p.spot, p.code, p.timerSec, cur);
       }
     }
@@ -3626,13 +3639,14 @@ function pieceLeft(p) {
       ? (cur - p.bornT)
       : ((performance.now() - p.born) / 1000);
     const customRem = Math.max(0, p.timerSec - elapsed);
-    if (p._fromNative && closeRem != null) {
-      if (customRem >= closeRem - 2) return closeRem;
-      return Math.min(customRem, closeRem);
+    if (isAutoSource && timerRem != null) {
+      if (customRem >= timerRem - 2) { p._lockedVideo = true; return Math.floor(timerRem); }
+      return Math.min(customRem, Math.floor(timerRem));
     }
     return customRem;
   }
-  return closeRem != null ? closeRem : 0;
+  if (p) p._lockedVideo = true;
+  return timerRem != null ? Math.floor(timerRem) : 0;
 }
 
 /* ---------- finding the room (#zm-app auto-resolver + standalone fallback) ---------- */
@@ -4668,7 +4682,10 @@ function show(code, { item = {}, stay, quiet = false, row = null, at = null, for
   if (p.still && spot === 'panel') p.timers.push(setTimeout(() => alive(p) && drop(spot, 'done'), p.stay * 1000));
   if (RIGHT(spot)) rightAt = performance.now();
   const cap = cfg.maxUp === 0 ? 0 : secs(cfg.maxUp == null ? '5:00' : cfg.maxUp);
-  if (cap && /^(above|pin|dm)$/.test(spot)) p.timers.push(setTimeout(() => { if (alive(p)) { if (p.item) p.item._no = p.item.at; drop(spot, 'up long enough'); } }, cap * 1000));
+  const hasSchedEnd = !!(p.item && typeof p.item.to === 'number' && isFinite(p.item.to));
+  if (cap && !hasSchedEnd && !p._fromNative && !(p.item && p.item._fromTags) && /^(above|pin|dm)$/.test(spot)) {
+    p.timers.push(setTimeout(() => { if (alive(p)) { if (p.item) p.item._no = p.item.at; drop(spot, 'up long enough'); } }, cap * 1000));
+  }
   const sameMsg = !!(old && old.code === p.code && JSON.stringify(old.item || {}) === JSON.stringify(p.item || {}));
   if (!sameMsg) {
     if (p.code === 'EXIT-POP-1') playSfx('exit');
@@ -4833,7 +4850,7 @@ function releasePanelVideos(container) {
 }
 
 function play(p, box, name) {
-  if (p.still || slow || cfg.videos === false) return;
+  if (still || slow || cfg.videos === false) return;
   releasePanelVideos();
   const v = D.createElement('video');
   v.muted = true;
@@ -5189,7 +5206,8 @@ function readPlan() {
     if (def.swap && s.auto !== false && +s.code.slice(-1) !== (PJ.ticket ? 2 : 1) && cfg.schedule.some(x => x !== s && !x.off && x.code.slice(0, -1) === s.code.slice(0, -1))) return;
     const shot = def.spot === 'panel' || def.spot === 'chat';
     const to = shot ? null : s.until != null ? secs(s.until) : s.for != null ? at + secs(s.for) : CLOSE();
-    plan.push({ ...s, i, at, to: to == null ? Infinity : to, spot: def.spot, shot });
+    const stay = shot ? (secs(s.stay) || secs(s.for) || (s.until != null ? Math.max(4, secs(s.until) - at) : null)) : null;
+    plan.push({ ...s, ...(stay ? { stay } : {}), i, at, to: to == null ? Infinity : to, spot: def.spot, shot });
   });
   plan.sort((a, b) => a.at - b.at || a.i - b.i);
 }
@@ -5253,38 +5271,40 @@ function step() {
     drop('panel', 'done', jump);
   }
 
-  ['tag', 'button', 'above', 'below', 'offer', 'pin', 'dm'].forEach(spot => {
-    const s = plan.filter(x => x.spot === spot && x.at <= t && t < x.to && allowed(x.code)).pop();
-    const p = live[spot];
-    if (p && p.manual) {
-      if (t < p.manual) {
-        // Allow a scheduled TOP-RIGHT-DEADLINE-* card to supersede a plain sticky/host message on 'pin'!
-        if (!(spot === 'pin' && p.code === 'TOP-RIGHT-MESSAGE-1' && s && s.code !== 'TOP-RIGHT-MESSAGE-1')) return;
-      } else if (!s) {
-        drop(spot, 'manual-done');
-        return;
+  if (!planPaused) {
+    ['tag', 'button', 'above', 'below', 'offer', 'pin', 'dm'].forEach(spot => {
+      const s = plan.filter(x => x.spot === spot && x.at <= t && t < x.to && allowed(x.code)).pop();
+      const p = live[spot];
+      if (p && p.manual) {
+        if (t < p.manual) {
+          // Allow a scheduled TOP-RIGHT-DEADLINE-* card to supersede a plain sticky/host message on 'pin'!
+          if (!(spot === 'pin' && p.code === 'TOP-RIGHT-MESSAGE-1' && s && s.code !== 'TOP-RIGHT-MESSAGE-1')) return;
+        } else if (!s) {
+          drop(spot, 'manual-done');
+          return;
+        }
       }
-    }
-    if (s && (!p || p.item !== s)) {
-      if (s._no === s.at && !jump) return;
-      if (!show(s.code, { item: s, quiet: t - s.at > 8 })) s._no = s.at;
-    } else if (!s && p && !p.manual) {
-      drop(spot, 'time');
-    }
-  });
+      if (s && (!p || p.item !== s)) {
+        if (s._no === s.at && !jump) return;
+        if (!show(s.code, { item: s, at: s.at, quiet: t - s.at > 8 })) s._no = s.at;
+      } else if (!s && p && !p.manual) {
+        drop(spot, 'time');
+      }
+    });
 
-  plan.forEach(s => {
-    if (!s.shot || !allowed(s.code)) return;
-    const key = 'p' + s.code + '@' + s.at;
-    if (s.at <= t && t - s.at < 8 && (prevT == null || jump || prevT < s.at) && !store.get(key)) {
-      store.set(key, 1);
-      if (D.hidden) { missed(s); return; }
-      live.panel ? queue.push(s) : show(s.code, { item: s });
-    } else if (jump && s.at <= t && !store.get(key) && t - s.at < 600 && s.catchUp) {
-      store.set(key, 1);
-      live.panel ? queue.push(s) : show(s.code, { item: s });
-    }
-  });
+    plan.forEach(s => {
+      if (!s.shot || !allowed(s.code)) return;
+      const key = 'p' + s.code + '@' + s.at;
+      if (s.at <= t && t - s.at < 8 && (prevT == null || jump || prevT < s.at) && !store.get(key)) {
+        store.set(key, 1);
+        if (D.hidden) { missed(s); return; }
+        live.panel ? queue.push(s) : show(s.code, { item: s, stay: s.stay, at: s.at });
+      } else if (jump && s.at <= t && !store.get(key) && t - s.at < 600 && s.catchUp) {
+        store.set(key, 1);
+        live.panel ? queue.push(s) : show(s.code, { item: s, stay: s.stay, at: s.at });
+      }
+    });
+  }
 
   plan.forEach(s => { const d = s.at - t; if (d > -5 && d < (cfg.loadAhead || 90)) preload(s.code); });
   const ex = cfg.exitPop && secs(cfg.exitPop.from);
@@ -5431,8 +5451,50 @@ function exitAnswer(v) {
 }
 let pass = false, suppressBackdropClickUntil = 0;
 function listen() {
-  D.addEventListener('mouseout', e => {
-    if (!e.relatedTarget && e.clientY <= 4 && e.clientX > 0 && e.clientX < W.innerWidth) tryExit('mouse');
+  let lastMx = -1, lastMy = -1, lastMt = 0, prevMx = -1, prevMy = -1, lastCtaHoverAt = 0, exitHoverTimer = 0;
+  const cancelPendingMouseExit = () => { if (exitHoverTimer) { clearTimeout(exitHoverTimer); exitHoverTimer = 0; } };
+  D.addEventListener('mousemove', e => {
+    cancelPendingMouseExit();
+    const now = Date.now();
+    if (now - lastMt > 45) { prevMx = lastMx; prevMy = lastMy; lastMt = now; }
+    lastMx = e.clientX; lastMy = e.clientY;
+    const t = e.target && e.target.closest ? e.target : null;
+    const sideEl = ANCHOR.side();
+    if ((t && t.closest('.rk, #zm-side, #zm-oc-w, [data-rk="top-btn"], [data-rk="top"]')) || (sideEl && e.clientX >= sideEl.getBoundingClientRect().left - 48)) {
+      lastCtaHoverAt = now;
+    }
+  }, { passive: true });
+  D.addEventListener('mouseenter', cancelPendingMouseExit, { passive: true });
+  D.documentElement.addEventListener('mouseenter', cancelPendingMouseExit, { passive: true });
+  D.documentElement.addEventListener('mouseleave', e => {
+    cancelPendingMouseExit();
+    if (e.relatedTarget || e.toElement) return;
+    // 1) Must genuinely exit above the top edge of the browser viewport (y <= 0), NEVER inside the 0..48px top bar!
+    if (typeof e.clientY !== 'number' || e.clientY > 0) return;
+    // 2) Never trigger over or near the right-hand Q&A / Offer / Buy-Now column (#zm-side) or top-right corner!
+    const sideEl = ANCHOR.side();
+    const sideRect = sideEl ? sideEl.getBoundingClientRect() : null;
+    const sideLeft = (sideRect && sideRect.width > 0) ? sideRect.left : (W.innerWidth - 380);
+    if (e.clientX < 16 || e.clientX >= sideLeft - 56) return;
+    // 3) Never trigger directly above top-bar GET STARTED NOW button or top tag!
+    const tb = D.querySelector('[data-rk="top-btn"]:not([hidden]), .rk-topbtn:not([hidden])');
+    if (tb) {
+      const r = tb.getBoundingClientRect();
+      if (r.width > 0 && e.clientX >= r.left - 36 && e.clientX <= r.right + 36) return;
+    }
+    // 4) Never trigger if user recently hovered a CTA / right column or was moving diagonally rightward toward top-right!
+    const now = Date.now();
+    if (now - lastCtaHoverAt < 950) return;
+    if (prevMy > 0) {
+      const dx = e.clientX - prevMx, dy = e.clientY - prevMy;
+      if (dy >= -3) return;
+      if (dx > 26 && dx > Math.abs(dy) * 0.8) return;
+    }
+    // 5) 180ms out-of-viewport dwell confirmation so grazing y=0 while reaching for a top button never blocks a click!
+    exitHoverTimer = setTimeout(() => {
+      exitHoverTimer = 0;
+      tryExit('mouse');
+    }, 180);
   });
   const onExitBackdropDown = e => {
     if (!live.exit) return;
@@ -5859,7 +5921,10 @@ const RoomKit = {
         const runUrlQa = () => {
           if (dead) return;
           if (qSyncM) RoomKit.sync(decodeURIComponent(qSyncM[1]));
-          if (qFireM) decodeURIComponent(qFireM[1]).split(',').map(s => s.trim()).filter(Boolean).forEach(c => RoomKit.fire(/:\d+$/.test(c) ? '[' + c.replace(/:(\d+)$/, ' #$1') + ']' : c, { stay: 600, now: true }));
+          if (qFireM) {
+            RoomKit.hide();
+            decodeURIComponent(qFireM[1]).split(',').map(s => s.trim()).filter(Boolean).forEach(c => RoomKit.fire(/:\d+$/.test(c) ? '[' + c.replace(/:(\d+)$/, ' #$1') + ']' : c, { stay: 600, now: true }));
+          }
         };
         if (css.ready) setTimeout(runUrlQa, 450); else css.then(() => setTimeout(runUrlQa, 450));
       }
@@ -5916,6 +5981,7 @@ const RoomKit = {
       drop(s, 'hidden', true);
     } else {
       hideGen++;
+      planPaused = true;
       queue.length = 0;
       if (hosts.offer) { hosts.offer._busy = 0; clearTimeout(hosts.offer._t); }
       Object.keys(waiting).forEach(k => delete waiting[k]);
@@ -5923,6 +5989,7 @@ const RoomKit = {
     }
   },
   sync(sec) {
+    planPaused = false;
     const target = sec == null ? null : secs(sec);
     syncAt = target == null ? null : [target, Date.now()];
     const c = CLOSE();
@@ -5931,6 +5998,32 @@ const RoomKit = {
       step.closed = 0;
     }
     guard(step, 'schedule');
+  },
+  hasPlanMatch(code, opts = {}) {
+    if (planPaused || !plan.length) return false;
+    const cur = clock() ?? T;
+    if (cur == null) return false;
+    let c = String(code || '').toUpperCase();
+    const def = PIECES[c];
+    if (def && def.swap) c = c.slice(0, -1) + (PJ.ticket ? 2 : 1);
+    return plan.some(x => {
+      if (x.code !== c) return false;
+      const endT = x.shot ? (x.at + (x.stay || 30)) : x.to;
+      return cur >= x.at - 40 && cur <= endT + 15;
+    });
+  },
+  isPlanActive(code) {
+    if (planPaused || !plan.length) return false;
+    const cur = clock() ?? T;
+    if (cur == null) return false;
+    let c = String(code || '').toUpperCase();
+    const def = PIECES[c];
+    if (def && def.swap) c = c.slice(0, -1) + (PJ.ticket ? 2 : 1);
+    return plan.some(x => x.code === c && !x.shot && cur >= x.at - 2 && cur < x.to);
+  },
+  isPastOpen() {
+    const o = OPEN(), cur = clock() ?? T;
+    return o != null && cur != null && cur >= o - 2;
   },
   join,
   preload,
