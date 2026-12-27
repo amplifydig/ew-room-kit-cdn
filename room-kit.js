@@ -3593,7 +3593,7 @@ const left = () => {
 const clockOn = (p) => {
   if (p && p.timerSec != null) return true;
   const u = cfg.clock.showUnder === 0 ? 1e9 : secs(cfg.clock.showUnder == null ? '60:00' : cfg.clock.showUnder);
-  return left() <= u + 2;
+  return left() <= u + 3;
 };
 
 function resolveNativeBornT(spot, code, timerSec, cur) {
@@ -5280,10 +5280,11 @@ function step() {
       const s = plan.filter(x => x.spot === spot && x.at <= t && t < x.to && allowed(x.code)).pop();
       const p = live[spot];
       if (p && p.manual) {
-        if (t < p.manual) {
+        const tagBlockedByPlan = !!(p.item && p.item._fromTags && s && s.code !== p.code);
+        if (!tagBlockedByPlan && t < p.manual) {
           // Allow a scheduled TOP-RIGHT-DEADLINE-* card to supersede a plain sticky/host message on 'pin'!
           if (!(spot === 'pin' && p.code === 'TOP-RIGHT-MESSAGE-1' && s && s.code !== 'TOP-RIGHT-MESSAGE-1')) return;
-        } else if (!s) {
+        } else if (!s && !tagBlockedByPlan) {
           drop(spot, 'manual-done');
           return;
         }
@@ -6014,7 +6015,7 @@ const RoomKit = {
     return plan.some(x => {
       if (x.code !== c) return false;
       const endT = x.shot ? (x.at + (x.stay || 30)) : x.to;
-      return cur >= x.at - 40 && cur <= endT + 15;
+      return cur >= x.at - 90 && cur <= endT + 90;
     });
   },
   isPlanActive(code) {
