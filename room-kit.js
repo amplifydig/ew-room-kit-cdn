@@ -2915,7 +2915,7 @@ piece(
   'Pinned by host message',
   (a) => {
     const rawTxt = a.text('text', 'Welcome! Ask your questions in the Q&A.');
-    const isLong = String(rawTxt || '').length > 260;
+    const isLong = String(rawTxt || '').length > 360;
     a.slot('pin').style.paddingTop = '10px';
     a.slot('pin').innerHTML =
       `<div class="fk9 hv hD hG hH"><div class="s">${PN16}</div><div><b class="wt"><i>${STR9}</i>${a.text('from', 'Workshop Team')}</b><p class="hm${isLong ? ' rk-long' : ''}">${linkifyMsg(rawTxt)}</p></div></div>`;
@@ -4205,7 +4205,8 @@ function size(n) {
       if (n !== 'chat') {
         const max = roomFor(n);
         if (max > 24) {
-          const minK = sideH < 520 ? 0.20 : 0.46;
+          const isReadableMsg = /^(TOP-RIGHT-MESSAGE-1|BOTTOM-RIGHT-DM-(HELLO-1|LINK-2))$/.test(curCode);
+          const minK = sideH < 520 ? (isReadableMsg ? 0.56 : 0.20) : (isReadableMsg ? 0.76 : 0.46);
           for (let i = 0; i < 5; i++) {
             const stageW = isFixedCanvas ? colW : (w / k);
             css1(s, { width: stageW + 'px', left: isFixedCanvas ? ((colW - colW * k) / 2) + 'px' : '0px', transform: `scale(${k})` });
