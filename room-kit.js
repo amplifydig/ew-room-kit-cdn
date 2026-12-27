@@ -3302,13 +3302,53 @@ let keeperEl = null;
 function ensureKeeper() {
   if (!keeperEl && D.body) {
     keeperEl = D.createElement('div');
-    keeperEl.className = 'rk-keep';
+    keeperEl.className = 'rk rk-keep';
     keeperEl.setAttribute('aria-hidden', 'true');
-    keeperEl.style.cssText = 'position:fixed;left:0;top:0;width:2px;height:2px;opacity:.004;pointer-events:none;overflow:hidden;z-index:-1';
+    keeperEl.style.cssText = 'position:fixed!important;left:0!important;top:0!important;width:2px!important;height:2px!important;opacity:.004!important;pointer-events:none!important;overflow:hidden!important;z-index:-1!important';
     keeperEl.innerHTML = '<span style="font:900 12px RKArchivo">A</span><span style="font:700 12px RKInter">A</span><span style="font:16px RKSeg7">0</span>';
+    D.body.appendChild(keeperEl);
+  } else if (keeperEl && !keeperEl.isConnected && D.body) {
     D.body.appendChild(keeperEl);
   }
   return keeperEl;
+}
+function isCssApplied() {
+  const k = ensureKeeper();
+  if (!k) return false;
+  try {
+    return W.getComputedStyle(k).getPropertyValue('--rk-css-ready').trim() === '1';
+  } catch (_) {
+    return false;
+  }
+}
+let cssSelfHealing = null;
+function injectInlineCssFallback(u) {
+  if (isCssApplied()) return Promise.resolve(true);
+  if (cssSelfHealing) return cssSelfHealing;
+  const tryFetchCss = (cssUrl, assetRoot) => {
+    if (!cssUrl || typeof W.fetch !== 'function') return Promise.resolve(false);
+    return W.fetch(cssUrl, { mode: 'cors', cache: 'reload' })
+      .then(r => (r && r.ok ? r.text() : ''))
+      .then(txt => {
+        if (!txt || txt.indexOf('.rk:not(#_)') === -1) return false;
+        const root = (assetRoot || cssUrl.replace(/[?#].*$/, '').replace(/[^/]*$/, '')).replace(/\/?$/, '/');
+        const rewritten = txt.replace(new RegExp("url\\((['\"]?)assets/", "g"), 'url($1' + root + 'assets/');
+        let st = D.getElementById('rk-inline-css');
+        if (!st) {
+          st = D.createElement('style');
+          st.id = 'rk-inline-css';
+          (D.head || D.documentElement).appendChild(st);
+        }
+        st.textContent = rewritten;
+        return isCssApplied();
+      })
+      .catch(() => false);
+  };
+  const bkUrl = backupBase ? (backupBase + 'room-kit.css?v=' + VERSION) : '';
+  cssSelfHealing = tryFetchCss(u, base)
+    .then(ok => ok || (bkUrl && bkUrl !== u ? tryFetchCss(bkUrl, backupBase) : false))
+    .finally(() => { cssSelfHealing = null; });
+  return cssSelfHealing;
 }
 function warmDataUri(u) {
   if (!u || /^data:/.test(u) || dataUriMap.has(u) || typeof W.fetch !== 'function' || typeof FileReader === 'undefined') return;
@@ -3596,6 +3636,16 @@ function clock() {
       const pl = v.player, pt = pl && pl.currentTime ? pl.currentTime() : 0;
       if (pt > 0.5 && isFinite(pt)) return pt + off;
     } catch (_) {}
+  }
+  if (hasZm()) {
+    const jm = D.getElementById('zm-mjoin');
+    const preJoinOrWaiting = !!(
+      (jm && jm.classList && jm.classList.contains('on')) ||
+      (D.body && !D.body.classList.contains('zm-vid')) ||
+      D.querySelector('#app [data-testid="attendee-start-broadcast-btn"], #app button.js_handle_reconnect_btn, #app button.user_start_broadcast_btn') ||
+      (!v || (v.paused && v.currentTime < 0.5 && v.readyState < 2))
+    );
+    if (preJoinOrWaiting) return null;
   }
   if (typeof W.__ZM_ELAPSED_SEC === 'function') {
     const e = guard(W.__ZM_ELAPSED_SEC, 'zmElapsed');
@@ -5383,6 +5433,14 @@ function beat() {
 /* ---------- the room changes under us ---------- */
 let rz = 0; const sizes = {};
 function watch() {
+  if (css && css.ready && !dead && D.body && !isCssApplied()) {
+    injectInlineCssFallback(base + 'room-kit.css?v=' + VERSION).then(ok => {
+      if (ok && !dead) {
+        Object.values(live).forEach(p => { p.still = true; guard(() => build(p), p.code); });
+        onSize();
+      }
+    });
+  }
   Object.values(live).forEach(p => {
     const h = (p.spot === 'button' && hasZm() && !phone()) ? ensureZmTopBtnHost() : hosts[p.hn];
     if (!h || !h.isConnected) {
@@ -5798,10 +5856,11 @@ function loadAllRkFonts() {
 }
 
 function loadCss(u) {
-  let okRef;
+  let okRef, verifying = false, watchdogId = 0;
   const ready = new Promise(ok => { okRef = ok; });
   const finishReady = () => {
     if (ready.ready) return;
+    if (watchdogId) { clearTimeout(watchdogId); watchdogId = 0; }
     let settled = false;
     const allLoaded = loadAllRkFonts();
     Promise.race([allLoaded, new Promise(r => setTimeout(() => r(false), 1400))]).then(fastOk => {
@@ -5826,36 +5885,69 @@ function loadCss(u) {
       if (okRef) okRef();
     }
   };
+  const verifyOrHeal = (allowFailDead) => {
+    if (ready.ready) return;
+    if (isCssApplied()) {
+      dead = false;
+      finishReady();
+      return;
+    }
+    if (!D.body) {
+      D.addEventListener('DOMContentLoaded', () => verifyOrHeal(allowFailDead), { once: true });
+      return;
+    }
+    if (verifying) return;
+    verifying = true;
+    injectInlineCssFallback(u).then(ok => {
+      verifying = false;
+      if (ok || isCssApplied()) {
+        dead = false;
+        finishReady();
+      } else if (allowFailDead && !ready.ready) {
+        dead = true;
+        once('style sheet did not load. The room is left as it was.');
+      }
+    });
+  };
   const inline = D.getElementById('rk-inline-css');
-  if (inline) {
+  if (inline && isCssApplied()) {
     finishReady();
     return ready;
   }
+  if (isCssApplied()) {
+    finishReady();
+    return ready;
+  }
+  watchdogId = setTimeout(() => {
+    watchdogId = 0;
+    if (!ready.ready && !isCssApplied()) verifyOrHeal(false);
+  }, 2200);
   const existing = [...D.querySelectorAll('link[rel="stylesheet"]')].find(l => (l.getAttribute('href') || '').includes('room-kit.css'));
-  const existingMatchesBase = existing && (!base || (existing.href || '').startsWith(base) || (backupBase && (existing.href || '').startsWith(backupBase) && existing.sheet));
+  const existingMatchesBase = existing && (!base || (existing.href || '').startsWith(base) || (backupBase && (existing.href || '').startsWith(backupBase)));
   if (existing && (existing.sheet || (existingMatchesBase && !existing._rkDead))) {
     if (existing.sheet) {
-      finishReady();
+      verifyOrHeal(false);
       return ready;
     }
-    existing.addEventListener('load', () => finishReady(), { once: true });
-    existing.addEventListener('error', () => {
-      if (backupBase && !existing._rkAlt && !(existing.href || '').startsWith(backupBase)) {
+    if (D.head && existing.parentNode && existing.parentNode !== D.head) {
+      try { D.head.appendChild(existing); } catch (_) {}
+    }
+    const onExLoad = () => verifyOrHeal(true);
+    const onExErr = () => {
+      if (backupBase && !existing._rkAlt) {
         existing._rkAlt = 1;
-        existing.href = backupBase + 'room-kit.css?v=' + VERSION;
-        existing.addEventListener('load', () => finishReady(), { once: true });
-        existing.addEventListener('error', () => {
-          existing._rkDead = 1;
-          dead = true;
-          once('style sheet did not load. The room is left as it was.');
-        }, { once: true });
+        if (!(existing.href || '').startsWith(backupBase)) {
+          existing.href = backupBase + 'room-kit.css?v=' + VERSION;
+        }
+        existing.addEventListener('load', onExLoad, { once: true });
+        existing.addEventListener('error', () => verifyOrHeal(true), { once: true });
         return;
       }
-      existing._rkDead = 1;
-      dead = true;
-      once('style sheet did not load. The room is left as it was.');
-    }, { once: true });
-    if (existing.sheet) finishReady();
+      verifyOrHeal(true);
+    };
+    existing.addEventListener('load', onExLoad, { once: true });
+    existing.addEventListener('error', onExErr, { once: true });
+    if (existing.sheet || isCssApplied()) verifyOrHeal(false);
     return ready;
   }
   const tCss0 = performance.now();
@@ -5863,9 +5955,8 @@ function loadCss(u) {
   l.rel = 'stylesheet';
   l.href = u;
   l.onload = () => {
-    // Safari / Firefox lack navigator.connection: auto-enable slow-network mode only on severe >5.5s CSS RTT
     if (performance.now() - tCss0 > 5500) slow = true;
-    finishReady();
+    verifyOrHeal(true);
   };
   l.onerror = () => {
     if (backupBase && base && u.startsWith(base) && !l._rkAlt) {
@@ -5873,10 +5964,9 @@ function loadCss(u) {
       l.href = backupBase + u.slice(base.length);
       return;
     }
-    dead = true;
-    once('style sheet did not load. The room is left as it was.');
+    verifyOrHeal(true);
   };
-  D.head.appendChild(l);
+  (D.head || D.documentElement).appendChild(l);
   return ready;
 }
 
