@@ -5444,7 +5444,7 @@ function nextPanel() {
   if (live.panel || !queue.length) return;
   const q = queue.shift();
   const maxAge = Math.max(cfg.panelWait || 25, q.stay || 0);
-  if (T != null && q.at != null && T - q.at > maxAge) return nextPanel();
+  if (T != null && q.at != null && (T - q.at > maxAge || T < q.at - 2)) return nextPanel();
   const elapsed = (T != null && q.at != null && T > q.at) ? (T - q.at) : 0;
   const remStay = q.stay ? Math.max(4, q.stay - elapsed) : q.stay;
   show(q.code, { item: q, stay: remStay, quiet: D.hidden || elapsed > 4 });
@@ -5487,6 +5487,9 @@ function step() {
   }
   const jump = prevT == null || t < prevT - 2 || t - prevT > 8;
   if (prevT != null && t < prevT - 1.5) {
+    for (let qi = queue.length - 1; qi >= 0; qi--) {
+      if (queue[qi].at != null && queue[qi].at > t + 1) queue.splice(qi, 1);
+    }
     for (const k of [...firedShots]) {
       const [atStr, durStr] = (k.split('@')[1] || '').split(':');
       const atVal = parseFloat(atStr), durVal = parseFloat(durStr) || 20;
@@ -6301,12 +6304,19 @@ const RoomKit = {
     syncAt = target == null ? null : [target, Date.now()];
     const checkT = target != null ? target : clock();
     if (checkT != null) {
+      for (let qi = queue.length - 1; qi >= 0; qi--) {
+        if (queue[qi].at != null && (queue[qi].at > checkT + 1 || checkT - queue[qi].at > 30)) queue.splice(qi, 1);
+      }
+      if (live.panel && live.panel.bornT != null && (checkT < live.panel.bornT - 1.5 || checkT >= live.panel.bornT + live.panel.stay + 0.5)) {
+        drop('panel', 'sync', true);
+      }
       for (const k of [...firedShots]) {
         const [atStr, durStr] = (k.split('@')[1] || '').split(':');
         const atVal = parseFloat(atStr), durVal = parseFloat(durStr) || 20;
         if (isFinite(atVal) && atVal + durVal > checkT - 0.5) firedShots.delete(k);
       }
     } else {
+      queue.length = 0;
       firedShots.clear();
     }
     const c = CLOSE();
