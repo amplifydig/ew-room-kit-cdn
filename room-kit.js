@@ -4087,14 +4087,13 @@ function sizeZmTop() {
   const titleWrap = zmTitleWrap(topBar);
   const titleEl = D.getElementById('zm-title');
   const brandEl = zmBrand(topBar);
-  const tsepEl = zmTsep(brandEl, titleWrap);
+  const tsepEl = zmTsep(brandEl, titleWrap) || (titleWrap && titleWrap.firstElementChild !== titleEl ? titleWrap.firstElementChild : null);
   const onAirRestore = D.getElementById('zm-onair');
-  [titleWrap, brandEl, tsepEl, onAirRestore].forEach(e => { if (e && e._rkHid) { e.style.display = ''; e._rkHid = 0; } });
+  [titleWrap, titleEl, brandEl, tsepEl, onAirRestore].forEach(e => { if (e && e._rkHid) { e.style.display = ''; e._rkHid = 0; } });
   const hideStubTitleIfTruncated = () => {
-    if (!titleWrap || !vis(titleWrap) || !titleEl) return false;
+    if (!titleWrap || !vis(titleWrap) || !titleEl || !vis(titleEl)) return false;
     if ((titleEl.scrollWidth > titleEl.clientWidth + 2 && titleEl.clientWidth < 165) || titleEl.clientWidth < 115) {
-      titleWrap._rkHid = 1; titleWrap.style.display = 'none';
-      if (tsepEl) { tsepEl._rkHid = 1; tsepEl.style.display = 'none'; }
+      titleEl._rkHid = 1; titleEl.style.display = 'none';
       return true;
     }
     return false;
@@ -4137,20 +4136,23 @@ function sizeZmTop() {
       const tNat = hs.scrollWidth || (hasCustomTagImg ? 291 : 200);
       const calcDesktopAvail = () => {
         const bw = brandEl && vis(brandEl) ? brandEl.getBoundingClientRect().width + tlGap : 0;
-        const sw = tsepEl && vis(tsepEl) ? tsepEl.getBoundingClientRect().width + tlGap : 0;
-        const fullTw = titleWrap && vis(titleWrap) ? Math.max(titleWrap.getBoundingClientRect().width, (titleEl ? titleEl.scrollWidth : 0) + 30) : 0;
-        const tw = fullTw > 0 ? Math.min(fullTw, 185) + tlGap : 0;
+        const extSep = (tsepEl && tsepEl.parentNode !== titleWrap && vis(tsepEl)) ? tsepEl.getBoundingClientRect().width + tlGap : 0;
+        const titleActive = !!(titleEl && vis(titleEl));
+        const fullTw = titleWrap && vis(titleWrap)
+          ? (titleActive ? Math.max(titleWrap.getBoundingClientRect().width, titleEl.scrollWidth + 36) : titleWrap.getBoundingClientRect().width)
+          : 0;
+        const tw = fullTw > 0 ? Math.min(fullTw, titleActive ? 185 : 56) + tlGap : 0;
         const btnW = bScaledW > 0 ? bScaledW + tlGap : 0;
-        return topBar.clientWidth - padX - topColGap - oaW - bw - sw - tw - btnW - 4;
+        return topBar.clientWidth - padX - topColGap - oaW - bw - extSep - tw - btnW - 4;
       };
       let availForTag = calcDesktopAvail();
-      if (availForTag < tNat * kTag * 0.92 && titleWrap) {
-        titleWrap._rkHid = 1; titleWrap.style.display = 'none';
-        if (tsepEl) { tsepEl._rkHid = 1; tsepEl.style.display = 'none'; }
+      if (availForTag < tNat * kTag * 0.92 && titleEl && vis(titleEl)) {
+        titleEl._rkHid = 1; titleEl.style.display = 'none';
         availForTag = calcDesktopAvail();
       }
       if (availForTag < tNat * 0.56 && brandEl && live.button) {
         brandEl._rkHid = 1; brandEl.style.display = 'none';
+        if (tsepEl) { tsepEl._rkHid = 1; tsepEl.style.display = 'none'; }
         availForTag = calcDesktopAvail();
       }
       const kt = Math.min(kTag, Math.max(0.45, availForTag / Math.max(1, tNat)));
@@ -4182,17 +4184,19 @@ function sizeZmTop() {
   const nat = hs.scrollWidth || (hasCustomTagImgM ? 244 : 120);
   const calcFree = () => {
     const bw = brandEl && vis(brandEl) ? brandEl.getBoundingClientRect().width : 0;
-    const sw = tsepEl && vis(tsepEl) ? tsepEl.getBoundingClientRect().width + tlGap : 0;
-    const fullTw = titleWrap && vis(titleWrap) ? Math.max(titleWrap.getBoundingClientRect().width, (titleEl ? titleEl.scrollWidth : 0) + 30) : 0;
+    const extSep = (tsepEl && tsepEl.parentNode !== titleWrap && vis(tsepEl)) ? tsepEl.getBoundingClientRect().width + tlGap : 0;
+    const titleActive = !!(titleEl && vis(titleEl));
+    const fullTw = titleWrap && vis(titleWrap)
+      ? (titleActive ? Math.max(titleWrap.getBoundingClientRect().width, titleEl.scrollWidth + 34) : titleWrap.getBoundingClientRect().width)
+      : 0;
     const tw = fullTw > 0 ? fullTw + (bw ? tlGap : 0) : 0;
     const curOaW = onAirEl && vis(onAirEl) ? onAirEl.getBoundingClientRect().width + trGap : 0;
-    const tlUsed = bw + sw + tw;
+    const tlUsed = bw + extSep + tw;
     return topBar.clientWidth - padX - (tlUsed > 0 ? topColGap : 0) - tlUsed - curOaW - 2;
   };
   let free = calcFree();
-  if (free < nat * kMobMax * 0.98 && titleWrap && vis(titleWrap)) {
-    titleWrap._rkHid = 1; titleWrap.style.display = 'none';
-    if (tsepEl) { tsepEl._rkHid = 1; tsepEl.style.display = 'none'; }
+  if (free < nat * kMobMax * 0.98 && titleEl && vis(titleEl)) {
+    titleEl._rkHid = 1; titleEl.style.display = 'none';
     free = calcFree();
   }
   if (free < nat * kMobMax * 0.98 && onAirEl && vis(onAirEl)) {
@@ -4837,7 +4841,7 @@ function resolveTimerSec(item) {
   return secs(raw, cfg, 'm');
 }
 
-function show(code, { item = {}, stay, quiet = false, row = null, at = null, force = false, fromNative = false } = {}) {
+function show(code, { item = {}, stay, quiet = false, row = null, at = null, force = false, fromNative = false, _fromFreed = false } = {}) {
   let def = PIECES[code];
   if (!def || dead) { once('unknown code ' + code); return false; }
   if (def.swap && item.auto !== false) {
@@ -4854,11 +4858,24 @@ function show(code, { item = {}, stay, quiet = false, row = null, at = null, for
   }
   if (!css.ready) {
     const gen0 = hideGen;
-    css.then(() => { if (hideGen === gen0) show(code, { item, stay, quiet, row, at, force, fromNative }); });
+    css.then(() => { if (hideGen === gen0) show(code, { item, stay, quiet, row, at, force, fromNative, _fromFreed }); });
     return true;
   }
   if (spot === 'chat') return false;
-  if ((spot === 'pin' || spot === 'dm') && live.panel) { waiting[spot] = { code, at: performance.now(), f: () => show(code, { item, stay, quiet, row, at, force, fromNative }) }; return true; }
+  if ((spot === 'pin' || spot === 'dm') && !_fromFreed && (live.panel || waitingSide.length > 0)) {
+    const msgKey = code + '|' + String((item && item.text) || '');
+    const exIdx = waitingSide.findIndex(w => w.key === msgKey);
+    if (exIdx >= 0) waitingSide.splice(exIdx, 1);
+    const entry = {
+      spot,
+      code,
+      key: msgKey,
+      at: performance.now(),
+      f: () => show(code, { item, stay, quiet, row, at: clock() ?? T, force, fromNative, _fromFreed: true })
+    };
+    waitingSide.push(entry);
+    return true;
+  }
   if (spot === 'panel') ['pin', 'dm'].forEach(s => live[s] && drop(s, 'a panel came up', true));
   if (!place(hn)) { once(code + ' skipped: the room has no place for "' + hn + '". Check room settings.'); return false; }
   const effCode = PIECES[code] ? code : def.code;
@@ -4911,7 +4928,7 @@ function show(code, { item = {}, stay, quiet = false, row = null, at = null, for
     if (o && phone() && spot === 'tag') { o.still = true; guard(() => build(o), o.code); }
   }
   if (p.still && spot === 'panel') p.timers.push(setTimeout(() => alive(p) && drop(spot, 'done'), p.stay * 1000));
-  if (RIGHT(spot)) rightAt = performance.now();
+  if (RIGHT(spot) || spot === 'offer') { rightAt = performance.now(); crowd(); }
   const cap = cfg.maxUp === 0 ? 0 : secs(cfg.maxUp == null ? '5:00' : cfg.maxUp);
   const hasSchedEnd = !!(p.item && typeof p.item.to === 'number' && isFinite(p.item.to));
   if (cap && !hasSchedEnd && !p._fromNative && !(p.item && p.item._fromTags) && /^(above|pin|dm)$/.test(spot)) {
@@ -4969,17 +4986,27 @@ function drop(spot, why, instant) {
   if (RIGHT(spot)) rightAt = performance.now();
   if (p.hn === 'panel') {
     releasePanelVideos(h);
-    if (instant) { nextPanel(); freed(); }
-    else setTimeout(() => { nextPanel(); freed(); }, 650);
+    if (instant) { nextPanel(); if (!live.panel) freed(); }
+    else setTimeout(() => { nextPanel(); if (!live.panel) freed(); }, 650);
+  } else if ((spot === 'dm' || spot === 'pin') && waitingSide.length && why !== 'a panel came up') {
+    setTimeout(() => { if (!live.panel && !live.dm && !live.pin) freed(); }, instant ? 40 : 340);
   }
   say('hide ' + p.code + ' (' + why + ')');
   emit('hide', { code: p.code, why });
 }
 
 /* Deterministic, cross-browser consistent right-column priority & readable chat space (zero microscopic crushed cards!). */
-const waiting = {}; let rightAt = 0;
+const waitingSide = []; let rightAt = 0;
 const RIGHT = s => s === 'pin' || s === 'dm' || s === 'panel';
-const freed = () => { for (const s of ['dm', 'pin']) { const w = waiting[s]; if (!w || live.panel) continue; delete waiting[s]; if (performance.now() - w.at < 60000) { w.f(); return; } } };
+const freed = () => {
+  while (waitingSide.length && !live.panel) {
+    if ((live.dm || live.pin) && cfg.room.allowPinAndDm !== true) return;
+    const w = waitingSide.shift();
+    if (w && performance.now() - w.at < 180000) {
+      if (w.f()) return;
+    }
+  }
+};
 let syncingCrowdOffer = false;
 function crowd() {
   const L = ANCHOR.list(); if (!L) return;
@@ -4993,11 +5020,11 @@ function crowd() {
   const pinIsPlainMsg = live.pin && live.pin.code === 'TOP-RIGHT-MESSAGE-1';
   if (live.offer && o) {
     const nowP = performance.now(), waitMs = (cfg.room.cardWait == null ? 6 : cfg.room.cardWait) * 1000;
-    if (live.dm || live.pin) o._busy = nowP;
+    if (live.dm || live.pin || live.panel) o._busy = nowP;
     const rest = o._busy ? o._busy + waitMs - nowP : 0;
     if (rest > 0) {
       o._aside = true; o.hidden = true;
-      if (!live.dm && !live.pin) {
+      if (!live.dm && !live.pin && !live.panel) {
         clearTimeout(o._t);
         o._t = setTimeout(() => {
           crowd();
@@ -5081,6 +5108,7 @@ const lowest = c => [...c.children].filter(e => e !== hosts.panel && vis(e) && g
 
 /* ---------- hardware-safe single-decoder video engine inside panels ---------- */
 let activePanelVideos = [];
+const videoBlobMap = new Map();
 function releasePanelVideos(container) {
   const list = container ? [...container.querySelectorAll('video'), ...activePanelVideos] : [...activePanelVideos];
   activePanelVideos = [];
@@ -5097,6 +5125,7 @@ function releasePanelVideos(container) {
 function play(p, box, name) {
   if (still || slow || cfg.videos === false) return;
   releasePanelVideos();
+  const mp4Url = asset('assets/video/' + name + '.mp4');
   const v = D.createElement('video');
   v.muted = true;
   v.defaultMuted = true;
@@ -5105,7 +5134,7 @@ function play(p, box, name) {
   v.loop = false;
   ['muted', 'playsinline', 'webkit-playsinline', 'disablepictureinpicture', 'disableremoteplayback'].forEach(x => v.setAttribute(x, ''));
   v.setAttribute('aria-hidden', 'true');
-  v.src = asset('assets/video/' + name + '.mp4');
+  v.src = videoBlobMap.get(mp4Url) || mp4Url;
   activePanelVideos.push(v);
 
   const giveUp = () => {
@@ -5115,13 +5144,20 @@ function play(p, box, name) {
   box.classList.add('E9');
   box.appendChild(v);
   let on = false;
+  v.addEventListener('loadeddata', () => { on = true; }, { once: true });
   v.addEventListener('playing', () => { on = true; }, { once: true });
-  // Once video finishes playing, swap backing image underneath from e_xxx.webp (frame 1) to q_xxx.webp (finished still)!
-  v.addEventListener('ended', () => { box.classList.remove('E9'); }, { once: true });
+  // Once video finishes playing, swap backing image underneath to q_xxx.webp (finished still) and release hardware <video> overlay so it never blanks out!
+  v.addEventListener('ended', () => {
+    box.classList.remove('E9');
+    const cleanDone = () => { try { v.style.opacity = '0'; v.pause(); v.removeAttribute('src'); v.load(); v.remove(); } catch (_) {} };
+    if (W.requestAnimationFrame) W.requestAnimationFrame(cleanDone);
+    else setTimeout(cleanDone, 32);
+  }, { once: true });
   v.addEventListener('error', () => {
-    if (backupBase && base && v.src && v.src.startsWith(base) && !v._rkAlt) {
+    if (backupBase && base && mp4Url.startsWith(base) && !v._rkAlt) {
       v._rkAlt = 1;
-      v.src = backupBase + v.src.slice(base.length);
+      const altUrl = backupBase + mp4Url.slice(base.length);
+      v.src = videoBlobMap.get(altUrl) || altUrl;
       const r2 = guard(() => v.play(), 'video.play');
       r2 && r2.catch && r2.catch(giveUp);
       return;
@@ -5131,29 +5167,37 @@ function play(p, box, name) {
   const r = guard(() => v.play(), 'video.play');
   r && r.catch && r.catch(giveUp);
   p.timers.push(setTimeout(() => {
-    if (!on) { giveUp(); once('video too slow, still picture shown: ' + name); }
-  }, 7000));
+    if (!on && v.readyState < 2) { giveUp(); once('video too slow, still picture shown: ' + name); }
+  }, 2400));
 }
 
 /* ---------- loading, a little at a time (webinar video always comes first!) ---------- */
 const got = new Set(); let busy = 0; const line = [];
 function pull() {
   const cap = slow ? 1 : 2;
-  if (D.hidden || starving()) { if (line.length) setTimeout(pull, 1500); return; }
+  if (starving()) { if (line.length) setTimeout(pull, 1200); return; }
   while (busy < cap && line.length) {
     const u = line.shift();
     busy++;
     const fin = () => { busy--; pull(); };
     if (/\.mp4(?:\?|$)/.test(u)) {
-      if (slow || cfg.videos === false || typeof W.fetch !== 'function') { fin(); continue; }
+      if (slow || cfg.videos === false || typeof W.fetch !== 'function' || videoBlobMap.has(u)) { fin(); continue; }
       let done = 0;
       const f = () => { if (!done++) fin(); };
-      const timer = setTimeout(f, 8000);
-      // Warm HTTP cache via low-priority fetch instead of allocating persistent <video> hardware decoders!
-      W.fetch(u, { cache: 'force-cache', priority: 'low' })
-        .then(res => res.ok ? res.arrayBuffer() : null)
-        .then(() => { clearTimeout(timer); f(); })
-        .catch(() => { clearTimeout(timer); f(); });
+      const timer = setTimeout(f, 9000);
+      // Warm RAM Blob URL so <video> plays instantaneously in <10ms with zero duplicate Range-request network stall!
+      W.fetch(u, { mode: 'cors', cache: 'force-cache', priority: 'low' })
+        .then(res => (res && res.ok ? res.blob() : null))
+        .then(bl => {
+          if (bl && bl.size > 1024 && W.URL && W.URL.createObjectURL) {
+            videoBlobMap.set(u, W.URL.createObjectURL(bl));
+          } else {
+            got.delete(u);
+          }
+          clearTimeout(timer);
+          f();
+        })
+        .catch(() => { got.delete(u); clearTimeout(timer); f(); });
     } else {
       const i = pinImage(u, false) || new Image();
       if (i.complete && i.naturalWidth > 0) { fin(); continue; }
@@ -5163,7 +5207,7 @@ function pull() {
     }
   }
 }
-const starving = () => { const v = videoEl; if (!v || v.paused || v.readyState >= 3) return false; return true; };
+const starving = () => { const v = videoEl; if (!v || v.paused || v.readyState >= 2) return false; return true; };
 function preload(code) {
   if (!PIECES[code]) return;
   const n = NEEDS(code, PJ, phone());
@@ -5467,7 +5511,7 @@ function nextPanel() {
   if (T != null && q.at != null && (T - q.at > maxAge || T < q.at - 2)) return nextPanel();
   const elapsed = (T != null && q.at != null && T > q.at) ? (T - q.at) : 0;
   const remStay = q.stay ? Math.max(4, q.stay - elapsed) : q.stay;
-  show(q.code, { item: q, stay: remStay, quiet: D.hidden || elapsed > 4 });
+  show(q.code, { item: q, stay: remStay, quiet: (cfg.motion === 'always' ? false : D.hidden) || elapsed > 5 });
 }
 
 function syncDynamicAttendeeName() {
@@ -5563,7 +5607,7 @@ function step() {
         const elapsed = Math.max(0, t - s.at);
         const remStay = Math.max(3, dur - elapsed);
         const qItem = { ...s, stay: remStay };
-        live.panel ? queue.push(qItem) : show(s.code, { item: s, stay: remStay, at: s.at, quiet: D.hidden || elapsed > 4 });
+        live.panel ? queue.push(qItem) : show(s.code, { item: s, stay: remStay, at: s.at, quiet: (cfg.motion === 'always' ? false : D.hidden) || elapsed > 5 });
       }
     });
   }
@@ -5651,7 +5695,7 @@ function relayout(p) {
   const was = p.m, z = size(p.hn);
   if (!z) return;
   const hEl = hosts[p.hn];
-  if (performance.now() - p.born > 2400 && !p.still) {
+  if (performance.now() - p.born > 6800 && !p.still) {
     p.still = true;
     if (hEl) {
       hEl.classList.add('rk-still');
@@ -5706,8 +5750,11 @@ function tryExit(how) {
   const isBtn = how === 'button';
   if (!exitOn(how)) return false;
   if (live.exit) return isBtn;
-  // Cooldown ONLY applies to passive top-of-viewport mouseout — NEVER to clicking the Leave button!
-  if (!isBtn && Date.now() < exitState.next) return false;
+  // Cooldown & recent-offer-click protection ONLY apply to passive top-of-viewport mouseout — NEVER to clicking the Leave button!
+  if (!isBtn) {
+    if (Date.now() < exitState.next) return false;
+    if (W.__ZM_CTA_CLICKED_AT && Date.now() - W.__ZM_CTA_CLICKED_AT < 60000) return false;
+  }
   // Don't pop passive mouseout over Join Audio screen if user hasn't joined audio yet!
   const jModal = D.getElementById('zm-mjoin');
   if (!isBtn && jModal && jModal.classList.contains('on')) return false;
@@ -5756,7 +5803,8 @@ function listen() {
     lastMx = e.clientX; lastMy = e.clientY;
     const t = e.target && e.target.closest ? e.target : null;
     const sideEl = ANCHOR.side();
-    if ((t && t.closest('.rk, #zm-side, #zm-oc-w, [data-rk="top-btn"], [data-rk="top"]')) || (sideEl && e.clientX >= sideEl.getBoundingClientRect().left - 48)) {
+    const inActiveTopBar = !!(t && t.closest('#zm-top') && (live.button || live.tag));
+    if (inActiveTopBar || (t && t.closest('.rk, #zm-side, #zm-oc-w, [data-rk="top-btn"], [data-rk="top"], [data-rk="above"]')) || (sideEl && e.clientX >= sideEl.getBoundingClientRect().left - 96)) {
       lastCtaHoverAt = now;
     }
   }, { passive: true });
@@ -5767,30 +5815,36 @@ function listen() {
     if (e.relatedTarget || e.toElement) return;
     // 1) Must genuinely exit above the top edge of the browser viewport (y <= 0), NEVER inside the 0..48px top bar!
     if (typeof e.clientY !== 'number' || e.clientY > 0) return;
-    // 2) Never trigger over or near the right-hand Q&A / Offer / Buy-Now column (#zm-side) or top-right corner!
+    if (W.__ZM_CTA_CLICKED_AT && Date.now() - W.__ZM_CTA_CLICKED_AT < 60000) return;
+    // 2) Never trigger over or approaching the right-hand Q&A / Offer / LINK FOR {NAME} column (#zm-side) or top-right stage CTA!
     const sideEl = ANCHOR.side();
     const sideRect = sideEl ? sideEl.getBoundingClientRect() : null;
     const sideLeft = (sideRect && sideRect.width > 0) ? sideRect.left : (W.innerWidth - 380);
-    if (e.clientX < 16 || e.clientX >= sideLeft - 56) return;
-    // 3) Never trigger directly above top-bar GET STARTED NOW button, top tag, ON AIR pill, or session info icon!
-    const topTargets = D.querySelectorAll('[data-rk="top-btn"]:not([hidden]), [data-rk="top"]:not([hidden]), .rk-topbtn:not([hidden]), #zm-onair, #zm-info');
+    if (e.clientX < 24 || e.clientX >= sideLeft - 120) return;
+    // 3) Never trigger above or near top-bar GET STARTED NOW button (+/-96px), top tag, ON AIR pill, session info icon (#zm-shld), or stage banner CTA!
+    const topBtnTargets = D.querySelectorAll('[data-rk="top-btn"]:not([hidden]), .rk-topbtn:not([hidden])');
+    for (let bi = 0; bi < topBtnTargets.length; bi++) {
+      const br = topBtnTargets[bi].getBoundingClientRect();
+      if (br.width > 0 && e.clientX >= br.left - 96 && e.clientX <= br.right + 96) return;
+    }
+    const topTargets = D.querySelectorAll('[data-rk="top"]:not([hidden]), #zm-onair, #zm-shld, #zm-info, [data-rk="above"]:not([hidden]) a.fb, [data-rk="above"]:not([hidden]) a.B, [data-rk="above"]:not([hidden]) a.spl');
     for (let ti = 0; ti < topTargets.length; ti++) {
       const r = topTargets[ti].getBoundingClientRect();
-      if (r.width > 0 && e.clientX >= r.left - 36 && e.clientX <= r.right + 36) return;
+      if (r.width > 0 && e.clientX >= r.left - 48 && e.clientX <= r.right + 48) return;
     }
-    // 4) Never trigger if user recently hovered a CTA / right column or was moving diagonally rightward toward top-right!
+    // 4) Never trigger if user recently hovered a CTA / top bar / right column or was moving diagonally rightward toward top-right!
     const now = Date.now();
-    if (now - lastCtaHoverAt < 950) return;
+    if (now - lastCtaHoverAt < 2500) return;
     if (prevMy > 0) {
       const dx = e.clientX - prevMx, dy = e.clientY - prevMy;
       if (dy >= -3) return;
-      if (dx > 26 && dx > Math.abs(dy) * 0.8) return;
+      if (dx > 18 && dx > Math.abs(dy) * 0.65) return;
     }
-    // 5) 180ms out-of-viewport dwell confirmation so grazing y=0 while reaching for a top button never blocks a click!
+    // 5) 260ms out-of-viewport dwell confirmation so grazing y=0 while reaching for a top button never blocks a click!
     exitHoverTimer = setTimeout(() => {
       exitHoverTimer = 0;
       tryExit('mouse');
-    }, 180);
+    }, 260);
   });
   const onExitBackdropDown = e => {
     if (!live.exit) return;
@@ -5836,6 +5890,8 @@ function listen() {
     }
     const a = (e.composedPath ? e.composedPath() : [e.target]).find(x => x && x.tagName === 'A' && x.dataset && x.dataset.rkCode);
     if (a && a.getAttribute('href') !== '#') {
+      cancelPendingMouseExit();
+      W.__ZM_CTA_CLICKED_AT = Date.now();
       if (!a.classList.contains('rk-lnk') || a.href === LINK()) {
         if (typeof W.__ZM_MARK_CTA_CLICK === 'function') guard(W.__ZM_MARK_CTA_CLICK, 'zmCta');
       }
@@ -5846,6 +5902,8 @@ function listen() {
     if (box && !(e.target.closest && e.target.closest('a,button,[role="button"]'))) {
       const sel = W.getSelection ? String(W.getSelection()) : '';
       if (sel && sel.trim().length > 0) return;
+      cancelPendingMouseExit();
+      W.__ZM_CTA_CLICKED_AT = Date.now();
       const innerCta = box.querySelector('a.fb[href], a.B[href], a.spl[href], a.nb14[href], a.lk11[href], a.bp[href], a.gz3[href], a.spl3[href]');
       const url = (innerCta && innerCta.getAttribute('href') !== '#' ? innerCta.href : '') || LINK();
       if (url && url !== '#') {
@@ -6239,7 +6297,27 @@ const RoomKit = {
         }
       }).observe(D.body, { childList: true, subtree: true });
       setTimeout(() => {
-        if (!dead) [PJ.ticket ? 'TOP-TAG-STAY-2' : 'TOP-TAG-STAY-1', PJ.ticket ? 'RIGHT-PANEL-STAY-2' : 'RIGHT-PANEL-STAY-1', 'RIGHT-PANEL-WELCOME-1', 'BELOW-BANNER-DEADLINE-1'].forEach(preload);
+        if (!dead) [
+          PJ.ticket ? 'TOP-TAG-STAY-2' : 'TOP-TAG-STAY-1',
+          PJ.ticket ? 'RIGHT-PANEL-STAY-2' : 'RIGHT-PANEL-STAY-1',
+          'RIGHT-PANEL-WELCOME-1',
+          'RIGHT-PANEL-GUARANTEE-1',
+          'RIGHT-PANEL-BONUS-1',
+          'RIGHT-PANEL-BONUS-2',
+          'RIGHT-PANEL-BONUS-3',
+          'RIGHT-PANEL-BONUS-4',
+          'RIGHT-PANEL-BONUS-5',
+          'RIGHT-PANEL-BONUS-6',
+          'RIGHT-PANEL-OPEN-1',
+          'RIGHT-PANEL-SPOTS-1',
+          'RIGHT-PANEL-DISCOUNT-1',
+          'RIGHT-PANEL-JOIN-1',
+          'RIGHT-PANEL-NEW-MEMBERS-1',
+          'RIGHT-PANEL-NEW-MEMBERS-2',
+          'RIGHT-PANEL-DEADLINE-3',
+          'RIGHT-PANEL-SPOTS-2',
+          'BELOW-BANNER-DEADLINE-1'
+        ].forEach(preload);
       }, 1800);
       if (!fastClkId) fastClkId = setInterval(() => guard(tickLiveClocks, 'clocks'), 50);
       if (css.ready) beat(); else css.then(beat);
@@ -6279,23 +6357,26 @@ const RoomKit = {
         if (live.panel && !o.now) { queue.push({ code, at: clock() ?? T, ...o }); return true; }
         return show(code, { item: o, stay: secs(o.stay) || secs(o.for) });
       }
-      const ok = show(code, { item: o, fromNative: o._fromTags === true });
-      if (ok && waiting[d.spot] && live.panel) {
-        const f0 = waiting[d.spot].f;
-        waiting[d.spot].f = () => {
-          if (f0() && live[d.spot]) {
-            const s = secs(o.stay) || secs(o.for) || 30, p = live[d.spot];
-            p.manual = o.until != null ? secs(o.until) : (T + s);
-            if (clock() == null && isFinite(s)) p.timers.push(setTimeout(() => alive(p) && drop(p.spot, 'done'), Math.min(s, 2e6) * 1000));
+      const sDur = secs(o.stay) || secs(o.for) || 30;
+      const ok = show(code, { item: o, stay: sDur, fromNative: o._fromTags === true });
+      const wLast = ok && !live[d.spot] && waitingSide.length ? waitingSide[waitingSide.length - 1] : null;
+      if (wLast && wLast.spot === d.spot && wLast.code === code) {
+        const f0 = wLast.f;
+        wLast.f = () => {
+          const ok2 = f0();
+          if (ok2 && live[d.spot]) {
+            const p = live[d.spot], curNow = clock() ?? T;
+            p.manual = o.until != null ? secs(o.until) : (curNow + sDur);
+            if (clock() == null && isFinite(sDur)) p.timers.push(setTimeout(() => alive(p) && drop(p.spot, 'done'), Math.min(sDur, 2e6) * 1000));
           }
+          return ok2;
         };
         return ok;
       }
       if (ok && live[d.spot]) {
-        const s = secs(o.stay) || secs(o.for) || 30;
-        live[d.spot].manual = o.until != null ? secs(o.until) : (T + s);
+        live[d.spot].manual = o.until != null ? secs(o.until) : (T + sDur);
         const p = live[d.spot];
-        if (clock() == null && isFinite(s)) p.timers.push(setTimeout(() => alive(p) && drop(p.spot, 'done'), s * 1000));
+        if (clock() == null && isFinite(sDur)) p.timers.push(setTimeout(() => alive(p) && drop(p.spot, 'done'), Math.min(sDur, 2e6) * 1000));
       }
       return ok;
     };
@@ -6305,14 +6386,18 @@ const RoomKit = {
   hide(x) {
     const s = PIECES[x] ? PIECES[x].spot : x;
     if (s) {
-      if (waiting[s] && (waiting[s].code === x || s === x)) delete waiting[s];
+      if (!PIECES[x] || !live[s]) {
+        for (let wi = waitingSide.length - 1; wi >= 0; wi--) {
+          if (waitingSide[wi].code === x || waitingSide[wi].spot === x) waitingSide.splice(wi, 1);
+        }
+      }
       if (PIECES[x] && live[s] && live[s].code !== x) return;
       drop(s, 'hidden', true);
     } else {
       hideGen++;
       planPaused = true;
       queue.length = 0;
-      Object.keys(waiting).forEach(k => delete waiting[k]);
+      waitingSide.length = 0;
       Object.keys(live).forEach(k => drop(k, 'hidden', true));
       if (hosts.offer) { hosts.offer._busy = 0; clearTimeout(hosts.offer._t); }
     }

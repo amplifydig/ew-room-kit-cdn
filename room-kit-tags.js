@@ -334,6 +334,7 @@
         ['BOTTOM-RIGHT-DM-HELLO-1', 'brand new account zero', 22],
         ['BOTTOM-RIGHT-DM-HELLO-1', 'you post they watch', 23],
         ['BOTTOM-RIGHT-DM-HELLO-1', 'one account working run', 23],
+        ['BOTTOM-RIGHT-DM-HELLO-1', 'this is not passive', 23],
         ['BOTTOM-RIGHT-DM-HELLO-1', 'straight talk this is', 23],
         ['BOTTOM-RIGHT-DM-HELLO-1', 'the biggest problem with', 24],
         ['BOTTOM-RIGHT-DM-HELLO-1', 'pick generate share scale', 22],
@@ -356,18 +357,18 @@
     return TIMES[s.id] || Object.values(TIMES).find(t => t.link && l.includes(t.link)) || {};
   };
   const AFTER = /^(OFFER|TOP-BUTTON|TOP-TAG-DEADLINE|BELOW|TOP-BANNER-(?!STEPS|NEXT)|TOP-RIGHT-(PRICE|NOTES|NOTICE|DEADLINE|SPOTS)|BOTTOM-RIGHT-(DM-(?!HELLO)|SPOTS|COMPARE)|RIGHT-PANEL-(OPEN|DISCOUNT|JOIN|SEAT|DEADLINE|REASONS|OFFER|SPOTS|NEW-MEMBERS))/;
-  const flat = t => String(t || '').toLowerCase().replace(/https?:\S+/g, ' ').replace(/[^a-z0-9$%]+/g, ' ').trim();
+  const flat = t => String(t || '').replace(/\{(?:name|firstname)\}/gi, ' ').toLowerCase().replace(/https?:\S+/g, ' ').replace(/[^a-z0-9$%]+/g, ' ').trim();
   const kindOf = c => c.startsWith('RIGHT-PANEL') ? 'panel' : c.startsWith('OFFER') ? 'offer' : /^(TOP-BANNER)/.test(c) ? 'above' : c.startsWith('BELOW') ? 'below' : c === 'TOP-BUTTON-1' ? 'button' : c.startsWith('TOP-TAG') ? 'tag' : 'side';
 
   let sold = false;
   function stayOf(code, text, typed) {
-    if (typed && typed > 0) return typed;
     const m = mine(), t = flat(text || '');
     const l = t && (m.lines || []).find(x => x[0] === code && t.includes(x[1]));
     if (l) return l[2];
     const v = (m.stay || {})[code];
     if (v === 'close') return 86400;
     if (v && !(t && /TOP-RIGHT-MESSAGE-1$|HELLO-1$|LINK-2$/.test(code))) return v;
+    if (typed && typed > 0) return typed;
     const k = kindOf(code), n = t ? t.split(' ').length : 14, read = 4 + n / 2.6;
     if (/button|tag|below/.test(k)) return typed || 86400;
     if (k === 'offer') return 290;
@@ -380,13 +381,15 @@
     const d = e.detail || {}, c = d.code;
     if (!c) return;
     if (up.has(c)) clearTimeout(up.get(c).t);
-    const pStay = pend.get(c);
-    pend.delete(c);
+    const pArr = pend.get(c);
+    const pStay = pArr && pArr.length ? pArr.shift() : 0;
+    if (pArr && !pArr.length) pend.delete(c);
     const should = pStay || d.should || stayOf(c, '', 0);
     const row = { piece: c, at: d.time, upMs: Date.now(), upT: d.time, should: should || 0 };
     rows.push(row);
-    const t = pStay && pStay < 80000 && kindOf(c) !== 'panel'
-      ? setTimeout(() => { row.why = 'its time was up'; if (K()) K().hide(c); }, pStay * 1000)
+    const holdSec = (pStay || d.should || 0);
+    const t = holdSec && holdSec < 80000 && kindOf(c) !== 'panel' && kindOf(c) !== 'offer'
+      ? setTimeout(() => { row.why = 'its time was up'; if (K()) K().hide(c); }, holdSec * 1000)
       : 0;
     up.set(c, { row, t });
   });
@@ -485,9 +488,16 @@
   function fire(code, o) {
     if (!o.text) delete o.text;
     if (!o.count) delete o.count;
-    pend.set(code, o.stay);
-    const ok = K().fire(code, kindOf(code) === 'panel' ? o : { ...o, stay: o.stay || 86400 });
-    if (!ok) pend.delete(code);
+    const isOffer = /^OFFER/.test(code);
+    const effStay = isOffer ? 86400 : (o.stay || 86400);
+    const pArr = pend.get(code) || [];
+    pArr.push(effStay);
+    pend.set(code, pArr);
+    const ok = K().fire(code, kindOf(code) === 'panel' ? o : { ...o, stay: effStay });
+    if (!ok) {
+      pArr.pop();
+      if (!pArr.length) pend.delete(code);
+    }
     log.push({ code, ok, ...o });
     return ok;
   }
@@ -552,7 +562,7 @@
       }
       if (v.planHandled || (K().isPlanActive && K().isPlanActive(v.code)) || (v.code === 'TOP-BUTTON-1' && K().isPastOpen && K().isPastOpen())) return;
       // In 3.3, non-offer pieces hold for their stayOf() duration instead of dropping early when EverWebinar clears its singleton sticky!
-      if (!/^OFFER/.test(v.code) && u && u.t) return;
+      if (!/^OFFER/.test(v.code) && u && (u.t || u.row.should >= 80000)) return;
       const now = K().now().showing;
       const aside = K().now().aside || {};
       if ((Object.values(now).includes(v.code) || Object.values(aside).includes(v.code)) && ![...held.values()].some(x => x.code === v.code)) {
@@ -562,9 +572,47 @@
     });
   }
 
+  /* Persistent pieces for late-joiners & mid-stream refreshes (GET STARTED button past link drop, top tags, final banner) */
+  function keep() {
+    if (!K() || !K().now) return;
+    const n = K().now();
+    if (typeof n.time !== 'number' || !isFinite(n.time) || n.time < 0.5) return;
+    const cfgS = S(), c = time((cfgS.clock || {}).close);
+    if (c && n.time >= c) return;
+    const sh = Object.values(n.showing || {}), as = Object.values(n.aside || {});
+    const isUp = x => sh.includes(x) || as.includes(x);
+    const put = (x, extra = {}) => {
+      if (!isUp(x) && K().codes().includes(x)) {
+        fire(x, { stay: 86400, _fromTags: true, ...extra });
+      }
+    };
+    const pastOpen = sold || !!(K().isPastOpen && K().isPastOpen());
+    if (pastOpen) {
+      sold = true;
+      put('TOP-BUTTON-1');
+      if (/^TOP-TAG-STAY/.test((n.showing && n.showing.tag) || '')) K().hide(n.showing.tag);
+      if (n.left > 0 && n.left <= 2700 && !(n.left > 895 && n.left < 906) && (mine().stay || {})['TOP-TAG-DEADLINE-1']) {
+        put(n.left <= 900 ? 'TOP-TAG-DEADLINE-2' : 'TOP-TAG-DEADLINE-1');
+      }
+      const finWindow = cfgS.id === 'ht-one-order-away' ? 245 : 240;
+      if (n.left > 0 && n.left <= finWindow && (mine().stay || {})['BELOW-BANNER-DEADLINE-1'] === 'close') {
+        put('BELOW-BANNER-DEADLINE-1', { timer: cfgS.id === 'ht-one-order-away' ? '04:05' : '4' });
+      }
+    } else {
+      if (cfgS.id === 'ic-ai-arbitrage' && n.time >= 430 && n.time < 4893 && !isUp('TOP-TAG-STAY-1')) {
+        fire('TOP-TAG-STAY-1', { stay: Math.max(5, Math.round(4893 - n.time)), _fromTags: true });
+      } else if (cfgS.id === 'ht-one-order-away' && n.time >= 710 && n.time < 5940 && !isUp('TOP-TAG-STAY-2')) {
+        fire('TOP-TAG-STAY-2', { stay: Math.max(5, Math.round(5940 - n.time)), _fromTags: true });
+      }
+    }
+  }
+
   function start() {
     if (!K() || !D.body) return setTimeout(start, 120);
     scan(D.body);
+    try { keep(); } catch (_) {}
+    setTimeout(() => { try { keep(); } catch (_) {} }, 250);
+    setInterval(() => { try { keep(); } catch (_) {} }, 1000);
     let q = 0;
     const isOwnUi = t => {
       const e = t && (t.nodeType === 1 ? t : t.parentElement);
