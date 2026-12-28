@@ -4,7 +4,7 @@ window.ROOM_KIT_SETTINGS = {
   id: 'ht-one-order-away',
   enabled: true,
   motion: 'always',
-  assets: 'https://cdn.jsdelivr.net/gh/amplifydig/ew-room-kit-cdn@v3.3.8/', // web address of the hosted "dist" folder, ending in /
+  assets: 'https://cdn.jsdelivr.net/gh/amplifydig/ew-room-kit-cdn@v3.3.9/', // web address of the hosted "dist" folder, ending in /
 
   /* ============ SWAP THESE FOR EVERY PROJECT ============ */
   attendee: {
@@ -576,16 +576,16 @@ window.ROOM_KIT_SETTINGS = {
       "text": "The same AI you watched today.. FREE for 6 months when you join 🤖"
     },
     {
+      "code": "TOP-RIGHT-MESSAGE-1",
+      "at": "1:21:58",
+      "until": "1:22:26",
+      "text": "You're NEVER doing this alone 🤝\n✅ A custom 7-day plan, built around YOU\n✅ Real people, not bots\n✅ Weekly calls with our top coaches\n✅ Thousands of members beside you\n✅ 100 meals donated when you join ❤️"
+    },
+    {
       "code": "BOTTOM-RIGHT-DM-HELLO-1",
       "at": "1:22:42",
       "until": "1:23:04",
       "text": "Stuck at 11:00 at night? Unstuck by 11:14 😮 That's our average response time. Real people. Not bots."
-    },
-    {
-      "code": "TOP-RIGHT-MESSAGE-1",
-      "at": "1:23:58",
-      "until": "1:24:26",
-      "text": "You're NEVER doing this alone 🤝\n✅ A custom 7-day plan, built around YOU\n✅ Real people, not bots\n✅ Weekly calls with our top coaches\n✅ Thousands of members beside you\n✅ 100 meals donated when you join ❤️"
     },
     {
       "code": "BOTTOM-RIGHT-DM-HELLO-1",

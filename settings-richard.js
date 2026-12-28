@@ -4,7 +4,7 @@ window.ROOM_KIT_SETTINGS = {
   id: 'ic-ai-arbitrage',
   enabled: true,
   motion: 'always',
-  assets: 'https://cdn.jsdelivr.net/gh/amplifydig/ew-room-kit-cdn@v3.3.8/', // web address of the hosted "dist" folder, ending in /
+  assets: 'https://cdn.jsdelivr.net/gh/amplifydig/ew-room-kit-cdn@v3.3.9/', // web address of the hosted "dist" folder, ending in /
 
   /* ============ SWAP THESE FOR EVERY PROJECT ============ */
   attendee: {
@@ -120,6 +120,12 @@ window.ROOM_KIT_SETTINGS = {
     },
     {
       "code": "BOTTOM-RIGHT-DM-HELLO-1",
+      "at": "0:03:38",
+      "until": "0:04:02",
+      "text": "I'm also building the WHOLE thing with AI today, right in front of you 🤖 No tech skills needed to follow along."
+    },
+    {
+      "code": "BOTTOM-RIGHT-DM-HELLO-1",
       "at": "0:04:08",
       "until": "0:04:35",
       "text": "{NAME}, does this sound a little too good to be true? 🤯 I thought the same thing. In a few minutes I'm logging into my account right in front of you."
@@ -166,6 +172,12 @@ window.ROOM_KIT_SETTINGS = {
       "text": "Want to watch Richard log in and show you the $21 MILLION? 👀 Type YES in the Q&A!"
     },
     {
+      "code": "BOTTOM-RIGHT-DM-HELLO-1",
+      "at": "0:10:08",
+      "until": "0:10:30",
+      "text": "Here we go 👀 This is my REAL account. Watch what happens when I hit refresh.."
+    },
+    {
       "code": "TOP-RIGHT-MESSAGE-1",
       "at": "0:10:42",
       "until": "0:11:05",
@@ -173,9 +185,27 @@ window.ROOM_KIT_SETTINGS = {
     },
     {
       "code": "BOTTOM-RIGHT-DM-HELLO-1",
+      "at": "0:11:42",
+      "until": "0:12:07",
+      "text": "Folding burritos for minimum wage. Charging scooters at 4 in the morning 🛴 That was me at UCLA, {NAME}. I did NOT come from money."
+    },
+    {
+      "code": "BOTTOM-RIGHT-DM-HELLO-1",
+      "at": "0:12:36",
+      "until": "0:12:59",
+      "text": "Someone BLEW UP my ATM 💥 Every dollar was gone.. including the money I borrowed from my dad."
+    },
+    {
+      "code": "BOTTOM-RIGHT-DM-HELLO-1",
       "at": "0:13:12",
       "until": "0:13:39",
       "text": "Ever done ALL the work.. and it still didn't work? 🙋 I failed at 4 businesses by age 20 before I found the right one. Been there too? Type ME in the Q&A!"
+    },
+    {
+      "code": "BOTTOM-RIGHT-DM-HELLO-1",
+      "at": "0:14:43",
+      "until": "0:15:11",
+      "text": "You make a digital product ONE time.. and it can sell forever 📱 No factory. No shipping. No inventory. An ebook, a course, a meal plan. You've probably bought one already."
     },
     {
       "code": "TOP-RIGHT-MESSAGE-1",
@@ -188,6 +218,18 @@ window.ROOM_KIT_SETTINGS = {
       "at": "0:16:58",
       "until": "0:17:25",
       "text": "Over HALF A MILLION in sales in 8 months 🤯 No followers. No ads. No employees. And your route is even SIMPLER.. you don't have to make a product at all."
+    },
+    {
+      "code": "BOTTOM-RIGHT-DM-HELLO-1",
+      "at": "0:18:00",
+      "until": "0:18:24",
+      "text": "Video games. Dream jobs. Hairdressing 🤯 My friends did this in completely different niches. (Not typical, they worked hard for it.)"
+    },
+    {
+      "code": "BOTTOM-RIGHT-DM-HELLO-1",
+      "at": "0:19:04",
+      "until": "0:19:30",
+      "text": "I was 19 when I made my mom and dad this promise 🙏 Turn your audio UP, {NAME}. You're about to see what happened next."
     },
     {
       "code": "BOTTOM-RIGHT-DM-HELLO-1",
@@ -219,6 +261,12 @@ window.ROOM_KIT_SETTINGS = {
       "until": "0:24:24"
     },
     {
+      "code": "BOTTOM-RIGHT-DM-HELLO-1",
+      "at": "0:24:40",
+      "until": "0:25:05",
+      "text": "3 rules for picking a winner ✍️\n1) People ALWAYS want it\n2) It's ALREADY selling\n3) It pays YOU a real commission"
+    },
+    {
       "code": "TOP-RIGHT-MESSAGE-1",
       "at": "0:26:00",
       "until": "0:26:20",
@@ -235,6 +283,12 @@ window.ROOM_KIT_SETTINGS = {
       "at": "0:27:40",
       "until": "0:28:02",
       "text": "Step #1.. DONE in 3 clicks\n✅ Could YOU pick a product like that? Type YES in the Q&A!"
+    },
+    {
+      "code": "BOTTOM-RIGHT-DM-HELLO-1",
+      "at": "0:28:38",
+      "until": "0:29:04",
+      "text": "When YOU win, I win 🤝 I co-own the platform, so if you make nothing.. we make nothing. Is that FAIR? Type YES in the Q&A!"
     },
     {
       "code": "RIGHT-PANEL-FREEDOM-1",
@@ -261,6 +315,12 @@ window.ROOM_KIT_SETTINGS = {
       "text": "Want to watch AI build a complete website in under 60 SECONDS? 🤖 No coding. No designer. No tech skills. Type a big YES in the Q&A!"
     },
     {
+      "code": "BOTTOM-RIGHT-DM-HELLO-1",
+      "at": "0:33:34",
+      "until": "0:33:53",
+      "text": "100% ready in SECONDS 🤯 And I touched ZERO code."
+    },
+    {
       "code": "TOP-BANNER-STEPS-1",
       "at": "0:34:00",
       "until": "0:34:34"
@@ -279,6 +339,12 @@ window.ROOM_KIT_SETTINGS = {
     },
     {
       "code": "BOTTOM-RIGHT-DM-HELLO-1",
+      "at": "0:36:36",
+      "until": "0:37:00",
+      "text": "Write this one down ✍️ Model what's already PROVEN.. then make it your OWN. AI writes your fresh version in one click."
+    },
+    {
+      "code": "BOTTOM-RIGHT-DM-HELLO-1",
       "at": "0:37:22",
       "until": "0:37:46",
       "text": "No camera. No editing. No showing your face 🎬 Want to watch me make an AI video right now? Type YES in the Q&A!"
@@ -287,6 +353,18 @@ window.ROOM_KIT_SETTINGS = {
       "code": "TOP-BANNER-NEXT-1",
       "at": "0:38:10",
       "until": "0:38:44"
+    },
+    {
+      "code": "BOTTOM-RIGHT-DM-HELLO-1",
+      "at": "0:39:10",
+      "until": "0:39:35",
+      "text": "The original? Red robe. Ours? GREEN robe 🎬 Same idea, brand new video. We didn't film it. We didn't edit it. AI did."
+    },
+    {
+      "code": "BOTTOM-RIGHT-DM-HELLO-1",
+      "at": "0:40:20",
+      "until": "0:40:43",
+      "text": "You just watched AI do ALL of this 🤖\n✅ Find the product\n✅ Build the website\n✅ Make the video"
     },
     {
       "code": "TOP-RIGHT-MESSAGE-1",
@@ -301,10 +379,34 @@ window.ROOM_KIT_SETTINGS = {
       "text": "Under 600 followers. Over $10,000 in sales. ZERO face on camera 🤯 Lilla did it with a full-time job. (Not typical.) Want to hear how? Type YES in the Q&A!"
     },
     {
+      "code": "BOTTOM-RIGHT-DM-HELLO-1",
+      "at": "0:42:56",
+      "until": "0:43:20",
+      "text": "A full-time 9 to 5.. and her whole family counting on her 💛 That's where Lilla was when she started, {NAME}."
+    },
+    {
+      "code": "BOTTOM-RIGHT-DM-HELLO-1",
+      "at": "0:44:12",
+      "until": "0:44:35",
+      "text": "Worried your boss might see it? 🤫 Lilla was too. That's why she's never shown her face online."
+    },
+    {
       "code": "TOP-RIGHT-MESSAGE-1",
       "at": "0:44:42",
       "until": "0:45:09",
       "text": "Lilla's first 3 months 👇\nFirst 23 days: her first sale\nMonth 2: her first $1,000\nMonth 3: $10,000 with just 600 followers\nYou don't need a big audience! (Not typical.)"
+    },
+    {
+      "code": "BOTTOM-RIGHT-DM-HELLO-1",
+      "at": "0:45:22",
+      "until": "0:45:44",
+      "text": "She hits REFRESH on every account she shows you 👀 No faked screenshots here. (Results not typical.)"
+    },
+    {
+      "code": "BOTTOM-RIGHT-DM-HELLO-1",
+      "at": "0:46:10",
+      "until": "0:46:32",
+      "text": "Brand new account. ZERO followers when she started 🤯 And the video on your screen? 100% AI."
     },
     {
       "code": "TOP-RIGHT-MESSAGE-1",
@@ -325,6 +427,12 @@ window.ROOM_KIT_SETTINGS = {
       "until": "0:49:04"
     },
     {
+      "code": "BOTTOM-RIGHT-DM-HELLO-1",
+      "at": "0:49:34",
+      "until": "0:49:57",
+      "text": "You post. They watch. They click. They buy.. and YOU get paid a commission 💸 ZERO spent on ads."
+    },
+    {
       "code": "TOP-RIGHT-MESSAGE-1",
       "at": "0:50:06",
       "until": "0:50:32",
@@ -338,9 +446,21 @@ window.ROOM_KIT_SETTINGS = {
     },
     {
       "code": "BOTTOM-RIGHT-DM-HELLO-1",
+      "at": "0:52:21",
+      "until": "0:52:44",
+      "text": "One account working? Run the SAME 4 steps in a brand new niche 🔥 THAT is how you scale."
+    },
+    {
+      "code": "BOTTOM-RIGHT-DM-HELLO-1",
       "at": "0:52:50",
       "until": "0:53:13",
       "text": "Too old? Not techy? No time? ⚡ I'm answering the BIG questions right now, racing the clock. Listen for YOURS, {NAME}!"
+    },
+    {
+      "code": "BOTTOM-RIGHT-DM-HELLO-1",
+      "at": "0:54:01",
+      "until": "0:54:24",
+      "text": "Straight talk, {NAME} 🤝 This is NOT passive income. AI does much of the work.. YOU make the decisions."
     },
     {
       "code": "RIGHT-PANEL-EXCUSES-1",
@@ -355,6 +475,24 @@ window.ROOM_KIT_SETTINGS = {
       "text": "Got a question of your own? ✍️ Type it in the Q&A right now. The more specific you are, the better we can help YOU!"
     },
     {
+      "code": "BOTTOM-RIGHT-DM-HELLO-1",
+      "at": "0:56:35",
+      "until": "0:56:59",
+      "text": "The BIGGEST problem with this? 😅 You're going to wish you started SOONER. I hear it from my students all the time."
+    },
+    {
+      "code": "BOTTOM-RIGHT-DM-HELLO-1",
+      "at": "0:57:40",
+      "until": "0:58:02",
+      "text": "PICK. GENERATE. SHARE. SCALE ✍️ That's the whole method, {NAME}. Got all 4 written down?"
+    },
+    {
+      "code": "RIGHT-PANEL-NO-NEED-1",
+      "at": "0:58:08",
+      "stay": 21,
+      "until": "0:58:29"
+    },
+    {
       "code": "TOP-RIGHT-MESSAGE-1",
       "at": "0:58:38",
       "until": "0:59:03",
@@ -367,6 +505,12 @@ window.ROOM_KIT_SETTINGS = {
       "text": "$30 MILLION more.. in under 18 months 🤯 Want to see the account Richard hasn't shown you yet? Type YES in the Q&A!"
     },
     {
+      "code": "BOTTOM-RIGHT-DM-HELLO-1",
+      "at": "1:00:08",
+      "until": "1:00:31",
+      "text": "$21 million + $30 million = over $50 MILLION in sales 🤯 And you watched me refresh BOTH. (Not typical.)"
+    },
+    {
       "code": "RIGHT-PANEL-DONT-GO-1",
       "at": "1:01:12",
       "stay": 18,
@@ -377,6 +521,12 @@ window.ROOM_KIT_SETTINGS = {
       "at": "1:01:50",
       "until": "1:02:17",
       "text": "{NAME}, everyone you've seen today is a totally normal person. But they all had ONE unfair advantage you don't have yet. I'm about to show you what it is.. stay right here 👀"
+    },
+    {
+      "code": "BOTTOM-RIGHT-DM-HELLO-1",
+      "at": "1:02:45",
+      "until": "1:03:08",
+      "text": "I couldn't wait 😄 I'm opening ONE of your 2 Mystery Box gifts right now. Watch this, {NAME}!"
     },
     {
       "code": "TOP-RIGHT-MESSAGE-1",
@@ -397,15 +547,33 @@ window.ROOM_KIT_SETTINGS = {
       "text": "THIS is the unfair advantage: the AI Arbitrage Blueprint 🙌 The training. The AI tools. And real coaches right beside you."
     },
     {
+      "code": "BOTTOM-RIGHT-DM-HELLO-1",
+      "at": "1:04:44",
+      "until": "1:05:09",
+      "text": "72 hours from now you're not wondering if this works.. you're INSIDE, doing it 🚀 And every update is yours for LIFE."
+    },
+    {
       "code": "TOP-RIGHT-AI-1",
       "at": "1:05:30",
       "until": "1:05:48"
+    },
+    {
+      "code": "BOTTOM-RIGHT-DM-HELLO-1",
+      "at": "1:06:18",
+      "until": "1:06:41",
+      "text": "What used to take beginners MONTHS.. now takes less than 60 SECONDS ⚡ Built, designed and written for you."
     },
     {
       "code": "TOP-RIGHT-MESSAGE-1",
       "at": "1:07:42",
       "until": "1:08:08",
       "text": "Look at what Allen AI does FOR you 🤖\n✅ Finds your product\n✅ Builds your website\n✅ Finds the viral videos\n✅ Writes YOUR version\nFREE for 6 months when you join!"
+    },
+    {
+      "code": "BOTTOM-RIGHT-DM-HELLO-1",
+      "at": "1:08:42",
+      "until": "1:09:05",
+      "text": "Stuck at 3 in the morning? 🌙 REAL people have your back. 24 hours a day, 365 days a year."
     },
     {
       "code": "TOP-RIGHT-MESSAGE-1",
@@ -418,6 +586,12 @@ window.ROOM_KIT_SETTINGS = {
       "at": "1:11:06",
       "until": "1:11:30",
       "text": "{NAME}, stay RIGHT here 🤯 That's $13,170 in total value.. and I'm about to do something special on the price, just for this workshop."
+    },
+    {
+      "code": "BOTTOM-RIGHT-DM-HELLO-1",
+      "at": "1:12:10",
+      "until": "1:12:32",
+      "text": "$4,000 on the website.. but YOU showed up 🙌 I'm doing something special for YOU."
     },
     {
       "code": "TOP-RIGHT-MESSAGE-1",
@@ -486,6 +660,12 @@ window.ROOM_KIT_SETTINGS = {
       "text": "6 Fast-Action Bonuses.. $7,288 in value, FREE 🎁\n1) Green Light approvals\n2) $1,000 commission match\n3) Profit Boosters masterclass\n4) 12 weeks of coaching calls\n5) 1-on-1 tax savings call\n6) $20M case study vault\nOnly yours when you join before this session ends!"
     },
     {
+      "code": "BOTTOM-RIGHT-DM-HELLO-1",
+      "at": "1:20:10",
+      "until": "1:20:34",
+      "text": "We're in YOUR corner, {NAME} 🤝 You put in the work for 90 days.. and the risk is on ME."
+    },
+    {
       "code": "TOP-RIGHT-MESSAGE-1",
       "at": "1:21:03",
       "until": "1:21:24",
@@ -518,6 +698,12 @@ window.ROOM_KIT_SETTINGS = {
       "code": "TOP-BANNER-OPEN-1",
       "at": "1:23:30",
       "until": "1:24:34"
+    },
+    {
+      "code": "RIGHT-PANEL-SPOTS-1",
+      "at": "1:24:02",
+      "stay": 16,
+      "until": "1:24:18"
     },
     {
       "code": "TOP-RIGHT-MESSAGE-1",
@@ -586,6 +772,12 @@ window.ROOM_KIT_SETTINGS = {
       "at": "1:31:00",
       "until": "1:32:10",
       "text": "{NAME}, we'd love to work with you. | Your $2,000 off is on. Come join us."
+    },
+    {
+      "code": "BOTTOM-RIGHT-SPOTS-1",
+      "at": "1:31:24",
+      "until": "1:31:44",
+      "count": 43
     },
     {
       "code": "OFFER-CARD-2",
@@ -675,6 +867,12 @@ window.ROOM_KIT_SETTINGS = {
       "code": "TOP-BANNER-BONUSES-1",
       "at": "1:41:00",
       "until": "1:42:04"
+    },
+    {
+      "code": "TOP-RIGHT-SPOTS-3",
+      "at": "1:41:12",
+      "until": "1:41:41",
+      "count": 38
     },
     {
       "code": "OFFER-CARD-2",
@@ -783,6 +981,12 @@ window.ROOM_KIT_SETTINGS = {
       "text": "Card not going through? 💳 Check your texts and email for a message from your bank, or call the number on the back of your card.\nThen finish joining here\n>> https://www.impactclients.co/save"
     },
     {
+      "code": "BOTTOM-RIGHT-SPOTS-4",
+      "at": "1:51:56",
+      "until": "1:52:16",
+      "count": 34
+    },
+    {
       "code": "RIGHT-PANEL-DEADLINE-5",
       "at": "1:52:30",
       "stay": 33,
@@ -836,6 +1040,12 @@ window.ROOM_KIT_SETTINGS = {
       "text": "{NAME}, listen to these members 👂 Every one of them started exactly where you are right now. Come join them:"
     },
     {
+      "code": "TOP-BANNER-SPOTS-1",
+      "at": "1:58:30",
+      "until": "1:59:34",
+      "count": 30
+    },
+    {
       "code": "OFFER-CARD-2",
       "at": "1:58:48",
       "until": "2:03:17"
@@ -883,6 +1093,13 @@ window.ROOM_KIT_SETTINGS = {
       "text": "\"Money is not even the best part. It's the FREEDOM.\" 🙌 Shaun doesn't miss his kids' big moments anymore.\nStart YOUR story here\n>> https://www.impactclients.co/save"
     },
     {
+      "code": "RIGHT-PANEL-SPOTS-5",
+      "at": "2:03:49",
+      "stay": 23,
+      "until": "2:04:12",
+      "count": 26
+    },
+    {
       "code": "OFFER-CARD-2",
       "at": "2:04:07",
       "until": "2:06:07"
@@ -917,6 +1134,13 @@ window.ROOM_KIT_SETTINGS = {
       "text": "7 reasons to say YES today 👇\n1) $2,000 OFF\n2) 6 Fast-Action Bonuses\n3) Mystery Box upgrade\n4) 90-Day Guarantee\n5) Welcome party, right after this\n6) Custom plan, built TOMORROW\n7) Waiting has a price"
     },
     {
+      "code": "RIGHT-PANEL-SPOTS-2",
+      "at": "2:09:04",
+      "stay": 20,
+      "until": "2:09:24",
+      "count": 22
+    },
+    {
       "code": "TOP-RIGHT-NOTICE-1",
       "at": "2:09:56",
       "until": "2:10:51"
@@ -931,6 +1155,13 @@ window.ROOM_KIT_SETTINGS = {
       "at": "2:10:56",
       "until": "2:11:37",
       "text": "Hi {NAME} 👋 I'm answering a few more questions right now. What's yours? Type it in the Q&A! And here's your link:"
+    },
+    {
+      "code": "RIGHT-PANEL-SPOTS-3",
+      "at": "2:11:42",
+      "stay": 22,
+      "until": "2:12:04",
+      "count": 19
     },
     {
       "code": "BOTTOM-RIGHT-DM-DEADLINE-1",
@@ -988,6 +1219,13 @@ window.ROOM_KIT_SETTINGS = {
       "at": "2:17:32",
       "until": "2:18:13",
       "text": "{NAME}, what's holding you back? 💬 Type a few honest sentences in the Q&A. I'm about to speak to the BIGGEST ones."
+    },
+    {
+      "code": "RIGHT-PANEL-SPOTS-4",
+      "at": "2:18:18",
+      "stay": 18,
+      "until": "2:18:36",
+      "count": 12
     },
     {
       "code": "TOP-RIGHT-MESSAGE-1",
@@ -1059,6 +1297,12 @@ window.ROOM_KIT_SETTINGS = {
       "until": "2:28:06",
       "timer": "06:24",
       "text": "Final call! Your $2,000 OFF + 6 bonuses expire when this timer hits zero:"
+    },
+    {
+      "code": "BOTTOM-RIGHT-SPOTS-5",
+      "at": "2:28:48",
+      "until": "2:29:12",
+      "count": 6
     },
     {
       "code": "TOP-RIGHT-MESSAGE-1",

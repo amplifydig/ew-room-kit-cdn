@@ -197,7 +197,7 @@
     'ic-ai-arbitrage': {
       link: 'impactclients.co/save',
       stay: {
-        'RIGHT-PANEL-WELCOME-1': 20, 'RIGHT-PANEL-STAY-1': 20, 'TOP-TAG-STAY-1': 4463,
+        'RIGHT-PANEL-WELCOME-1': 20, 'RIGHT-PANEL-NO-NEED-1': 21, 'RIGHT-PANEL-STAY-1': 20, 'TOP-TAG-STAY-1': 4463,
         'RIGHT-PANEL-STEP-1': 18, 'TOP-RIGHT-TOO-LATE-1': 19, 'RIGHT-PANEL-FREEDOM-1': 18,
         'RIGHT-PANEL-STEP-2': 18, 'TOP-BANNER-STEPS-1': 34, 'RIGHT-PANEL-NEW-WAY-1': 19,
         'TOP-BANNER-NEXT-1': 34, 'RIGHT-PANEL-STEP-3': 18, 'RIGHT-PANEL-STEP-4': 18,
@@ -313,7 +313,41 @@
         ['BOTTOM-RIGHT-DM-LINK-2', 'a year from now', 30],
         ['TOP-RIGHT-MESSAGE-1', 'workshop closing $2 000', 38],
         ['TOP-RIGHT-MESSAGE-1', 'last call thank you', 48]
-      ]
+      ,
+        ['BOTTOM-RIGHT-DM-HELLO-1', 'hey welcome to the', 80],
+        ['BOTTOM-RIGHT-DM-HELLO-1', 'i m also building', 24],
+        ['BOTTOM-RIGHT-DM-HELLO-1', 'here we go this', 22],
+        ['BOTTOM-RIGHT-DM-HELLO-1', 'folding burritos for minimum', 25],
+        ['BOTTOM-RIGHT-DM-HELLO-1', 'someone blew up my', 23],
+        ['BOTTOM-RIGHT-DM-HELLO-1', 'you make a digital', 28],
+        ['BOTTOM-RIGHT-DM-HELLO-1', 'video games dream jobs', 24],
+        ['BOTTOM-RIGHT-DM-HELLO-1', 'i was 19 when', 26],
+        ['BOTTOM-RIGHT-DM-HELLO-1', '3 rules for picking', 25],
+        ['BOTTOM-RIGHT-DM-HELLO-1', 'when you win i', 26],
+        ['BOTTOM-RIGHT-DM-HELLO-1', '100% ready in seconds', 19],
+        ['BOTTOM-RIGHT-DM-HELLO-1', 'write this one down', 24],
+        ['BOTTOM-RIGHT-DM-HELLO-1', 'the original red robe', 25],
+        ['BOTTOM-RIGHT-DM-HELLO-1', 'you just watched ai', 23],
+        ['BOTTOM-RIGHT-DM-HELLO-1', 'a full time 9', 24],
+        ['BOTTOM-RIGHT-DM-HELLO-1', 'worried your boss might', 23],
+        ['BOTTOM-RIGHT-DM-HELLO-1', 'she hits refresh on', 22],
+        ['BOTTOM-RIGHT-DM-HELLO-1', 'brand new account zero', 22],
+        ['BOTTOM-RIGHT-DM-HELLO-1', 'you post they watch', 23],
+        ['BOTTOM-RIGHT-DM-HELLO-1', 'one account working run', 23],
+        ['BOTTOM-RIGHT-DM-HELLO-1', 'straight talk this is', 23],
+        ['BOTTOM-RIGHT-DM-HELLO-1', 'the biggest problem with', 24],
+        ['BOTTOM-RIGHT-DM-HELLO-1', 'pick generate share scale', 22],
+        ['BOTTOM-RIGHT-DM-HELLO-1', '$21 million $30 million', 23],
+        ['BOTTOM-RIGHT-DM-HELLO-1', 'i couldn t wait', 23],
+        ['BOTTOM-RIGHT-DM-HELLO-1', '72 hours from now', 25],
+        ['BOTTOM-RIGHT-DM-HELLO-1', 'what used to take', 23],
+        ['BOTTOM-RIGHT-DM-HELLO-1', 'stuck at 3 in', 23],
+        ['BOTTOM-RIGHT-DM-HELLO-1', '$4 000 on the', 22],
+        ['BOTTOM-RIGHT-DM-HELLO-1', 'we re in your', 24],
+        ['BOTTOM-RIGHT-DM-LINK-2', 'the moment you join', 20],
+        ['BOTTOM-RIGHT-DM-LINK-2', 'listen to these members', 34],
+        ['BOTTOM-RIGHT-DM-LINK-2', 'hi i m answering', 34],
+        ['BOTTOM-RIGHT-DM-LINK-2', 'remember the why you', 34]]
     }
   };
 
@@ -417,7 +451,7 @@
     }
     const chat = !!(O.chatRow && el.matches && el.matches(O.chatRow));
     const curT = K().now ? K().now().time : null;
-    const fresh = (Date.now() - born > O.settle) || (typeof curT === 'number' && curT > 5);
+    const fresh = (Date.now() - born > O.settle) || (typeof curT === 'number' && curT >= 1);
     const text = words(el, n);
     const hadRects = !chat && el.getClientRects().length > 0;
     el.classList.add('rkt-off');

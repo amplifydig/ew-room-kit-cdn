@@ -3597,8 +3597,8 @@ function playSfx(kind, opts = {}) {
     return dispatched;
   } catch (_) { return false; }
 }
-let T = null, prevT = null, bought = false, slow = false, still = false;
-const live = {}, queue = [], log = [], warned = new Set();
+let T = null, prevT = null, bought = false, slow = false, still = false, lastVidStepAt = 0;
+const live = {}, queue = [], log = [], warned = new Set(), firedShots = new Set();
 const say = (m, x) => { log.push(m); if (log.length > 200) log.shift(); if (cfg && cfg.debug) console.info('[RoomKit]', m, x || ''); };
 const once = m => { if (!warned.has(m)) { warned.add(m); say(m); } };
 const guard = (fn, what) => { try { return fn(); } catch (e) { once(what + ' failed: ' + (e && e.message)); } };
@@ -3852,7 +3852,22 @@ function video() {
   const e = s ? find(s) : [...D.querySelectorAll('#app video.vjs-tech, #app video, video')]
     .filter(v => !v.closest('.rk'))
     .sort((a, b) => (b.clientWidth * b.clientHeight || 1) - (a.clientWidth * a.clientHeight || 1))[0];
-  return (videoEl = e && e.tagName === 'VIDEO' ? e : null);
+  videoEl = e && e.tagName === 'VIDEO' ? e : null;
+  if (videoEl && !videoEl._rkTickBound) {
+    videoEl._rkTickBound = 1;
+    videoEl.addEventListener('timeupdate', () => {
+      if (dead) return;
+      const now = Date.now();
+      if (now - lastVidStepAt >= 180) {
+        lastVidStepAt = now;
+        guard(step, 'vid-timeupdate');
+      }
+    }, { passive: true });
+    videoEl.addEventListener('seeked', () => {
+      if (!dead) { resetClockPll(); guard(step, 'vid-seeked'); }
+    }, { passive: true });
+  }
+  return videoEl;
 }
 const stageEl = () => (hasZm() && D.getElementById('zm-vslot')) || find(cfg.room.videoBox) || find(cfg.room.video) || video();
 
@@ -4249,17 +4264,15 @@ function size(n) {
         const natN3W = 394;
         const n3StgW = Math.max(360, Math.min(rawBarW, natN3W));
         k = isPlus ? 1.0 : Math.min(isN3 ? 0.99 : 0.96, Math.max(0.64, rawBarW / (isN3 ? n3StgW : 388)));
-        const maxBarH = Math.min(isN3 ? 196 : W.innerHeight * 0.42, Math.max(W.innerHeight < 540 ? 54 : 112, W.innerHeight - (44 + (stW * 9 / 16) + (isN3 ? 186 : 178))));
-        if (isN3 || isPlus) {
-          for (let i = 0; i < 5; i++) {
-            const stgW = isPlus ? rawBarW : n3StgW;
-            css1(s, { width: stgW + 'px', left: ((rawBarW - stgW * k) / 2) + 'px', transform: `scale(${k})` });
-            h.toggleAttribute('data-m', true);
-            if (isPlus && live[n] && live[n].relay) guard(live[n].relay, 'layout');
-            const t = s.offsetHeight * k;
-            if (t <= maxBarH + 1) break;
-            k = Math.max(0.42, k * (maxBarH / t) * 0.985);
-          }
+        const maxBarH = Math.min(isN3 ? 188 : W.innerHeight * 0.40, Math.max(W.innerHeight < 540 ? 54 : (W.innerHeight <= 700 ? 114 : 138), W.innerHeight - (44 + (stW * 9 / 16) + (isN3 ? 186 : 178))));
+        for (let i = 0; i < 5; i++) {
+          const stgW = isPlus ? rawBarW : (isN3 ? n3StgW : Math.min(404, rawBarW / k));
+          css1(s, { width: stgW + 'px', left: ((rawBarW - stgW * k) / 2) + 'px', transform: `scale(${k})` });
+          h.toggleAttribute('data-m', true);
+          if (isPlus && live[n] && live[n].relay) guard(live[n].relay, 'layout');
+          const t = s.offsetHeight * k;
+          if (t <= maxBarH + 1) break;
+          k = Math.max(0.42, k * (maxBarH / t) * 0.985);
         }
         w = isPlus ? rawBarW : (isN3 ? n3StgW : Math.min(404, rawBarW / k)); h._free = 999; h._b = null;
       } else {
@@ -4274,7 +4287,7 @@ function size(n) {
           const isN3 = !!s.querySelector('.n3');
           const maxB = cfg.room.maxBar || (isN3 ? 0.98 : 0.94);
           k = Math.min(b.w / (m ? 390 : 1040), maxB);
-          if (!m && b.free > 20) k = Math.min(k, Math.max(b.free / (isN3 ? 104 : 92), 0.56));
+          if (!m && b.free > 20) k = Math.min(k, Math.max((b.free - 5) / (isN3 ? 105 : 90), 0.45));
           const bw = m ? b.w : Math.min(b.w, Math.round((isN3 ? 1140 : 1080) * k));
           w = bw / k;
           css1(h, { left: (b.x + (b.w - bw) / 2) + 'px', width: bw + 'px' });
@@ -4286,10 +4299,10 @@ function size(n) {
       const rawW = p.clientWidth - (n === 'chat' ? 0 : parseFloat(cs.paddingLeft) + parseFloat(cs.paddingRight));
       if (rawW < 40) return null;
       const curCode = (live[n] && live[n].code) || '';
-      const isTextMsg = ph && /^(TOP-RIGHT-MESSAGE-1|BOTTOM-RIGHT-DM-(HELLO-1|LINK-2))$/.test(curCode);
-      const capTablet = n !== 'chat' && rawW > 500;
-      w = capTablet ? (isTextMsg ? Math.min(rawW, 520) : 376) : rawW;
-      css1(h, { width: w + 'px', margin: (capTablet && !isTextMsg) ? '0 auto' : '0' });
+      const isTextMsg = curCode === 'TOP-RIGHT-MESSAGE-1' || (ph && /^BOTTOM-RIGHT-DM-(HELLO-1|LINK-2)$/.test(curCode));
+      const capTablet = n !== 'chat' && rawW > 500 && !isTextMsg;
+      w = capTablet ? 376 : rawW;
+      css1(h, { width: w + 'px', margin: capTablet ? '0 auto' : '0' });
       let sideH = W.innerHeight;
       if (n !== 'chat') {
         const S = ANCHOR.side();
@@ -4303,7 +4316,7 @@ function size(n) {
       const isPlainDm = /^BOTTOM-RIGHT-DM-(HELLO-1|LINK-2)$/.test(curCode);
       const colW = w;
       if (isSelfScaled || isTextMsg) {
-        // .n3 Favorites, 3.2 plus ShadowRoot cards, and mobile text cards fill 100% left-to-right at native scale!
+        // .n3 Favorites, 3.2 plus ShadowRoot cards, Workshop Team cards, and mobile text cards fill 100% left-to-right at native scale!
         k = 1.0;
       } else {
         const baseDiv = hasZm()
@@ -4318,7 +4331,7 @@ function size(n) {
           const isReadableMsg = /^(TOP-RIGHT-MESSAGE-1|BOTTOM-RIGHT-DM-(HELLO-1|LINK-2))$/.test(curCode);
           const minK = sideH < 520 ? (isReadableMsg ? 0.56 : 0.20) : (isReadableMsg ? 0.76 : 0.46);
           for (let i = 0; i < 5; i++) {
-            const stageW = isFixedCanvas ? colW : Math.min(maxCardStageW, w / k);
+            const stageW = isTextMsg ? (colW / k) : (isFixedCanvas ? colW : Math.min(maxCardStageW, w / k));
             css1(s, { width: stageW + 'px', left: ((colW - stageW * k) / 2) + 'px', transform: `scale(${k})` });
             h.toggleAttribute('data-m', m);
             if (isPlus && live[n] && live[n].relay) guard(live[n].relay, 'layout');
@@ -4329,13 +4342,21 @@ function size(n) {
         }
       }
       h._k = k;
-      w = isFixedCanvas ? colW : Math.min(maxCardStageW, w / k);
+      w = isTextMsg ? (colW / k) : (isFixedCanvas ? colW : Math.min(maxCardStageW, w / k));
     }
     const centerInHost = (n === 'offer' || n === 'pin' || n === 'dm') || ((n === 'above' || n === 'below') && ph);
     const leftOff = centerInHost ? ((h.clientWidth - w * k) / 2) : 0;
     css1(s, { width: w + 'px', left: leftOff + 'px', transform: `scale(${k})` }); h.toggleAttribute('data-m', m); H = s.offsetHeight;
     css1(h, { height: H * k + 'px' });
-    if (h._b && !ph) { const gp = Math.max(3, Math.min(9, (h._b.free - H * k) * 0.42)); css1(h, { top: (n === 'above' ? h._b.y - H * k - gp : h._b.y + gp) + 'px' }); }
+    if (h._b && !ph) {
+      const gp = Math.max(2, Math.min(9, (h._b.free - H * k) * 0.42));
+      const pH = (h.parentNode && h.parentNode.clientHeight) || W.innerHeight;
+      const rawTop = n === 'above' ? (h._b.y - H * k - gp) : (h._b.y + gp);
+      const clampedTop = n === 'above'
+        ? Math.max(1, Math.min(Math.max(1, h._b.y - H * k - 1), rawTop))
+        : Math.min(Math.max(h._b.y + 1, pH - H * k - 1), Math.max(h._b.y + 1, rawTop));
+      css1(h, { top: clampedTop + 'px' });
+    }
   }
   h.toggleAttribute('data-m', m);
   return { m, k, w, h: H };
@@ -4356,7 +4377,7 @@ function roomFor(n) {
   const hasMobBand = phone() && ((hosts.above && hosts.above.isConnected && !hosts.above.hidden) || (hosts.below && hosts.below.isConnected && !hosts.below.hidden));
   const minChatReserve = S.clientHeight < 240
     ? 14
-    : Math.max(cssMinChat, isShortLandscape() ? 36 : (phone() ? (W.innerHeight <= 700 || hasMobBand ? 38 : 56) : (S.clientHeight < 760 ? 110 : 165)));
+    : Math.max(cssMinChat, isShortLandscape() ? 36 : (phone() ? (hasMobBand ? (W.innerHeight <= 700 ? 22 : 34) : (W.innerHeight <= 700 ? 38 : 56)) : (S.clientHeight < 760 ? 110 : 165)));
   return S.clientHeight - own - siblingsRk - extra - minChatReserve;
 }
 
@@ -4833,11 +4854,13 @@ function show(code, { item = {}, stay, quiet = false, row = null, at = null, for
   const explicitAt = (typeof at === 'number' ? at : (item && typeof item.at === 'number' ? item.at : null));
   const curNow = clock();
   const clockReady = curNow != null && (curNow > 2 || syncAt != null || typeof W.__AMPX_TEST_SEC === 'number' || !!(video() && !video().paused && video().currentTime > 0.2));
-  const initBornT = explicitAt != null
-    ? explicitAt
-    : (timerSec != null && fromNative
-        ? (clockReady ? resolveNativeBornT(spot, PIECES[code] ? code : def.code, timerSec, curNow) : null)
-        : (clockReady ? curNow : null));
+  const initBornT = spot === 'panel'
+    ? (clockReady ? curNow : explicitAt)
+    : (explicitAt != null
+        ? explicitAt
+        : (timerSec != null && fromNative
+            ? (clockReady ? resolveNativeBornT(spot, PIECES[code] ? code : def.code, timerSec, curNow) : null)
+            : (clockReady ? curNow : null)));
   const p = live[spot] = {
     code: PIECES[code] ? code : def.code,
     spot, hn, item, row,
@@ -4941,8 +4964,9 @@ let syncingCrowdOffer = false;
 function crowd() {
   const L = ANCHOR.list(); if (!L) return;
   const o = hosts.offer, n = hosts.pin, ab = hosts.above, bl = hosts.below;
-  const min = cfg.room.minChat || (W.innerHeight < 520 ? 14 : (isShortLandscape() ? 38 : (phone() ? (W.innerHeight <= 700 ? 44 : 62) : (W.innerHeight <= 780 ? 44 : 96))));
   [o, n, ab, bl].forEach(h => { if (h && h._aside) { h._aside = false; h.hidden = !live[h.dataset.rk]; } });
+  const hasMobStageBand = phone() && ((ab && live.above && !ab.hidden) || (bl && live.below && !bl.hidden));
+  const min = cfg.room.minChat || (W.innerHeight < 520 ? 14 : (isShortLandscape() ? 38 : (phone() ? (hasMobStageBand ? (W.innerHeight <= 700 ? 22 : 34) : (W.innerHeight <= 700 ? 44 : 62)) : (W.innerHeight <= 780 ? 44 : 96))));
 
   // Deterministic Rule 1 (Identical on ALL browsers!): Never stack TWO big offer/deadline cards at top-right simultaneously!
   // When a 50-75s TOP-RIGHT-DEADLINE-1..3 card (e.g. Notes) is active, OFFER-CARD always steps aside so the deadline card shows solo at 100% full size, then OFFER-CARD returns immediately!
@@ -5019,8 +5043,12 @@ function crowd() {
   if (live.dm && live.pin && !n?._aside && n && tight()) {
     n._aside = true; n.hidden = true; resizeVisCards();
   }
-  // 5) Compact phones (e.g. 375x667 iPhone 8/SE, 360x640 Android, 320x568 SE, or portrait with keyboard open): if a stage banner (above or below) + active right-side card squeeze chat below min or push #zm-cform off-screen, yield the stage banner while the card is up!
-  if (phone() && (live.dm || live.pin || (W.innerHeight < 560 && live.offer)) && tight()) {
+  // 5) On phones when a stage banner (TOP-BANNER-* / BELOW-BANNER-*) + plain Workshop Team sticky still crowd chat, yield the plain sticky so the stage banner NEVER hides or delays!
+  if (phone() && (live.above || live.below) && live.pin && pinIsPlainMsg && !n?._aside && n && tight()) {
+    n._aside = true; n.hidden = true; resizeVisCards();
+  }
+  // 6) Ultra-short mobile viewports only (< 480px tall, e.g. split-screen / virtual keyboard open): yield stage banner only if #zm-cform would still overflow
+  if (phone() && W.innerHeight < 480 && (live.dm || live.pin || live.offer) && tight()) {
     const sb = (bl && live.below && !bl.hidden) ? bl : ((ab && live.above && !ab.hidden) ? ab : null);
     if (sb) { sb._aside = true; sb.hidden = true; resizeVisCards(); }
   }
@@ -5458,6 +5486,13 @@ function step() {
     return;
   }
   const jump = prevT == null || t < prevT - 2 || t - prevT > 8;
+  if (prevT != null && t < prevT - 1.5) {
+    for (const k of [...firedShots]) {
+      const [atStr, durStr] = (k.split('@')[1] || '').split(':');
+      const atVal = parseFloat(atStr), durVal = parseFloat(durStr) || 20;
+      if (isFinite(atVal) && atVal + durVal > t - 0.5) firedShots.delete(k);
+    }
+  }
   T = t;
   if (isClosedNow(t)) {
     Object.keys(nativeLatch).forEach(k => delete nativeLatch[k]);
@@ -5497,19 +5532,15 @@ function step() {
 
     plan.forEach(s => {
       if (!s.shot || !allowed(s.code)) return;
-      const key = 'p' + s.code + '@' + s.at;
-      const win = Math.max(8, (s.stay || 20) - 2);
-      if (s.at <= t && t - s.at < win && (prevT == null || jump || prevT < s.at || t - s.at < win) && !store.get(key)) {
-        if (prevT == null && !s.catchUp && t - s.at >= 8) return;
-        store.set(key, 1);
+      const dur = s.stay || 20;
+      const key = 'p' + s.code + '@' + s.at + ':' + dur;
+      const win = Math.max(4, dur - 1.5);
+      if (s.at <= t && t - s.at < win && !firedShots.has(key)) {
+        firedShots.add(key);
         const elapsed = Math.max(0, t - s.at);
-        const remStay = s.stay ? Math.max(4, s.stay - elapsed) : s.stay;
-        const qItem = remStay && s.stay ? { ...s, stay: remStay } : s;
+        const remStay = Math.max(3, dur - elapsed);
+        const qItem = { ...s, stay: remStay };
         live.panel ? queue.push(qItem) : show(s.code, { item: s, stay: remStay, at: s.at, quiet: D.hidden || elapsed > 4 });
-      } else if (jump && s.at <= t && !store.get(key) && t - s.at < (s.stay || 30) && s.catchUp) {
-        store.set(key, 1);
-        const remStay = Math.max(5, (s.stay || 30) - (t - s.at));
-        live.panel ? queue.push({ ...s, stay: remStay }) : show(s.code, { item: s, stay: remStay, at: s.at, quiet: true });
       }
     });
   }
@@ -6268,6 +6299,16 @@ const RoomKit = {
     Object.values(live).forEach(p => { p._lastClkSec = -1; });
     const target = sec == null ? null : secs(sec);
     syncAt = target == null ? null : [target, Date.now()];
+    const checkT = target != null ? target : clock();
+    if (checkT != null) {
+      for (const k of [...firedShots]) {
+        const [atStr, durStr] = (k.split('@')[1] || '').split(':');
+        const atVal = parseFloat(atStr), durVal = parseFloat(durStr) || 20;
+        if (isFinite(atVal) && atVal + durVal > checkT - 0.5) firedShots.delete(k);
+      }
+    } else {
+      firedShots.clear();
+    }
     const c = CLOSE();
     if (target == null || c == null || target < c) {
       closedLatched = false;
@@ -6283,9 +6324,10 @@ const RoomKit = {
     const def = PIECES[c];
     if (def && def.swap) c = c.slice(0, -1) + (PJ.ticket ? 2 : 1);
     return plan.some(x => {
-      if (x.code !== c) return false;
+      if (x.code !== c || !allowed(x.code)) return false;
       const endT = x.shot ? (x.at + (x.stay || 30)) : x.to;
-      return cur >= x.at - 90 && cur <= endT + 90;
+      const pad = x.shot ? 18 : 90;
+      return cur >= x.at - pad && cur <= endT + pad;
     });
   },
   isPlanActive(code) {
