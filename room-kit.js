@@ -4529,7 +4529,7 @@ function clocks(root, p) {
 
 const itemSpots = (item, def) => {
   const cnt = (item && item.count != null && item.count !== '') ? Math.max(0, parseInt(item.count, 10) || 0) : null;
-  const isTotal = def && def.needs === 'spots';
+  const isTotal = !!(def && def.needs === 'spots' && !def.np);
   const sp = (item && item.spots != null) ? Math.max(0, parseInt(item.spots, 10) || 0) : (isTotal && cnt != null ? cnt : PJ.spots);
   const sl = (item && item.spotsLeft != null) ? Math.max(0, parseInt(item.spotsLeft, 10) || 0) : (!isTotal && cnt != null ? cnt : PJ.spotsLeft);
   return { sp, sl };
