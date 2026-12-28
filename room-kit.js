@@ -3659,7 +3659,7 @@ function resolveAndPatchEndRedirect() {
         if (cleanUrl && cleanUrl !== '#') r.url = cleanUrl;
         if (r.start >= dur - 30) {
           r.newTab = 0; // Prevent popup-blocker suppression of automatic end-of-workshop redirect
-          if (r.start >= dur) r.start = Math.max(1, dur - 1); // Fix EverWebinar off-by-one when start === sessionDuration (e.g. Brook 12256)
+          if (r.start >= dur - 1) r.start = Math.max(1, dur - 2); // Ensure redirect fires 2s before video end (e.g. Brook 03:24:14 / 12254s when admin has 03:24:16 / 12256s)
           endItem = r;
         }
       });
@@ -3854,9 +3854,13 @@ const find = s => {
 function video() {
   if (videoEl && videoEl.isConnected && !videoEl.closest('.rk')) return videoEl;
   const s = cfg.room.video;
-  const e = s ? find(s) : [...D.querySelectorAll('#app video.vjs-tech, #app video, video')]
-    .filter(v => !v.closest('.rk'))
-    .sort((a, b) => (b.clientWidth * b.clientHeight || 1) - (a.clientWidth * a.clientHeight || 1))[0];
+  let e = s ? find(s) : null;
+  if (e && e.tagName !== 'VIDEO') e = e.querySelector('video');
+  if (!e || e.tagName !== 'VIDEO') {
+    e = [...D.querySelectorAll('#app video.vjs-tech, #app video, video')]
+      .filter(v => !v.closest('.rk'))
+      .sort((a, b) => (b.clientWidth * b.clientHeight || 1) - (a.clientWidth * a.clientHeight || 1))[0];
+  }
   videoEl = e && e.tagName === 'VIDEO' ? e : null;
   if (videoEl && !videoEl._rkTickBound) {
     videoEl._rkTickBound = 1;
