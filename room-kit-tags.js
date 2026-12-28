@@ -376,7 +376,7 @@
         'TOP-TAG-DEADLINE-1': 1800, 'RIGHT-PANEL-NEW-MEMBERS-2': 28, 'TOP-RIGHT-DEADLINE-1': 36,
         'TOP-BANNER-DEADLINE-1': 67, 'BOTTOM-RIGHT-DM-DEADLINE-2': 37, 'RIGHT-PANEL-DEADLINE-6': 30,
         'RIGHT-PANEL-DEADLINE-5': 26, 'TOP-RIGHT-DEADLINE-3': 43, 'TOP-BANNER-BONUSES-2': 64,
-        'BOTTOM-RIGHT-SPOTS-3': 45, 'RIGHT-PANEL-DEADLINE-3': 30, 'BOTTOM-RIGHT-SPOTS-4': 45,
+        'BOTTOM-RIGHT-SPOTS-3': 37, 'RIGHT-PANEL-DEADLINE-3': 30, 'BOTTOM-RIGHT-SPOTS-4': 45,
         'BOTTOM-RIGHT-DM-DEADLINE-1': 39, 'TOP-BANNER-DEADLINE-4': 64, 'BOTTOM-RIGHT-DM-LINK-3': 45,
         'RIGHT-PANEL-SPOTS-4': 33, 'TOP-TAG-DEADLINE-2': 900, 'BOTTOM-RIGHT-SPOTS-5': 45,
         'BOTTOM-RIGHT-DM-DEADLINE-3': 36, 'BELOW-BANNER-DEADLINE-1': 'close'
@@ -433,7 +433,7 @@
         ['TOP-RIGHT-MESSAGE-1', 'step 4 skip the', 27],
         ['BOTTOM-RIGHT-DM-HELLO-1', 'sell a $30 phone', 23],
         ['TOP-RIGHT-MESSAGE-1', 'the ad math $200', 30],
-        ['BOTTOM-RIGHT-DM-HELLO-1', 'ai made that ad', 22],
+        ['BOTTOM-RIGHT-DM-HELLO-1', 'ai made that ad', 21],
         ['TOP-RIGHT-MESSAGE-1', 'o leary s thoughts', 21],
         ['BOTTOM-RIGHT-DM-HELLO-1', 'kevin s math a', 23],
         ['TOP-RIGHT-MESSAGE-1', 'o leary on step', 24],
@@ -446,7 +446,7 @@
         ['TOP-RIGHT-MESSAGE-1', 'it s a great', 28],
         ['BOTTOM-RIGHT-DM-HELLO-1', 'don t take our', 20],
         ['TOP-RIGHT-MESSAGE-1', 'the big golden ticket', 26],
-        ['BOTTOM-RIGHT-DM-HELLO-1', 'every member you saw', 27],
+        ['BOTTOM-RIGHT-DM-HELLO-1', 'every member you saw', 22],
         ['TOP-RIGHT-MESSAGE-1', 'this is the unfair', 23],
         ['TOP-RIGHT-MESSAGE-1', 'the same ai you', 20],
         ['BOTTOM-RIGHT-DM-HELLO-1', 'stuck at 11 00', 22],
@@ -455,53 +455,53 @@
         ['TOP-RIGHT-MESSAGE-1', '$6 000 on the', 20],
         ['BOTTOM-RIGHT-DM-HELLO-1', 'deal kevin o leary', 27],
         ['TOP-RIGHT-MESSAGE-1', 'that s a fantastic', 25],
-        ['BOTTOM-RIGHT-DM-HELLO-1', '2 ways to join', 29],
+        ['BOTTOM-RIGHT-DM-HELLO-1', '2 ways to join', 21],
         ['TOP-RIGHT-MESSAGE-1', 'a full year do', 32],
         ['TOP-RIGHT-MESSAGE-1', 'fast action bonuses worth', 29],
         ['BOTTOM-RIGHT-DM-HELLO-1', 'stay right here your', 22],
-        ['TOP-RIGHT-MESSAGE-1', 'time to activate your', 26],
+        ['TOP-RIGHT-MESSAGE-1', 'time to activate your', 22],
         ['BOTTOM-RIGHT-DM-HELLO-1', 'who wants the free', 19],
         ['TOP-RIGHT-MESSAGE-1', 'type 1 in the', 28],
-        ['TOP-RIGHT-MESSAGE-1', 'type 2 in the', 33],
-        ['TOP-RIGHT-MESSAGE-1', 'type 3 in the', 38],
+        ['TOP-RIGHT-MESSAGE-1', 'type 2 in the', 23],
+        ['TOP-RIGHT-MESSAGE-1', 'type 3 in the', 34],
         ['BOTTOM-RIGHT-DM-LINK-2', 'congratulations david jennifer james', 47],
         ['BOTTOM-RIGHT-DM-LINK-2', 'ready to join the', 39],
-        ['TOP-RIGHT-MESSAGE-1', 'the clock is on', 41],
+        ['TOP-RIGHT-MESSAGE-1', 'the clock is on', 40],
         ['BOTTOM-RIGHT-DM-LINK-2', 'instant access to everything', 37],
         ['TOP-RIGHT-MESSAGE-1', 'the biggest adversary you', 41],
         ['BOTTOM-RIGHT-DM-LINK-2', 'matthew tammy eric jay', 47],
         ['TOP-RIGHT-MESSAGE-1', 'congratulations terry zane luis', 40],
-        ['BOTTOM-RIGHT-DM-LINK-2', 'the next name on', 43],
+        ['BOTTOM-RIGHT-DM-LINK-2', 'the next name on', 14],
         ['TOP-RIGHT-MESSAGE-1', 'join today for as', 39],
-        ['BOTTOM-RIGHT-DM-LINK-2', 'the q a i', 47],
+        ['BOTTOM-RIGHT-DM-LINK-2', 'the q a i', 37],
         ['TOP-RIGHT-MESSAGE-1', 'welcome in thomas sylvia', 40],
         ['TOP-RIGHT-MESSAGE-1', 'no following no dancing', 36],
         ['BOTTOM-RIGHT-DM-LINK-2', 'the program keeps getting', 34],
-        ['TOP-RIGHT-MESSAGE-1', 'karen peter john adam', 35],
+        ['TOP-RIGHT-MESSAGE-1', 'karen peter john adam', 23],
         ['BOTTOM-RIGHT-DM-LINK-2', 'quick water break for', 38],
         ['TOP-RIGHT-MESSAGE-1', 'while brook grabbed some', 34],
         ['BOTTOM-RIGHT-DM-LINK-2', 'want to hear from', 37],
         ['TOP-RIGHT-MESSAGE-1', 'about $5 million in', 36],
-        ['TOP-RIGHT-MESSAGE-1', 'hear what joel just', 38],
+        ['TOP-RIGHT-MESSAGE-1', 'hear what joel just', 29],
         ['TOP-RIGHT-MESSAGE-1', 'welcome in jason linda', 40],
         ['BOTTOM-RIGHT-DM-LINK-2', 'team is everything that', 40],
         ['TOP-RIGHT-MESSAGE-1', 'you don t just', 39],
-        ['BOTTOM-RIGHT-DM-LINK-2', 'welcome to the family', 45],
+        ['BOTTOM-RIGHT-DM-LINK-2', 'welcome to the family', 37],
         ['TOP-RIGHT-MESSAGE-1', 'ai that finds your', 37],
         ['BOTTOM-RIGHT-DM-LINK-2', 'do the bare minimum', 39],
         ['TOP-RIGHT-MESSAGE-1', 'jonathan megan robert alexander', 36],
         ['BOTTOM-RIGHT-DM-LINK-2', 'you keep the profit', 34],
-        ['TOP-RIGHT-MESSAGE-1', 'everything brook just walked', 33],
+        ['TOP-RIGHT-MESSAGE-1', 'everything brook just walked', 16],
         ['TOP-RIGHT-MESSAGE-1', 'congratulations jarrod keith britaney', 36],
-        ['BOTTOM-RIGHT-DM-LINK-2', 'i failed 13 times', 31],
+        ['BOTTOM-RIGHT-DM-LINK-2', 'i failed 13 times', 19],
         ['TOP-RIGHT-MESSAGE-1', '3 doors in front', 41],
         ['BOTTOM-RIGHT-DM-LINK-2', 'yoseph remi quinton bob', 32],
-        ['TOP-RIGHT-MESSAGE-1', 'our team genuinely cares', 49],
+        ['TOP-RIGHT-MESSAGE-1', 'our team genuinely cares', 47],
         ['BOTTOM-RIGHT-DM-LINK-2', 'can someone with zero', 45],
-        ['TOP-RIGHT-MESSAGE-1', 'she set it up', 51],
+        ['TOP-RIGHT-MESSAGE-1', 'she set it up', 47],
         ['BOTTOM-RIGHT-DM-LINK-2', 'what question can we', 30],
         ['BOTTOM-RIGHT-DM-LINK-2', 'congratulations to everyone who', 41],
-        ['TOP-RIGHT-MESSAGE-1', 'roger built cabinet doors', 30],
+        ['TOP-RIGHT-MESSAGE-1', 'roger built cabinet doors', 15],
         ['TOP-RIGHT-MESSAGE-1', '30 minutes left join', 36],
         ['BOTTOM-RIGHT-DM-LINK-2', 'the q a right', 36],
         ['TOP-RIGHT-MESSAGE-1', 'welcome in gary christina', 37],
@@ -542,7 +542,7 @@
         'BOTTOM-RIGHT-DM-PRICE-1': 45, 'BOTTOM-RIGHT-SPOTS-4': 29, 'RIGHT-PANEL-DEADLINE-5': 33,
         'TOP-BANNER-DISCOUNT-2': 64, 'TOP-RIGHT-DEADLINE-3': 49, 'RIGHT-PANEL-OFFER-1': 27,
         'TOP-BANNER-SPOTS-1': 64, 'BOTTOM-RIGHT-DM-JOIN-1': 34, 'RIGHT-PANEL-DEADLINE-3': 39,
-        'TOP-BANNER-LINK-1': 69, 'RIGHT-PANEL-SPOTS-5': 30, 'BOTTOM-RIGHT-DM-DEADLINE-2': 33,
+        'TOP-BANNER-LINK-1': 69, 'RIGHT-PANEL-SPOTS-5': 22, 'BOTTOM-RIGHT-DM-DEADLINE-2': 33,
         'RIGHT-PANEL-SPOTS-2': 31, 'TOP-RIGHT-NOTICE-1': 55, 'RIGHT-PANEL-SPOTS-3': 29,
         'BOTTOM-RIGHT-DM-DEADLINE-1': 45, 'TOP-BANNER-CHECKS-1': 64, 'BOTTOM-RIGHT-COMPARE-1': 32,
         'BOTTOM-RIGHT-DM-LINK-3': 45, 'TOP-BANNER-DEADLINE-3': 62, 'RIGHT-PANEL-SPOTS-4': 25,
@@ -591,45 +591,45 @@
         ['BOTTOM-RIGHT-DM-HELLO-1', 'stay right here that', 24],
         ['TOP-RIGHT-MESSAGE-1', '$2 000 off for', 24],
         ['TOP-RIGHT-MESSAGE-1', 'the risk is on', 34],
-        ['TOP-RIGHT-MESSAGE-1', 'make your first $1', 16],
+        ['TOP-RIGHT-MESSAGE-1', 'make your first $1', 15],
         ['TOP-RIGHT-MESSAGE-1', 'action bonuses $7 288', 32],
         ['TOP-RIGHT-MESSAGE-1', '$20 448 in total', 21],
         ['TOP-RIGHT-MESSAGE-1', 'your mystery box is', 24],
         ['TOP-RIGHT-MESSAGE-1', 'type 1 in the', 23],
-        ['BOTTOM-RIGHT-DM-LINK-2', 'type 2 in the', 35],
+        ['BOTTOM-RIGHT-DM-LINK-2', 'type 2 in the', 31],
         ['TOP-RIGHT-MESSAGE-1', 'type 3 in the', 37],
         ['BOTTOM-RIGHT-DM-LINK-2', 'the clock is on', 41],
         ['TOP-RIGHT-MESSAGE-1', 'congratulations renata greg stephanie', 39],
         ['BOTTOM-RIGHT-DM-LINK-2', 'instant access to all', 37],
-        ['TOP-RIGHT-MESSAGE-1', 'join today and you', 43],
+        ['TOP-RIGHT-MESSAGE-1', 'join today and you', 23],
         ['BOTTOM-RIGHT-DM-LINK-2', 'what s the one', 43],
         ['TOP-RIGHT-MESSAGE-1', 'ready to join claim', 43],
         ['BOTTOM-RIGHT-DM-LINK-2', 'quick water break for', 34],
         ['TOP-RIGHT-MESSAGE-1', 'a homeschooling mom of', 36],
-        ['BOTTOM-RIGHT-DM-LINK-2', 'about $9 000 her', 28],
+        ['BOTTOM-RIGHT-DM-LINK-2', 'about $9 000 her', 14],
         ['BOTTOM-RIGHT-DM-LINK-2', 'what do you have', 36],
         ['BOTTOM-RIGHT-DM-LINK-2', 'got 30 minutes a', 41],
         ['TOP-RIGHT-MESSAGE-1', 'card not going through', 41],
-        ['BOTTOM-RIGHT-DM-LINK-2', 'your very first win', 45],
+        ['BOTTOM-RIGHT-DM-LINK-2', 'your very first win', 22],
         ['TOP-RIGHT-MESSAGE-1', 'welcome in mary piotr', 34],
         ['BOTTOM-RIGHT-DM-LINK-2', 'do the simple steps', 53],
         ['BOTTOM-RIGHT-DM-LINK-2', 'to these members every', 36],
         ['TOP-RIGHT-MESSAGE-1', 'welcome in teresa jason', 35],
         ['BOTTOM-RIGHT-DM-LINK-2', 'from 80 hour weeks', 34],
         ['BOTTOM-RIGHT-DM-LINK-2', 'if you don t', 32],
-        ['TOP-RIGHT-MESSAGE-1', 'money is not even', 31],
+        ['TOP-RIGHT-MESSAGE-1', 'money is not even', 16],
         ['TOP-RIGHT-MESSAGE-1', '30 minutes left $2', 35],
         ['TOP-RIGHT-MESSAGE-1', 'patrick noriko rick gary', 36],
-        ['BOTTOM-RIGHT-DM-LINK-2', '7 reasons to say', 34],
+        ['BOTTOM-RIGHT-DM-LINK-2', '7 reasons to say', 22],
         ['BOTTOM-RIGHT-DM-LINK-2', 'i m answering a', 41],
         ['TOP-RIGHT-MESSAGE-1', 'about 20 minutes to', 41],
         ['TOP-RIGHT-MESSAGE-1', 'this is so new', 38],
         ['TOP-RIGHT-MESSAGE-1', 'nina shawn cindy stacy', 37],
         ['BOTTOM-RIGHT-DM-LINK-2', 'what s holding you', 41],
         ['TOP-RIGHT-MESSAGE-1', 'workshop closing in 15', 38],
-        ['TOP-RIGHT-MESSAGE-1', '2 000 five star', 34],
-        ['BOTTOM-RIGHT-DM-LINK-2', 'you have 3 options', 39],
-        ['TOP-RIGHT-MESSAGE-1', 't have to be', 37],
+        ['TOP-RIGHT-MESSAGE-1', '2 000 five star', 14],
+        ['BOTTOM-RIGHT-DM-LINK-2', 'you have 3 options', 16],
+        ['TOP-RIGHT-MESSAGE-1', 't have to be', 36],
         ['BOTTOM-RIGHT-DM-LINK-2', 'nobody sends you a', 38],
         ['TOP-RIGHT-MESSAGE-1', 'workshop closing in 10', 34],
         ['BOTTOM-RIGHT-DM-LINK-2', 'put your dream number', 36],
@@ -639,11 +639,11 @@
         ['TOP-RIGHT-MESSAGE-1', 'workshop closing $2 000', 38],
         ['TOP-RIGHT-MESSAGE-1', 'last call thank you', 48]
       ,
-        ['BOTTOM-RIGHT-DM-HELLO-1', 'hey welcome to the', 80],
-        ['BOTTOM-RIGHT-DM-HELLO-1', 'i m also building', 24],
-        ['BOTTOM-RIGHT-DM-HELLO-1', 'here we go this', 22],
+        ['BOTTOM-RIGHT-DM-HELLO-1', 'hey welcome to the', 32],
+        ['BOTTOM-RIGHT-DM-HELLO-1', 'i m also building', 14],
+        ['BOTTOM-RIGHT-DM-HELLO-1', 'here we go this', 15],
         ['BOTTOM-RIGHT-DM-HELLO-1', 'folding burritos for minimum', 25],
-        ['BOTTOM-RIGHT-DM-HELLO-1', 'someone blew up my', 23],
+        ['BOTTOM-RIGHT-DM-HELLO-1', 'someone blew up my', 19],
         ['BOTTOM-RIGHT-DM-HELLO-1', 'you make a digital', 28],
         ['BOTTOM-RIGHT-DM-HELLO-1', 'video games dream jobs', 24],
         ['BOTTOM-RIGHT-DM-HELLO-1', 'i was 19 when', 26],
@@ -657,23 +657,23 @@
         ['BOTTOM-RIGHT-DM-HELLO-1', 'worried your boss might', 23],
         ['BOTTOM-RIGHT-DM-HELLO-1', 'she hits refresh on', 22],
         ['BOTTOM-RIGHT-DM-HELLO-1', 'brand new account zero', 22],
-        ['BOTTOM-RIGHT-DM-HELLO-1', 'you post they watch', 23],
+        ['BOTTOM-RIGHT-DM-HELLO-1', 'you post they watch', 21],
         ['BOTTOM-RIGHT-DM-HELLO-1', 'one account working run', 23],
-        ['BOTTOM-RIGHT-DM-HELLO-1', 'this is not passive', 23],
-        ['BOTTOM-RIGHT-DM-HELLO-1', 'straight talk this is', 23],
+        ['BOTTOM-RIGHT-DM-HELLO-1', 'this is not passive', 14],
+        ['BOTTOM-RIGHT-DM-HELLO-1', 'straight talk this is', 14],
         ['BOTTOM-RIGHT-DM-HELLO-1', 'the biggest problem with', 24],
         ['BOTTOM-RIGHT-DM-HELLO-1', 'pick generate share scale', 22],
         ['BOTTOM-RIGHT-DM-HELLO-1', '$21 million $30 million', 23],
-        ['BOTTOM-RIGHT-DM-HELLO-1', 'i couldn t wait', 23],
+        ['BOTTOM-RIGHT-DM-HELLO-1', 'i couldn t wait', 22],
         ['BOTTOM-RIGHT-DM-HELLO-1', '72 hours from now', 25],
         ['BOTTOM-RIGHT-DM-HELLO-1', 'what used to take', 23],
         ['BOTTOM-RIGHT-DM-HELLO-1', 'stuck at 3 in', 23],
-        ['BOTTOM-RIGHT-DM-HELLO-1', '$4 000 on the', 22],
+        ['BOTTOM-RIGHT-DM-HELLO-1', '$4 000 on the', 14],
         ['BOTTOM-RIGHT-DM-HELLO-1', 'we re in your', 24],
-        ['BOTTOM-RIGHT-DM-LINK-2', 'the moment you join', 20],
-        ['BOTTOM-RIGHT-DM-LINK-2', 'listen to these members', 34],
-        ['BOTTOM-RIGHT-DM-LINK-2', 'hi i m answering', 34],
-        ['BOTTOM-RIGHT-DM-LINK-2', 'remember the why you', 34]]
+        ['BOTTOM-RIGHT-DM-LINK-2', 'the moment you join', 22],
+        ['BOTTOM-RIGHT-DM-LINK-2', 'listen to these members', 36],
+        ['BOTTOM-RIGHT-DM-LINK-2', 'hi i m answering', 41],
+        ['BOTTOM-RIGHT-DM-LINK-2', 'remember the why you', 36]]
     }
   };
 
@@ -687,7 +687,22 @@
 
   let sold = false;
   function stayOf(code, text, typed) {
-    const m = mine(), t = flat(text || '');
+    const m = mine(), t = flat(text || ''), cfgS = S();
+    if (t && Array.isArray(cfgS.schedule)) {
+      const cSec = time((cfgS.clock || {}).close);
+      const sHit = cfgS.schedule.find(x => x && x.code === code && x.text && (() => {
+        const sf = flat(x.text);
+        return sf && (t === sf || (sf.length >= 16 && t.includes(sf.slice(0, 22))) || (t.length >= 16 && sf.includes(t.slice(0, 22))));
+      })());
+      if (sHit) {
+        if (sHit.until === 'close') return 86400;
+        if (sHit.until && sHit.at) {
+          const d = time(sHit.until) - time(sHit.at);
+          if (d > 0) return (cSec && time(sHit.until) >= cSec - 1) ? 86400 : d;
+        }
+        if (sHit.stay > 0) return sHit.stay;
+      }
+    }
     const l = t && (m.lines || []).find(x => x[0] === code && t.includes(x[1]));
     if (l) return l[2];
     const v = (m.stay || {})[code];
@@ -928,19 +943,32 @@
       }
     };
     const pastOpen = sold || !!(K().isPastOpen && K().isPastOpen());
+    const sched = Array.isArray(cfgS.schedule) ? cfgS.schedule : [];
     if (pastOpen) {
       sold = true;
       put('TOP-BUTTON-1');
       if (/^TOP-TAG-STAY/.test((n.showing && n.showing.tag) || '')) K().hide(n.showing.tag);
-      if (n.left > 0 && n.left <= 2700 && !(n.left > 895 && n.left < 906) && (mine().stay || {})['TOP-TAG-DEADLINE-1']) {
-        put(n.left <= 900 ? 'TOP-TAG-DEADLINE-2' : 'TOP-TAG-DEADLINE-1');
+      const td1 = sched.find(x => x && x.code === 'TOP-TAG-DEADLINE-1');
+      const td2 = sched.find(x => x && x.code === 'TOP-TAG-DEADLINE-2');
+      const tdStart = td1 && td1.at ? time(td1.at) : (c ? c - 2700 : 0);
+      const tdSwap = td2 && td2.at ? time(td2.at) : (c ? c - 900 : 0);
+      if (n.left > 0 && n.time >= tdStart && Math.abs(n.time - tdSwap) > 5 && (td1 || (mine().stay || {})['TOP-TAG-DEADLINE-1'])) {
+        put(n.time >= tdSwap ? 'TOP-TAG-DEADLINE-2' : 'TOP-TAG-DEADLINE-1');
       }
-      const finWindow = cfgS.id === 'ht-one-order-away' ? 245 : 240;
-      if (n.left > 0 && n.left <= finWindow && (mine().stay || {})['BELOW-BANNER-DEADLINE-1'] === 'close') {
-        put('BELOW-BANNER-DEADLINE-1', { timer: cfgS.id === 'ht-one-order-away' ? '04:05' : '4' });
+      const finItem = sched.find(x => x && x.code === 'BELOW-BANNER-DEADLINE-1');
+      const finWindow = (finItem && finItem.at && c) ? Math.max(60, c - time(finItem.at)) : (cfgS.id === 'ht-one-order-away' ? 245 : 240);
+      const finTimer = (finItem && finItem.timer) ? String(finItem.timer) : (cfgS.id === 'ht-one-order-away' ? '04:05' : '4');
+      if (n.left > 0 && n.left <= finWindow && (finItem || (mine().stay || {})['BELOW-BANNER-DEADLINE-1'] === 'close')) {
+        put('BELOW-BANNER-DEADLINE-1', { timer: finTimer });
       }
     } else {
-      if (cfgS.id === 'ic-ai-arbitrage' && n.time >= 430 && n.time < 4893 && !isUp('TOP-TAG-STAY-1')) {
+      const stayItem = sched.find(x => x && /^TOP-TAG-STAY-[12]$/.test(x.code));
+      if (stayItem && stayItem.at && stayItem.until) {
+        const stAt = time(stayItem.at), stTo = time(stayItem.until);
+        if (n.time >= stAt && n.time < stTo && !isUp(stayItem.code)) {
+          fire(stayItem.code, { stay: Math.max(5, Math.round(stTo - n.time)), _fromTags: true });
+        }
+      } else if (cfgS.id === 'ic-ai-arbitrage' && n.time >= 430 && n.time < 4893 && !isUp('TOP-TAG-STAY-1')) {
         fire('TOP-TAG-STAY-1', { stay: Math.max(5, Math.round(4893 - n.time)), _fromTags: true });
       } else if (cfgS.id === 'ht-one-order-away' && n.time >= 710 && n.time < 5940 && !isUp('TOP-TAG-STAY-2')) {
         fire('TOP-TAG-STAY-2', { stay: Math.max(5, Math.round(5940 - n.time)), _fromTags: true });
