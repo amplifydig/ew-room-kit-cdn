@@ -1866,9 +1866,9 @@ const BB = (a, t, s = '', { h = 60, c = '', f = 0.36, sm = 17 } = {}) =>
 const C8 = '<em class="ck" data-clk>00:00</em>';
 const FB = (t = 'GET STARTED NOW', { s = '', h = 0, c = '', clk = 0, ar = 1, st = '' } = {}) =>
   `<a class="fb ${c}" href="${LINK()}" target="_blank" style="${h ? `--h:${h}px;` : ''}${st}"><span><b data-fb>${t}</b>${s ? `<small data-fb>${s}</small>` : ''}</span>${clk ? C8 : ''}${ar ? AR9 : ''}</a>`;
-const DM = (a, body, { btn = '', timer = 0, tag = '(Direct Message)' } = {}) => {
+const DM = (a, body, { btn = '', timer = 0, tag = '(Direct Message)', cls = '' } = {}) => {
   const n = a.name(), from = a.text('from', PJ.host);
-  return `<div class="fk9 dm"><div class="wh">${PHOTO(a)}<div class="a"><b>${from}</b><span>${n && !timer ? 'to ' + n + ' ' : ''}<em>${tag}</em></span></div>${timer ? `<div class="clkb" style="background:linear-gradient(180deg,#f23a42,#c30d18);padding:8px 12px"><b class="ck" data-clk style="font-size:25px">00:00</b></div>` : ''}</div>${body}${btn}</div>`;
+  return `<div class="fk9 dm${cls ? ' ' + cls : ''}"><div class="wh">${PHOTO(a)}<div class="a"><b>${from}</b><span>${n && !timer ? 'to ' + n + ' ' : ''}<em>${tag}</em></span></div>${timer ? `<div class="clkb" style="background:linear-gradient(180deg,#f23a42,#c30d18);padding:8px 12px"><b class="ck" data-clk style="font-size:25px">00:00</b></div>` : ''}</div>${body}${btn}</div>`;
 };
 const PR14 = (a) => {
   const w = PJ.program.toUpperCase().split(/\s+/),
@@ -3025,6 +3025,7 @@ piece(
     a.slot('dock').innerHTML = DM(
       a,
       `<p class="m">${custom ? linkifyMsg(custom) : `${n ? `<b>${n}</b>, so` : 'So'} glad you're here. Any questions? Type them in the Q&A.`}</p>`,
+      { cls: 'rk-dm-key' },
     );
   },
   { num: 6, message: 1 },
@@ -3075,7 +3076,7 @@ piece(
     a.slot('dock').innerHTML = DM(
       a,
       `<p class="m">${custom ? linkifyMsg(custom) : `${n ? `<b>${n}</b>, this` : 'This'} is your personal invitation to join us. Here's your link.`}</p>`,
-      { btn: FB(a.text('button', 'GET STARTED NOW')) },
+      { btn: FB(a.text('button', 'GET STARTED NOW')), cls: 'rk-dm-key' },
     );
   },
   { num: 23, message: 1 },
@@ -3151,8 +3152,8 @@ piece(
     a.slot('dock').innerHTML = DM(
       a,
       `<h3 class="h4" style="font-size:${m ? 18 : 24}px">${n ? n + ', ' : ''}${MIN(a)} <var data-ml>${a.min() === 1 ? 'minute' : 'minutes'}</var> left</h3><p class="m" style="margin-top:4px">${custom ? linkifyMsg(custom) : "Your <b>discount, guarantee and bonuses</b> are still here. Here's your link."}</p>`,
-      { btn: FB(a.text('button', 'GET STARTED NOW')), timer: 1 },
-    ).replace('class="fk9 dm"', 'class="fk9 dm d41"');
+      { btn: FB(a.text('button', 'GET STARTED NOW')), timer: 1, cls: 'd41 rk-dm-key' },
+    );
   },
   { num: 41, message: 1 },
 );
