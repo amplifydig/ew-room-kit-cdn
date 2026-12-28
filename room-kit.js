@@ -1577,7 +1577,7 @@ const CUP=(n,cx,cy,rx,ry,mx)=>{const R=n<=3?1:n<=10?2:n<=18?3:n<=32?4:5,c=[];let
     }
     // src/plus/css.js
 /* Built from the approved designs. One style sheet per design family, used only inside its own box. */
-const FRAME = ":host{color:#fff}#w{position:relative;width:100%;overflow:hidden;contain:layout paint}#w.panel{position:absolute;inset:0;animation:np-side .7s cubic-bezier(.16,1,.3,1) both}#w.panel.bleed .q{overflow:visible!important;border-radius:0!important;background:none!important}#w.panel.bleed .q>.edge{display:none!important}#w.panel.bleed .rays{inset:auto!important;left:-140%!important;width:380%!important;top:calc(38% - 1300px)!important;height:2600px!important;-webkit-mask:radial-gradient(closest-side,#000 18%,transparent 92%)!important;mask:radial-gradient(closest-side,#000 18%,transparent 92%)!important}#w.pin,#w.above{animation:np-down .5s cubic-bezier(.22,1,.36,1) both}#w.dm{animation:np-up .5s cubic-bezier(.22,1,.36,1) both}#w.pin,#w.dm,#w.above{overflow:visible;contain:none}\n#w.panel.out{animation:none;transform:translateX(105%);opacity:0;transition:transform .5s ease-in,opacity .5s}\n#r,#b{position:absolute;left:0;top:0;transform-origin:0 0}#r{z-index:1}#b{z-index:0;filter:blur(22px) saturate(1.05);pointer-events:none}#b *{animation-duration:.001s!important;animation-delay:0s!important}\n#r.fx{-webkit-mask:linear-gradient(90deg,transparent,#000 12px,#000 calc(100% - 12px),transparent);mask:linear-gradient(90deg,transparent,#000 12px,#000 calc(100% - 12px),transparent)}#r.fy{-webkit-mask:linear-gradient(transparent,#000 12px,#000 calc(100% - 12px),transparent);mask:linear-gradient(transparent,#000 12px,#000 calc(100% - 12px),transparent)}\n#w.still,#w.still *,#w.still ::before,#w.still ::after{animation-duration:.001s!important;animation-delay:0s!important;animation-iteration-count:1!important}\na:focus-visible{outline:3px solid #fff;outline-offset:2px}\n@keyframes np-side{from{transform:translateX(100%)}}@keyframes np-down{from{opacity:0;transform:translateY(-16px)}}@keyframes np-up{from{opacity:0;transform:translateY(16px)}}";
+const FRAME = ":host{color:#fff}#w{position:relative;width:100%;overflow:hidden;contain:layout paint;will-change:transform,opacity;backface-visibility:hidden;-webkit-backface-visibility:hidden}#w.panel{position:absolute;inset:0;animation:np-side .58s cubic-bezier(.16,1,.3,1) both}#w.panel.bleed .q{overflow:visible!important;border-radius:0!important;background:none!important}#w.panel.bleed .q>.edge{display:none!important}#w.panel.bleed .rays{inset:auto!important;left:-140%!important;width:380%!important;top:calc(38% - 1300px)!important;height:2600px!important;-webkit-mask:radial-gradient(closest-side,#000 18%,transparent 92%)!important;mask:radial-gradient(closest-side,#000 18%,transparent 92%)!important}#w.pin,#w.above{animation:np-down .44s cubic-bezier(.22,1,.36,1) both}#w.dm{animation:np-up .44s cubic-bezier(.22,1,.36,1) both}#w.pin,#w.dm,#w.above{overflow:visible;contain:none}\n#w.panel.out{animation:none;transform:translate3d(105%,0,0);opacity:0;transition:transform .46s ease-in,opacity .46s}\n#r,#b{position:absolute;left:0;top:0;transform-origin:0 0}#r{z-index:1}#b{z-index:0;filter:blur(22px) saturate(1.05);pointer-events:none}#b *{animation-duration:.001s!important;animation-delay:0s!important}\n#r.fx{-webkit-mask:linear-gradient(90deg,transparent,#000 12px,#000 calc(100% - 12px),transparent);mask:linear-gradient(90deg,transparent,#000 12px,#000 calc(100% - 12px),transparent)}#r.fy{-webkit-mask:linear-gradient(transparent,#000 12px,#000 calc(100% - 12px),transparent);mask:linear-gradient(transparent,#000 12px,#000 calc(100% - 12px),transparent)}\n#w.still,#w.still *,#w.still ::before,#w.still ::after{animation-duration:.001s!important;animation-delay:0s!important;animation-iteration-count:1!important}\na:focus-visible{outline:3px solid #fff;outline-offset:2px}\n@keyframes np-side{from{transform:translate3d(100%,0,0)}}@keyframes np-down{from{opacity:0;transform:translate3d(0,-14px,0)}}@keyframes np-up{from{opacity:0;transform:translate3d(0,14px,0)}}";
 const CSS = {
 "WC": ".q,.q *{box-sizing:border-box}\n.q{position:relative;overflow:hidden;background:var(--b);background:radial-gradient(75% 42% at 50% 47%,color-mix(in srgb,var(--c) 78%,transparent),transparent),var(--b);font-family:RKArchivo;color:#fff;isolation:isolate;-webkit-font-smoothing:antialiased;line-height:1}\n.q .im{position:absolute;max-width:none;z-index:0;-webkit-mask:linear-gradient(transparent,#000 14%,#000 88%,transparent)}\n.q .im.sd{-webkit-mask:linear-gradient(transparent,#000 14%,#000 88%,transparent),linear-gradient(90deg,transparent,#000 24%,#000 76%,transparent);-webkit-mask-composite:source-in;mask-composite:intersect}\n.sh{position:absolute;inset:0;z-index:1;background:linear-gradient(rgba(0,0,0,.55),transparent 27%,transparent 66%,rgba(0,0,0,.8) 84%,#000);background:linear-gradient(color-mix(in srgb,var(--b) 78%,transparent),transparent 27%,transparent 66%,color-mix(in srgb,var(--b) 88%,transparent) 84%,var(--b))}\n.k{position:absolute;left:0;right:0;z-index:3}\n.L{display:block;width:max-content;margin:0 auto;white-space:nowrap;font-weight:900;line-height:1;text-box:trim-both cap alphabetic;padding:.16em .04em;margin-block:-.16em;letter-spacing:-.02em;word-spacing:.05em;text-transform:uppercase;color:transparent;background:var(--g);-webkit-background-clip:text;background-clip:text;filter:drop-shadow(0 .022em 0 var(--e)) drop-shadow(0 .1em .16em rgba(0,0,0,.42));animation:qsl .7s cubic-bezier(.22,1,.36,1) both}\n.L+.L{margin-top:calc(-.16em + var(--gp,13px))}\n.g{--g:linear-gradient(180deg,#fffdf0 14%,#ffe690 38%,#ffbe32 58%,#ffd768 72%,#fff0b8 88%)}\n.w{--g:linear-gradient(180deg,#fff 26%,var(--t) 90%)}\n.L.n{color:#0b1c52;background:none;filter:none;-webkit-text-fill-color:#0b1c52}\n.rw{position:absolute;left:20px;right:20px;z-index:3;display:grid;gap:11px}\n.rw>div{display:grid;grid-template-columns:62px minmax(0,1fr) auto;align-items:center;height:72px;background:linear-gradient(180deg,#fff,#e8eeff);border:2.5px solid #ffc93c;border-radius:16px;overflow:hidden;box-shadow:0 9px 18px rgba(0,0,0,.35);animation:rin .5s cubic-bezier(.22,1,.36,1) both}\n.rw .ic{align-self:stretch;display:grid;place-items:center;background:radial-gradient(circle at 50% 40%,#3f86ff,#0c37b4)}\n.rw .ic img{width:50px;height:50px;object-fit:contain}\n.rw p{margin:0;padding:0 6px 0 13px;display:grid;justify-items:center}\n.rw u{width:36px;height:36px;margin-right:12px;border-radius:50%;background:linear-gradient(180deg,#ff3f4b,#c80a18);display:grid;place-items:center}\n.rw u svg{width:18px;height:18px}\n.m .rw{left:16px;right:16px;gap:7px}\n.m .rw>div{height:48px;border-radius:12px;grid-template-columns:46px minmax(0,1fr) auto}\n.m .rw .ic img{width:36px;height:36px}\n.m .rw u{width:27px;height:27px;margin-right:9px}\n.q img{display:block}\n.L,.B{will-change:transform}\n@keyframes qsl{from{opacity:0;transform:translateY(18px) scale(.95)}to{opacity:1;transform:none}}\n@keyframes rin{from{opacity:0;transform:translateX(60px)}}",
 "CF": ".q,.q *{box-sizing:border-box}\n.q{position:relative;overflow:hidden;background:var(--b);background:radial-gradient(75% 42% at 50% 47%,color-mix(in srgb,var(--c) 78%,transparent),transparent),var(--b);font-family:RKArchivo;color:#fff;isolation:isolate;-webkit-font-smoothing:antialiased;line-height:1}\n.L{display:block;width:max-content;margin:0 auto;white-space:nowrap;font-weight:900;line-height:1;text-box:trim-both cap alphabetic;padding:.16em .04em;margin-block:-.16em;letter-spacing:-.02em;word-spacing:.05em;text-transform:uppercase;color:transparent;background:var(--g);-webkit-background-clip:text;background-clip:text;filter:drop-shadow(0 .022em 0 var(--e)) drop-shadow(0 .1em .16em rgba(0,0,0,.42));animation:qsl .7s cubic-bezier(.22,1,.36,1) both}\n.L+.L{margin-top:calc(-.16em + var(--gp,13px))}\n.g{--g:linear-gradient(180deg,#fffdf0 14%,#ffe690 38%,#ffbe32 58%,#ffd768 72%,#fff0b8 88%)}\n.w{--g:linear-gradient(180deg,#fff 26%,var(--t) 90%)}\n.bx{position:absolute;z-index:3;display:flex;flex-direction:column;justify-content:center;align-items:center}\n.bx .L,.vs .L{margin-inline:0;align-self:center;justify-self:center}\n.L,.B{will-change:transform}\n.bt{border-radius:0;font-family:RKInter}\n.bt .ln{display:grid;justify-items:center}\n.bt .i{font:900 40px/1 RKInter;letter-spacing:-.035em;margin-right:.035em;white-space:nowrap;text-box:trim-both cap alphabetic}\n.bt .z{position:absolute;z-index:3;display:grid;place-content:center;justify-items:center}\n.bt .edge{position:absolute;inset:0;border-radius:inherit;border:1.5px solid rgba(255,255,255,.22);z-index:8;pointer-events:none}\n.bt .L{font-family:RKArchivo}\n.cf08{background:radial-gradient(90% 60% at 50% 50%,#ff5a4a,#c30d1c 55%,#5d040c)!important}\n.cf08 .blk{position:absolute;z-index:3;animation:cfroll .7s cubic-bezier(.22,1,.36,1) both;filter:drop-shadow(0 16px 18px rgba(50,0,4,.55))}\n.cf08 .tf{position:absolute;left:0;right:0;top:0;clip-path:polygon(24px 0,calc(100% - 24px) 0,100% 100%,0 100%)}\n.cf08 .ff8{position:absolute;left:0;right:0;border-radius:0 0 14px 14px;box-shadow:inset 0 3px 0 rgba(255,255,255,.65),inset 0 -8px 0 rgba(0,0,0,.28)}\n.cf08 .skw i{display:block;width:100%;height:100%;border-radius:9px;background:#ff2b3a;box-shadow:0 2px 4px rgba(0,0,0,.5);transform:rotate(-4deg);animation:cfsk .35s both}\n.cf08 .skw{place-content:stretch;justify-items:stretch;z-index:4}\n@keyframes qsl{from{opacity:0;transform:translateY(18px) scale(.95)}to{opacity:1;transform:none}}\n@keyframes btdraw{from{stroke-dashoffset:var(--d)}}\n@keyframes cfroll{from{opacity:0;transform:perspective(900px) rotateX(70deg) translateY(-30px)}}\n@keyframes cfsk{from{transform:rotate(-4deg) scaleX(0)}}",
@@ -1680,7 +1680,7 @@ const words = (a) => {
 function plus(a, tag) {
   const [code, spot] = TAGS[tag], o = words(a), m = a.mobile ? 1 : 0, panel = spot === 'panel', lane = code.slice(0, 2);
   const box = a.el('<div></div>'); box.style.cssText = panel ? 'position:absolute;inset:0;display:block;overflow:hidden' : 'position:relative;display:block;width:100%;flex:none';
-  if (panel) a.side.appendChild(box); else { const s = a.slot(spot === 'dm' ? 'dock' : spot); s.innerHTML = ''; s.appendChild(box); if (spot !== 'above') s.style.paddingTop = '10px'; }
+  if (panel) a.side.appendChild(box); else { const s = a.slot(spot === 'dm' ? 'dock' : spot); s.innerHTML = ''; s.appendChild(box); if (spot !== 'above') s.style.paddingTop = (m ? 5 : 10) + 'px'; }
   const sh = box.attachShadow({ mode: 'open' }), html = px(named(P[code](o, m), a.name()));
   sh.innerHTML = `<style>${px(CSS[lane])}${FRAME}</style><div id="w" class="${spot}${a.still ? ' still' : ''}"><div id="b"></div><div id="r">${html}</div></div>`;
   const w = sh.getElementById('w'), r = sh.getElementById('r'), b = sh.getElementById('b'), q = r.firstElementChild, W0 = q.offsetWidth, H0 = q.offsetHeight;
@@ -1957,7 +1957,7 @@ const CONF = (api, cols, n = 110, IN, LF) => {
   const m = api.mobile,
     S = { x: 0, y: 0, w: api.side.clientWidth, h: api.side.clientHeight },
     d = api.el(`<div class="cfx" style="left:${LF ? S.x - S.w - 4 : S.x}px;top:${S.y}px;width:${S.w}px;height:${S.h}px"></div>`);
-  d.innerHTML = Array.from({ length: m ? Math.min(70, n) : n }, (_, i) => {
+  d.innerHTML = Array.from({ length: m ? Math.min(28, n) : n }, (_, i) => {
     const L = i % 2,
       r = RD(i, 7.3),
       u = -(S.h * (0.35 + RD(i, 5.1) * 0.62)),
@@ -1972,6 +1972,7 @@ const CONF = (api, cols, n = 110, IN, LF) => {
 };
 const BURST = (a, { n = 70, x = 50, y = 30, w = 300, g = 500, d = 300, mode = 'burst', to, cols = COL9 } = {}) => {
   if (a.still) return;
+  const cnt = a.mobile ? Math.min(30, Math.max(16, Math.round(n * 0.45))) : n;
   const o = to ? 0 : a.origin(),
     T = to || a.sky();
   if (o) {
@@ -1980,7 +1981,7 @@ const BURST = (a, { n = 70, x = 50, y = 30, w = 300, g = 500, d = 300, mode = 'b
   }
   T.insertAdjacentHTML(
     'beforeend',
-    Array.from({ length: n }, (_, i) => {
+    Array.from({ length: cnt }, (_, i) => {
       const r = RD(i, 7.7),
         q = RD(i, 3.1),
         z = RD(i, 11.3),
@@ -2954,7 +2955,7 @@ piece(
   (a) => {
     const rawTxt = a.text('text', 'Welcome! Ask your questions in the Q&A.');
     const isLong = String(rawTxt || '').length > 360;
-    a.slot('pin').style.paddingTop = '10px';
+    a.slot('pin').style.paddingTop = (a.mobile ? 5 : 10) + 'px';
     a.slot('pin').innerHTML =
       `<div class="fk9 hv hD hG hH"><div class="s">${PN16}</div><div><b class="wt"><i>${STR9}</i>${a.text('from', 'Workshop Team')}</b><p class="hm${isLong ? ' rk-long' : ''}">${linkifyMsg(rawTxt)}</p></div></div>`;
   },
@@ -2973,7 +2974,7 @@ piece(
         ...(PJ.bonuses > 0 ? [['{n} {BonW}', 'Fast-Action']] : []),
         ...(PJ.days > 0 ? [['{days} Day', 'Guarantee']] : []),
       ];
-    a.slot('pin').style.paddingTop = '10px';
+    a.slot('pin').style.paddingTop = (m ? 5 : 10) + 'px';
     a.slot('pin').innerHTML =
       `<div class="fk9 cd ot6"><div class="t2"><div>${n ? `<b class="nm" data-fit="${m ? 24 : 25}">${n},</b>` : ''}${PO([MIN(a) + ' ' + MINS(a), 'LEFT TO JOIN'], m ? 48 : 54, '', 0.3).replace('class="po ', 'class="po nm ')}</div><img src="${A('alarm')}" alt=""></div>${pills.length ? `<div class="t3" style="grid-template-columns:repeat(${pills.length},1fr)">${pills.map(([t, s]) => `<span><b data-fit="16">${t}</b><small>${s}</small></span>`).join('')}</div>` : ''}${SPLIT(a, a.text('button', 'JOIN NOW'))}</div>`;
   },
@@ -3039,7 +3040,7 @@ piece(
       line2 = PJ.bonuses > 0 && PJ.days > 0
         ? `It has <b>{disc}</b>, all <b>{Bons}</b> and the <b>{Guar}</b> on it.`
         : (PJ.bonuses > 0 ? `It has <b>{disc}</b> and all <b>{Bons}</b> on it.` : (PJ.days > 0 ? `It has <b>{disc}</b> and the <b>{Guar}</b> on it.` : `It has <b>{disc}</b> applied directly on it.`)),
-      cardAndBtn = `<div style="display:flex;align-items:center;gap:12px;margin-top:9px;border-radius:16px;padding:8px 12px;background:linear-gradient(110deg,#0a2796,#2f74ff);color:#fff;animation:rk-upin .5s both">${STK(a, `width:${m ? 92 : 112}px;height:${m ? 54 : 68}px;object-fit:contain;flex:none`)}<div style="min-width:0;flex:1;font-family:RKArchivo"><div data-fit="30" style="font-weight:900;color:#ffe36a">${PJ.discount}</div><div data-fit="15" style="font-weight:760;margin-top:3px">${n ? 'Link for ' + n : 'Your link'}</div></div></div>${FB(a.text('button', 'GET STARTED NOW'), { h: m ? 48 : 56 })}`;
+      cardAndBtn = `<div style="display:flex;align-items:center;gap:${m ? 9 : 12}px;margin-top:${m ? 6 : 9}px;border-radius:${m ? 12 : 16}px;padding:${m ? '5px 9px' : '8px 12px'};background:linear-gradient(110deg,#0a2796,#2f74ff);color:#fff;animation:rk-upin .5s both">${STK(a, `width:${m ? 76 : 112}px;height:${m ? 44 : 68}px;object-fit:contain;flex:none`)}<div style="min-width:0;flex:1;font-family:RKArchivo"><div data-fit="${m ? 24 : 30}" style="font-weight:900;color:#ffe36a">${PJ.discount}</div><div data-fit="${m ? 13 : 15}" style="font-weight:760;margin-top:2px">${n ? 'Link for ' + n : 'Your link'}</div></div></div>${FB(a.text('button', 'GET STARTED NOW'), { h: m ? 38 : 56 })}`;
     a.slot('dock').innerHTML = DM(a, '<div class="rk-ld"></div>');
     const L = a.slot('dock').querySelector('.rk-ld'),
       ty = '<div class="bub typ"><i></i><i></i><i></i></div>',
@@ -3091,7 +3092,7 @@ piece(
       pSpans = `${PJ.bonuses > 0 ? '<span>+ {n} {BonW}</span>' : ''}${PJ.days > 0 ? '<span>+ {Guar}</span>' : ''}`;
     a.slot('dock').innerHTML = DM(
       a,
-      `<h3 class="h4" data-fit="${m ? 27 : 28}">Have you joined yet${n ? ', ' + n : ''}?</h3><p class="m" style="margin-top:5px">${custom ? linkifyMsg(custom) : "Claim your discount, bonuses and guarantee before the workshop closes. Here's your link:"}</p><a class="lk11" href="${LINK()}" target="_blank"><div class="im">${STK(a, '')}</div><div class="tx"><div><b data-pf="${m ? 39 : 35}">{disc}</b></div>${pSpans ? `<p>${pSpans}</p>` : ''}</div></a>${BB(a, a.text('button', 'JOIN NOW'), '', { h: m ? 62 : 68, f: 0.52, c: 'jn18' })}`,
+      `<h3 class="h4" data-fit="${m ? 19 : 28}">Have you joined yet${n ? ', ' + n : ''}?</h3><p class="m" style="margin-top:3.5px">${custom ? linkifyMsg(custom) : "Claim your discount, bonuses and guarantee before the workshop closes. Here's your link:"}</p><a class="lk11" href="${LINK()}" target="_blank"><div class="im">${STK(a, '')}</div><div class="tx"><div><b data-pf="${m ? 28 : 35}">{disc}</b></div>${pSpans ? `<p>${pSpans}</p>` : ''}</div></a>${BB(a, a.text('button', 'JOIN NOW'), '', { h: m ? 38 : 68, f: 0.52, c: 'jn18' })}`,
     );
   },
   { num: 46, message: 1 },
@@ -3112,8 +3113,8 @@ piece(
       ];
     a.slot('dock').innerHTML = DM(
       a,
-      `<h3 class="h4" data-fit="25">Before this closes${n ? ', ' + n : ''}</h3><p class="m" style="margin-top:5px">${custom ? linkifyMsg(custom) : 'Your link is open. All of this is on it:'}</p><div class="ck4">${cks.map((t) => `<div>${CK9('#12b866')}<span>${t}</span></div>`).join('')}</div>`,
-      { btn: BB(a, a.text('button', 'GET STARTED NOW'), '', { c: 'rd11', h: m ? 50 : 56, f: 0.4 }), timer: 1 },
+      `<h3 class="h4" data-fit="${m ? 20 : 25}">Before this closes${n ? ', ' + n : ''}</h3><p class="m" style="margin-top:4px">${custom ? linkifyMsg(custom) : 'Your link is open. All of this is on it:'}</p><div class="ck4">${cks.map((t) => `<div>${CK9('#12b866')}<span>${t}</span></div>`).join('')}</div>`,
+      { btn: BB(a, a.text('button', 'GET STARTED NOW'), '', { c: 'rd11', h: m ? 40 : 56, f: 0.4 }), timer: 1 },
     ).replace('class="fk9 dm"', 'class="fk9 dm d36"');
   },
   { num: 36, message: 1 },
@@ -3149,7 +3150,7 @@ piece(
       custom = a.text('text', '');
     a.slot('dock').innerHTML = DM(
       a,
-      `<h3 class="h4" style="font-size:${m ? 21 : 24}px">${n ? n + ', ' : ''}${MIN(a)} <var data-ml>${a.min() === 1 ? 'minute' : 'minutes'}</var> left</h3><p class="m" style="margin-top:5px">${custom ? linkifyMsg(custom) : "Your <b>discount, guarantee and bonuses</b> are still here. Here's your link."}</p>`,
+      `<h3 class="h4" style="font-size:${m ? 18 : 24}px">${n ? n + ', ' : ''}${MIN(a)} <var data-ml>${a.min() === 1 ? 'minute' : 'minutes'}</var> left</h3><p class="m" style="margin-top:4px">${custom ? linkifyMsg(custom) : "Your <b>discount, guarantee and bonuses</b> are still here. Here's your link."}</p>`,
       { btn: FB(a.text('button', 'GET STARTED NOW')), timer: 1 },
     ).replace('class="fk9 dm"', 'class="fk9 dm d41"');
   },
@@ -3168,10 +3169,10 @@ const AC3 = (s, c = '#ffd21f', bg = '#170f00', up = 0) => `<span class="ar" styl
 const BT3 = (t, h, z, { c = '', ar = 0, w = 100, st = '', nf = '.88' } = {}) => `<a class="bp ${c}" href="${LINK()}" target="_blank" style="height:${h};${st}"><span class="in">${L3(t, z, w, ar ? 'word-spacing:.04em' : 'word-spacing:.13em', `${ar ? +nf - 0.14 : nf},${parseFloat(z)}`)}${ar ? AC3(`calc(${z}*1.45)`, c === 'g' ? '#079a49' : '#ffd21f', c === 'g' ? '#fff' : '#170f00', ar === 2) : ''}</span></a>`;
 const DOL = (s) => s.replace(/\s*off\s*$/i, '');
 const NX = (s) => SVG3(24, '<circle cx="12" cy="12" r="12" fill="#e3202c"/><path d="M8 8l8 8M16 8l-8 8" stroke="#fff" stroke-width="3" stroke-linecap="round"/>', s);
-const CB3 = (a, z) => (a.clock ? `<div class="cb3" style="height:${z(42)};border-radius:${z(12)}">${L3('Workshop closes in', z(17.5), 90, 'color:#fff')}${L3('00:00', z(26.5), 96, 'color:#ffe04a;font-variant-numeric:tabular-nums', '.40,' + parseFloat(z(26.5))).replace('<span', '<span data-clk')}</div>` : '');
-const DM3 = (a, z, body) => `<div class="n3 dm3" style="border-radius:${z(22)};padding:${z(13)} ${z(14)} ${z(14)}"><div style="display:flex;align-items:center;gap:${z(11)}"><img class="ph3" src="${a.img.host}" alt="" style="width:${z(46)};height:${z(46)}"><div style="flex:1;min-width:0">${X3(PJ.host, z(19), 'font-weight:820;letter-spacing:-.015em', '1,' + parseFloat(z(19)))}<div class="x" data-nf="1,${parseFloat(z(14.5))}" style="font-size:${z(14.5)};margin-top:${z(9)};letter-spacing:0;color:#5a6072">${a.name() ? `to ${a.name()} ` : ''}<b style="color:#c40d1a;font-weight:750">(Direct Message)</b></div></div></div>${body}</div>`;
+const CB3 = (a, z) => (a.clock ? `<div class="cb3" style="height:${z(a.mobile ? 29 : 42)};border-radius:${z(a.mobile ? 8.5 : 12)}">${L3('Workshop closes in', z(a.mobile ? 13.5 : 17.5), 90, 'color:#fff')}${L3('00:00', z(a.mobile ? 19.5 : 26.5), 96, 'color:#ffe04a;font-variant-numeric:tabular-nums', '.40,' + parseFloat(z(a.mobile ? 19.5 : 26.5))).replace('<span', '<span data-clk')}</div>` : '');
+const DM3 = (a, z, body) => `<div class="n3 dm3" style="border-radius:${z(a.mobile ? 14 : 22)};padding:${z(a.mobile ? 7 : 13)} ${z(a.mobile ? 10 : 14)} ${z(a.mobile ? 8 : 14)}"><div style="display:flex;align-items:center;gap:${z(a.mobile ? 7.5 : 11)}"><img class="ph3" src="${a.img.host}" alt="" style="width:${z(a.mobile ? 28 : 46)};height:${z(a.mobile ? 28 : 46)}"><div style="flex:1;min-width:0">${X3(PJ.host, z(a.mobile ? 14 : 19), 'font-weight:820;letter-spacing:-.015em', '1,' + parseFloat(z(a.mobile ? 14 : 19)))}<div class="x" data-nf="1,${parseFloat(z(a.mobile ? 11.5 : 14.5))}" style="font-size:${z(a.mobile ? 11.5 : 14.5)};margin-top:${z(a.mobile ? 4 : 9)};letter-spacing:0;color:#5a6072">${a.name() ? `to ${a.name()} ` : ''}<b style="color:#c40d1a;font-weight:750">(Direct Message)</b></div></div></div>${body}</div>`;
 const nm3 = (a, before, after = '') => (a.name() ? before + a.name() + after : '');
-const top3 = (a) => { a.slot('pin').style.paddingTop = '10px'; };
+const top3 = (a) => { a.slot('pin').style.paddingTop = (a.mobile ? 5 : 10) + 'px'; };
 
 /* RIGHT-PANEL-DEADLINE-5 : We're closing panel, gold bell (favorite 144) */
 piece('RIGHT-PANEL-DEADLINE-5', 'panel', "We're closing panel, gold bell", (a) => {
@@ -3200,9 +3201,9 @@ piece('TOP-RIGHT-PRICE-1', 'pin', 'Price forecast', (a) => {
 }, { num: 185, message: 1, needs: 'price' });
 /* BOTTOM-RIGHT-DM-WAIT-1 : Zero good reasons to wait (favorite 201) */
 piece('BOTTOM-RIGHT-DM-WAIT-1', 'dm', 'Zero good reasons to wait', (a) => {
-  const z = Z3(a), ln = (t, d) => `<div class="up3" style="animation-delay:${d}s;height:${z(42)};border-radius:${z(12)};background:#fdeaeb;padding:0 ${z(11)};display:flex;align-items:center;justify-content:center;gap:${z(10)}">${NX(z(22))}${X3(t, z(19.5), 'font-weight:780;letter-spacing:-.022em;color:#8f0a14', '.86,' + parseFloat(z(19.5)))}</div>`;
+  const z = Z3(a), m = a.mobile, ln = (t, d) => `<div class="up3" style="animation-delay:${d}s;height:${z(m ? 27 : 42)};border-radius:${z(m ? 8 : 12)};background:#fdeaeb;padding:0 ${z(m ? 8 : 11)};display:flex;align-items:center;justify-content:center;gap:${z(m ? 7 : 10)}">${NX(z(m ? 15.5 : 22))}${X3(t, z(m ? 14.5 : 19.5), 'font-weight:780;letter-spacing:-.022em;color:#8f0a14', '.86,' + parseFloat(z(m ? 14.5 : 19.5)))}</div>`;
   const R = [`The price goes to ${PJ.priceFull}`, `The ${PJ.bonuses} bonuses are gone`, ...(PJ.goneLater ? [PJ.goneLater] : [])];
-  a.slot('dock').innerHTML = DM3(a, z, `<div class="cc" style="margin-top:${z(14)}">${X3('Good reasons to wait', z(31), 'font-weight:850;letter-spacing:-.035em', '1,' + parseFloat(z(31)))}</div><div class="cc pop3" style="margin-top:${z(10)}">${L3('0', z(a.mobile ? 104 : 118), 104, 'color:#cf1420')}</div><div class="cc" style="margin-top:${z(11)}">${X3(nm3(a, 'If you wait, ', ':') || 'If you wait:', z(18), 'font-weight:700;color:#343a4d', '1,' + parseFloat(z(18)))}</div><div style="display:grid;gap:${z(6)};margin:${z(11)} 0 ${z(10)}">${R.map((t, i) => ln(t, 1.2 + i * 0.5)).join('')}</div>${CB3(a, z)}<div style="height:${a.clock ? z(8) : 0}"></div>${BT3('Join today', z(60), z(26), { ar: 1 })}`);
+  a.slot('dock').innerHTML = DM3(a, z, `<div class="cc" style="margin-top:${z(m ? 6 : 14)}">${X3('Good reasons to wait', z(m ? 20 : 31), 'font-weight:850;letter-spacing:-.035em', '1,' + parseFloat(z(m ? 20 : 31)))}</div><div class="cc pop3" style="margin-top:${z(m ? 4 : 10)}">${L3('0', z(m ? 52 : 118), 104, 'color:#cf1420')}</div><div class="cc" style="margin-top:${z(m ? 4 : 11)}">${X3(nm3(a, 'If you wait, ', ':') || 'If you wait:', z(m ? 13.5 : 18), 'font-weight:700;color:#343a4d', '1,' + parseFloat(z(m ? 13.5 : 18)))}</div><div style="display:grid;gap:${z(m ? 3.5 : 6)};margin:${z(m ? 5 : 11)} 0 ${z(m ? 5 : 10)}">${R.map((t, i) => ln(t, (m ? 0.55 : 1.2) + i * (m ? 0.28 : 0.5))).join('')}</div>${CB3(a, z)}<div style="height:${a.clock ? z(m ? 4.5 : 8) : 0}"></div>${BT3('Join today', z(m ? 38 : 60), z(m ? 18 : 26), { ar: 1 })}`);
 }, { num: 201, message: 1, needs: 'price' });
 /* TOP-RIGHT-NOTICE-1 : Three phone notifications (favorite 21) */
 piece('TOP-RIGHT-NOTICE-1', 'pin', 'Three phone notifications', (a) => {
@@ -3213,9 +3214,9 @@ piece('TOP-RIGHT-NOTICE-1', 'pin', 'Three phone notifications', (a) => {
 }, { num: 21, message: 1 });
 /* BOTTOM-RIGHT-DM-PRICE-1 : Same program, two prices (favorite 224) */
 piece('BOTTOM-RIGHT-DM-PRICE-1', 'dm', 'Same program, two prices', (a) => {
-  const z = Z3(a), v = (s) => +String(s).replace(/[^\d.]/g, '') || 1, H = a.mobile ? 88 : 108, lo = Math.max(34, Math.round((H * v(PJ.priceNow)) / v(PJ.priceFull)));
-  const bar = (h, c, p, cc, d) => `<div style="display:grid;justify-items:center;align-content:end;gap:${z(11)}"><div class="up3" style="animation-delay:${d + 0.6}s">${L3(p, z(33), 86, 'color:' + cc)}</div><div class="ris3" style="animation-delay:${d}s;width:${z(146)};height:${z(h)};border-radius:${z(13)} ${z(13)} 0 0;background:${c}"></div></div>`;
-  a.slot('dock').innerHTML = DM3(a, z, `<div class="cc" style="margin-top:${z(14)}">${X3('Same program. Two prices.', z(27.5), 'font-weight:830;letter-spacing:-.035em', '1,' + parseFloat(z(27.5)))}</div><div class="cc" style="margin-top:${z(11)}">${X3('Which price do you want?', z(27.5), 'font-weight:850;letter-spacing:-.035em;color:#c40d1a', '1,' + parseFloat(z(27.5)))}</div><div style="display:grid;grid-template-columns:1fr 1fr;gap:${z(10)};margin-top:${z(14)};border-bottom:3px solid #12141d;height:${z(H + 44)};align-items:end">${bar(lo, 'linear-gradient(180deg,#2fd873,#00a04a)', PJ.priceNow, '#0a8f41', 0.3)}${bar(H, 'linear-gradient(180deg,#f8434d,#b80814)', PJ.priceFull, '#c40d1a', 1)}</div><div style="display:grid;grid-template-columns:1fr 1fr;gap:${z(10)};margin:${z(12)} 0 ${z(13)};justify-items:center">${X3('Now, ' + PJ.priceWords, z(16), 'font-weight:720')}${X3('After we close', z(16), 'font-weight:720')}</div>${CB3(a, z)}<div style="height:${a.clock ? z(8) : 0}"></div>${BT3('Claim discount', z(60), z(24), { c: 'g', ar: 1 })}`);
+  const z = Z3(a), m = a.mobile, v = (s) => +String(s).replace(/[^\d.]/g, '') || 1, H = m ? 48 : 108, lo = Math.max(m ? 22 : 34, Math.round((H * v(PJ.priceNow)) / v(PJ.priceFull)));
+  const bar = (h, c, p, cc, d) => `<div style="display:grid;justify-items:center;align-content:end;gap:${z(m ? 5.5 : 11)}"><div class="up3" style="animation-delay:${d + (m ? 0.4 : 0.6)}s">${L3(p, z(m ? 22 : 33), 86, 'color:' + cc)}</div><div class="ris3" style="animation-delay:${d}s;width:${z(m ? 122 : 146)};height:${z(h)};border-radius:${z(m ? 9 : 13)} ${z(m ? 9 : 13)} 0 0;background:${c}"></div></div>`;
+  a.slot('dock').innerHTML = DM3(a, z, `<div class="cc" style="margin-top:${z(m ? 6 : 14)}">${X3('Same program. Two prices.', z(m ? 18.5 : 27.5), 'font-weight:830;letter-spacing:-.035em', '1,' + parseFloat(z(m ? 18.5 : 27.5)))}</div><div class="cc" style="margin-top:${z(m ? 4.5 : 11)}">${X3('Which price do you want?', z(m ? 18.5 : 27.5), 'font-weight:850;letter-spacing:-.035em;color:#c40d1a', '1,' + parseFloat(z(m ? 18.5 : 27.5)))}</div><div style="display:grid;grid-template-columns:1fr 1fr;gap:${z(m ? 8 : 10)};margin-top:${z(m ? 6 : 14)};border-bottom:2.5px solid #12141d;height:${z(H + (m ? 26 : 44))};align-items:end">${bar(lo, 'linear-gradient(180deg,#2fd873,#00a04a)', PJ.priceNow, '#0a8f41', 0.25)}${bar(H, 'linear-gradient(180deg,#f8434d,#b80814)', PJ.priceFull, '#c40d1a', m ? 0.65 : 1)}</div><div style="display:grid;grid-template-columns:1fr 1fr;gap:${z(m ? 8 : 10)};margin:${z(m ? 5.5 : 12)} 0 ${z(m ? 6 : 13)};justify-items:center">${X3('Now, ' + PJ.priceWords, z(m ? 12.5 : 16), 'font-weight:720')}${X3('After we close', z(m ? 12.5 : 16), 'font-weight:720')}</div>${CB3(a, z)}<div style="height:${a.clock ? z(m ? 4.5 : 8) : 0}"></div>${BT3('Claim discount', z(m ? 38 : 60), z(m ? 17.5 : 24), { c: 'g', ar: 1 })}`);
 }, { num: 224, message: 1, needs: 'price' });
 /* TOP-RIGHT-NOTES-1 : Why join today, notes page (favorite 91) */
 piece('TOP-RIGHT-NOTES-1', 'pin', 'Why join today, notes page', (a) => {
@@ -3225,8 +3226,8 @@ piece('TOP-RIGHT-NOTES-1', 'pin', 'Why join today, notes page', (a) => {
 }, { num: 91, message: 1 });
 /* BOTTOM-RIGHT-DM-LINK-3 : The link itself, with a preview (favorite 158) */
 piece('BOTTOM-RIGHT-DM-LINK-3', 'dm', 'The link itself, with a preview', (a) => {
-  const z = Z3(a);
-  a.slot('dock').innerHTML = DM3(a, z, `<div style="margin-top:${z(13)}">${X3(a.clock ? "Closing soon. Here's your link:" : nm3(a, '', ", here's your link:") || "Here's your link:", z(19.5), 'font-weight:640;letter-spacing:-.006em', '1,' + parseFloat(z(19.5)))}</div><a href="${LINK()}" target="_blank" style="display:block;margin:${z(11)} 0 ${z(12)};border-radius:${z(16)};overflow:hidden;background:#eef1f8;color:#12141d"><div style="height:${z(a.mobile ? 118 : 134)};background:radial-gradient(260px 180px at 50% 40%,#4a9bff,#0a3f9e);display:flex;align-items:center;justify-content:center">${STK(a, `width:${z(a.mobile ? 216 : 254)};display:block`)}</div><div style="padding:${z(12)} ${z(14)} ${z(13)}">${X3(PJ.program, z(18.5), 'font-weight:820;letter-spacing:-.025em', '1,' + parseFloat(z(18.5)))}${X3(LINKTEXT(), z(15.5), `font-weight:600;margin-top:${z(10)};color:#2359d6;letter-spacing:0`, '1,' + parseFloat(z(15.5)))}</div></a>${a.clock ? `<a class="spl3" href="${LINK()}" target="_blank" style="height:${z(60)};border-radius:${z(15)}"><span class="g">${L3('Open it', z(28), 100, 'word-spacing:.12em')}</span><span class="t">${L3('00:00', z(28), 96, 'color:#fff;font-variant-numeric:tabular-nums', '.86,' + parseFloat(z(28))).replace('<span', '<span data-clk')}</span></a>` : BT3('Open it', z(60), z(29), { c: 'y' })}`);
+  const z = Z3(a), m = a.mobile;
+  a.slot('dock').innerHTML = DM3(a, z, `<div style="margin-top:${z(m ? 5.5 : 13)}">${X3(a.clock ? "Closing soon. Here's your link:" : nm3(a, '', ", here's your link:") || "Here's your link:", z(m ? 14 : 19.5), 'font-weight:640;letter-spacing:-.006em', '1,' + parseFloat(z(m ? 14 : 19.5)))}</div><a href="${LINK()}" target="_blank" style="display:block;margin:${z(m ? 5 : 11)} 0 ${z(m ? 5.5 : 12)};border-radius:${z(m ? 11 : 16)};overflow:hidden;background:#eef1f8;color:#12141d"><div style="height:${z(m ? 64 : 134)};background:radial-gradient(260px 180px at 50% 40%,#4a9bff,#0a3f9e);display:flex;align-items:center;justify-content:center">${STK(a, `width:${z(m ? 132 : 254)};display:block`)}</div><div style="padding:${z(m ? 6.5 : 12)} ${z(m ? 10 : 14)} ${z(m ? 7 : 13)}">${X3(PJ.program, z(m ? 14 : 18.5), 'font-weight:820;letter-spacing:-.025em', '1,' + parseFloat(z(m ? 14 : 18.5)))}${X3(LINKTEXT(), z(m ? 12.2 : 15.5), `font-weight:600;margin-top:${z(m ? 4.5 : 10)};color:#2359d6;letter-spacing:0`, '1,' + parseFloat(z(m ? 12.2 : 15.5)))}</div></a>${a.clock ? `<a class="spl3" href="${LINK()}" target="_blank" style="height:${z(m ? 38 : 60)};border-radius:${z(m ? 10.5 : 15)}"><span class="g">${L3('Open it', z(m ? 18.5 : 28), 100, 'word-spacing:.12em')}</span><span class="t">${L3('00:00', z(m ? 18.5 : 28), 96, 'color:#fff;font-variant-numeric:tabular-nums', '.86,' + parseFloat(z(m ? 18.5 : 28))).replace('<span', '<span data-clk')}</span></a>` : BT3('Open it', z(m ? 38 : 60), z(m ? 18.5 : 29), { c: 'y' })}`);
 }, { num: 158, message: 1 });
 /* TOP-RIGHT-SPOTS-1 : Only so many spots left, card (favorite 84). The number is offer.spotsLeft, or the number typed in the tag */
 piece('TOP-RIGHT-SPOTS-1', 'pin', 'Only so many spots left, card', (a) => {
@@ -3461,7 +3462,7 @@ function warmCoreImages() {
     // On 2G / Slow-3G / Data-Saver: only warm immediate avatar/stack/top-tag without duplicate data-URI fetch, queue secondary slowly 1-by-1 so CSS, fonts & webinar video never starve!
     immediate.forEach(u => { if (u) { got.add(u); pinImage(u, false); } });
     secondary.forEach(u => { if (u && !got.has(u)) { got.add(u); line.push(u); } });
-    setTimeout(pull, 1800);
+    setTimeout(pull, phone() ? 3600 : 1800);
     return;
   }
   [...immediate, ...secondary].forEach(u => { if (u) { got.add(u); pinImage(u, true); warmDataUri(u); } });
@@ -4393,7 +4394,7 @@ function roomFor(n) {
   const hasMobBand = phone() && ((hosts.above && hosts.above.isConnected && !hosts.above.hidden) || (hosts.below && hosts.below.isConnected && !hosts.below.hidden));
   const minChatReserve = S.clientHeight < 240
     ? 14
-    : Math.max(cssMinChat, isShortLandscape() ? 36 : (phone() ? (hasMobBand ? (W.innerHeight <= 700 ? 22 : 34) : (W.innerHeight <= 700 ? 38 : 56)) : (S.clientHeight < 760 ? 110 : 165)));
+    : Math.max(cssMinChat, isShortLandscape() ? 36 : (phone() ? (hasMobBand ? (W.innerHeight <= 700 ? 40 : 56) : (W.innerHeight <= 700 ? 74 : 96)) : (S.clientHeight < 760 ? 110 : 165)));
   return S.clientHeight - own - siblingsRk - extra - minChatReserve;
 }
 
@@ -4644,7 +4645,7 @@ function build(p) {
   letters(/^RIGHT-PANEL-SPOTS-[12]$/.test(p.code) ? 84 : 62);
   def.run(a, p.row);
   if (def.np) {
-    if (p.spot === 'dm') { const bx = p.box(); if (bx) bx.style.paddingBottom = '8px'; }
+    if (p.spot === 'dm') { const bx = p.box(); if (bx) bx.style.paddingBottom = z.m ? '4px' : '8px'; }
     const sh0 = [...rootStage.querySelectorAll('*')].find(x => x.shadowRoot);
     if (sh0 && sh0.shadowRoot) {
       const sr = sh0.shadowRoot;
@@ -4883,11 +4884,15 @@ function show(code, { item = {}, stay, quiet = false, row = null, at = null, for
   if (spot === 'panel') ['pin', 'dm'].forEach(s => live[s] && drop(s, 'a panel came up', true));
   if (!place(hn)) { once(code + ' skipped: the room has no place for "' + hn + '". Check room settings.'); return false; }
   const effCode = PIECES[code] ? code : def.code;
-  if (fromNative && old && old.code === effCode && old._fromNative &&
+  if (old && old.code === effCode && spot !== 'panel' && spot !== 'exit' &&
       String((old.item && old.item.timer) ?? '') === String((item && item.timer) ?? '') &&
       String((old.item && old.item.count) ?? '') === String((item && item.count) ?? '') &&
-      String((old.item && old.item.text) ?? '') === String((item && item.text) ?? '')) {
+      String((old.item && old.item.text) ?? '') === String((item && item.text) ?? '') &&
+      String((old.item && old.item.from) ?? '') === String((item && item.from) ?? '') &&
+      String((old.item && old.item.button) ?? '') === String((item && item.button) ?? '')) {
     old.born = performance.now();
+    if (fromNative) old._fromNative = true;
+    if (stay) old.stay = stay;
     return true;
   }
   if (old) drop(spot, 'replaced', true);
@@ -4939,7 +4944,9 @@ function show(code, { item = {}, stay, quiet = false, row = null, at = null, for
     p.timers.push(setTimeout(() => { if (alive(p)) { if (p.item) p.item._no = p.item.at; drop(spot, 'up long enough'); } }, cap * 1000));
   }
   const sameMsg = !!(old && old.code === p.code && JSON.stringify(old.item || {}) === JSON.stringify(p.item || {}));
-  if (!sameMsg) {
+  const isVisHost = !!(hosts[p.hn] && !hosts[p.hn].hidden && !hosts[p.hn]._aside);
+  const silentShow = sameMsg || p.still || !isVisHost;
+  if (!silentShow) {
     if (p.code === 'EXIT-POP-1') playSfx('exit');
     else if (p.code === 'TOP-RIGHT-MESSAGE-1' || spot === 'dm') playSfx('ding');
   }
@@ -4949,7 +4956,7 @@ function show(code, { item = {}, stay, quiet = false, row = null, at = null, for
     : (p.item && typeof p.item.to === 'number' && isFinite(p.item.to) && typeof p.item.at === 'number')
       ? ((CLOSE() != null && p.item.to >= CLOSE() - 1) ? 86400 : Math.max(1, Math.round(p.item.to - p.item.at)))
       : (p.manual && isFinite(p.manual) && T != null ? Math.max(1, Math.round(p.manual - T)) : (p.manual === Infinity ? 86400 : p.stay));
-  emit('show', { code: p.code, time: T, should: shouldSec });
+  emit('show', { code: p.code, time: T, should: shouldSec, silent: silentShow });
   return true;
 }
 
@@ -5134,11 +5141,11 @@ function play(p, box, name) {
   v.muted = true;
   v.defaultMuted = true;
   v.playsInline = true;
+  v.autoplay = true;
   v.preload = 'auto';
   v.loop = false;
-  ['muted', 'playsinline', 'webkit-playsinline', 'disablepictureinpicture', 'disableremoteplayback'].forEach(x => v.setAttribute(x, ''));
+  ['muted', 'playsinline', 'webkit-playsinline', 'autoplay', 'disablepictureinpicture', 'disableremoteplayback'].forEach(x => v.setAttribute(x, ''));
   v.setAttribute('aria-hidden', 'true');
-  v.src = videoBlobMap.get(mp4Url) || mp4Url;
   activePanelVideos.push(v);
 
   const giveUp = () => {
@@ -5147,8 +5154,19 @@ function play(p, box, name) {
   };
   box.classList.add('E9');
   box.appendChild(v);
+  v.src = videoBlobMap.get(mp4Url) || mp4Url;
   let on = false;
-  v.addEventListener('loadeddata', () => { on = true; }, { once: true });
+  const tryStart = () => {
+    if (!v.isConnected) return;
+    v.muted = true;
+    if (v.paused) {
+      const pr = guard(() => v.play(), 'video.play');
+      pr && pr.catch && pr.catch(NOOP);
+    }
+  };
+  v.addEventListener('loadedmetadata', tryStart, { once: true });
+  v.addEventListener('canplay', () => { on = true; tryStart(); }, { once: true });
+  v.addEventListener('loadeddata', () => { on = true; tryStart(); }, { once: true });
   v.addEventListener('playing', () => { on = true; }, { once: true });
   // Once video finishes playing, swap backing image underneath to q_xxx.webp (finished still) and release hardware <video> overlay so it never blanks out!
   v.addEventListener('ended', () => {
@@ -5169,23 +5187,32 @@ function play(p, box, name) {
     giveUp();
   });
   const r = guard(() => v.play(), 'video.play');
-  r && r.catch && r.catch(giveUp);
+  r && r.catch && r.catch(NOOP);
   p.timers.push(setTimeout(() => {
     if (!on && v.readyState < 2) { giveUp(); once('video too slow, still picture shown: ' + name); }
-  }, 2400));
+  }, phone() ? 5200 : 2800));
 }
 
-/* ---------- loading, a little at a time (webinar video always comes first!) ---------- */
+/* ---------- loading, a little at a time (webinar video & active animations always come first!) ---------- */
 const got = new Set(); let busy = 0; const line = [];
 function pull() {
-  const cap = slow ? 1 : 2;
-  if (starving()) { if (line.length) setTimeout(pull, 1200); return; }
+  const cap = (slow || phone()) ? 1 : 2;
+  if (starving() || (phone() && live.panel && performance.now() - live.panel.born < 3200)) {
+    if (line.length) setTimeout(pull, 1400);
+    return;
+  }
   while (busy < cap && line.length) {
     const u = line.shift();
     busy++;
     const fin = () => { busy--; pull(); };
     if (/\.mp4(?:\?|$)/.test(u)) {
       if (slow || cfg.videos === false || typeof W.fetch !== 'function' || videoBlobMap.has(u)) { fin(); continue; }
+      if (live.panel) {
+        line.push(u);
+        busy--;
+        setTimeout(pull, 1600);
+        return;
+      }
       let done = 0;
       const f = () => { if (!done++) fin(); };
       const timer = setTimeout(f, 9000);
@@ -5343,6 +5370,7 @@ function matchPlanForNative(spot, code, opts, curT) {
 }
 function syncNativeSources(stickies, offerObj) {
   if (!booted || dead) return;
+  if (W.RoomKitTags) return;
   const curT = clock() ?? T ?? 0;
   if (isClosedNow(curT)) {
     Object.keys(nativeLatch).forEach(k => delete nativeLatch[k]);
@@ -5526,6 +5554,7 @@ function syncDynamicAttendeeName() {
     cfg.attendee = { ...(cfg.attendee || {}), firstName: cand };
     applySettings(cfg, base);
     Object.values(live).forEach(p => {
+      if (p.spot === 'panel' && performance.now() - p.born < 4500) return;
       if (performance.now() - p.born > 4500) p.still = true;
       guard(() => build(p), p.code);
     });
@@ -5715,8 +5744,8 @@ function relayout(p) {
   const curInnerW = Math.round(Math.max(160, (rawColW - (isColCard ? (z.m ? 24 : 28) : (z.m ? 22 : 20)) - (p.code === 'OFFER-CARD-2' ? 6 : 0)) * n3CardScale(p.code, z.m)));
   const isN3 = !!(hEl && hEl.querySelector('.n3'));
   const isPlusCard = !!(PIECES[p.code] && PIECES[p.code].np);
-  if (z.m !== was || ((isN3 || isPlusCard) && isColCard && Math.abs((p._builtW || 0) - curInnerW) > 2)) {
-    p.still = true;
+  if (z.m !== was || ((isN3 || isPlusCard) && isColCard && Math.abs((p._builtW || 0) - curInnerW) > 18)) {
+    if (z.m !== was || performance.now() - p.born > 2600) p.still = true;
     const t0 = p.born;
     guard(() => build(p), p.code);
     if (p.spot === 'panel') {
@@ -6108,6 +6137,7 @@ function loadCss(u) {
         allLoaded.then(() => {
           if (dead) return;
           Object.values(live).forEach(p => {
+            if (p.spot === 'panel' && performance.now() - p.born < 4500) return;
             if (PIECES[p.code] && PIECES[p.code].np) {
               if (performance.now() - p.born > 4500) p.still = true;
               guard(() => build(p), p.code);

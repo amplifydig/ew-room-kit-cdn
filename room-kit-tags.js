@@ -382,7 +382,8 @@
     if (!c) return;
     if (up.has(c)) clearTimeout(up.get(c).t);
     const pArr = pend.get(c);
-    const pStay = pArr && pArr.length ? pArr.shift() : 0;
+    const pEntry = pArr && pArr.length ? pArr.shift() : null;
+    const pStay = pEntry && typeof pEntry === 'object' ? pEntry.stay : (pEntry || 0);
     if (pArr && !pArr.length) pend.delete(c);
     const should = pStay || d.should || stayOf(c, '', 0);
     const row = { piece: c, at: d.time, upMs: Date.now(), upT: d.time, should: should || 0 };
@@ -391,7 +392,7 @@
     const t = holdSec && holdSec < 80000 && kindOf(c) !== 'panel' && kindOf(c) !== 'offer'
       ? setTimeout(() => { row.why = 'its time was up'; if (K()) K().hide(c); }, holdSec * 1000)
       : 0;
-    up.set(c, { row, t });
+    up.set(c, { row, t, full: (pEntry && pEntry.full) || '', text: (pEntry && pEntry.text) || '' });
   });
   D.addEventListener('rk:hide', e => {
     const d = e.detail || {}, u = up.get(d.code);
@@ -435,6 +436,12 @@
   };
   const stillLive = (el, v) => {
     if (!el.isConnected || !el.textContent.replace(ZW, '').includes(v.full)) return false;
+    if (el.classList && el.classList.contains('rkt-off')) {
+      for (let p = el.parentElement; p && p !== D.body; p = p.parentElement) {
+        if (p.hidden || p.style.display === 'none' || getComputedStyle(p).display === 'none') return !!D.hidden;
+      }
+      return true;
+    }
     const hasR = el.getClientRects().length > 0;
     if (hasR) { v.hadRects = true; return true; }
     if (v.hadRects) return !!D.hidden;
@@ -467,31 +474,37 @@
     const nowT = K().now ? K().now().time : null;
     if (chat) {
       if (!fresh || planHandled) return;
-      fire(code, { stay: stayOf(code, text, +hold), text, count, _fromTags: true, ...(timer != null ? { timer } : {}) });
+      fire(code, { stay: stayOf(code, text, +hold), text, count, _fromTags: true, ...(timer != null ? { timer } : {}) }, full);
       return;
     }
     if (planHandled) {
-      held.set(el, { full, code, goneAt: 0, hadRects, planHandled: true, bornMs: Date.now(), bornT: nowT });
+      held.set(el, { full, code, text, goneAt: 0, hadRects, planHandled: true, bornMs: Date.now(), bornT: nowT });
       return;
     }
     for (const [oldEl, oldV] of held.entries()) {
-      if (oldEl !== el && oldV.full === full && oldV.goneAt && Date.now() - oldV.goneAt < 950) {
+      if (oldEl !== el && oldV.full === full && (oldV.text || '') === (text || '') && (!oldV.goneAt || Date.now() - oldV.goneAt < 2500)) {
         held.delete(oldEl);
-        held.set(el, { full, code, goneAt: 0, hadRects: hadRects || oldV.hadRects, bornMs: oldV.bornMs, bornT: oldV.bornT });
+        held.set(el, { full, code, text, goneAt: 0, hadRects: hadRects || oldV.hadRects, bornMs: oldV.bornMs, bornT: oldV.bornT });
         return;
       }
     }
-    held.set(el, { full, code, goneAt: 0, hadRects, bornMs: Date.now(), bornT: nowT });
-    fire(code, { stay: stayOf(code, text, +hold), text, count, _fromTags: true, ...(timer != null ? { timer } : {}) });
+    const curUp = up.get(code);
+    if (curUp && !/^OFFER/.test(code) && curUp.full === full && (curUp.text || '') === (text || '')) {
+      held.set(el, { full, code, text, goneAt: 0, hadRects, bornMs: curUp.row ? curUp.row.upMs : Date.now(), bornT: curUp.row ? curUp.row.upT : nowT });
+      return;
+    }
+    held.set(el, { full, code, text, goneAt: 0, hadRects, bornMs: Date.now(), bornT: nowT });
+    fire(code, { stay: stayOf(code, text, +hold), text, count, _fromTags: true, ...(timer != null ? { timer } : {}) }, full);
   }
 
-  function fire(code, o) {
+  function fire(code, o, full = '') {
+    const rawTxt = o.text || '';
     if (!o.text) delete o.text;
     if (!o.count) delete o.count;
     const isOffer = /^OFFER/.test(code);
     const effStay = isOffer ? 86400 : (o.stay || 86400);
     const pArr = pend.get(code) || [];
-    pArr.push(effStay);
+    pArr.push({ stay: effStay, full, text: rawTxt });
     pend.set(code, pArr);
     const ok = K().fire(code, kindOf(code) === 'panel' ? o : { ...o, stay: effStay });
     if (!ok) {
@@ -547,8 +560,11 @@
       }
       if (transient && nowMs - v.goneAt < 420) return;
       held.delete(el);
-      done.delete(el);
-      el.classList.remove('rkt-off');
+      const stillHasSameTag = el.isConnected && el.textContent.replace(ZW, '').includes(v.full);
+      if (!stillHasSameTag) {
+        done.delete(el);
+        el.classList.remove('rkt-off');
+      }
       const wallHad = Math.round((nowMs - (v.bornMs || nowMs)) / 1000);
       const had = (typeof curT === 'number' && typeof v.bornT === 'number' && curT >= v.bornT && Math.abs((curT - v.bornT) - wallHad) > 2)
         ? Math.round(curT - v.bornT)
