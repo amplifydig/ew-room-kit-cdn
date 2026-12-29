@@ -3055,9 +3055,11 @@ piece(
     L.innerHTML = ty;
     a.after(800, () => {
       L.innerHTML = `<div class="bub">${tk(B[0])}</div>${ty}`;
+      a.refit();
     });
     a.after(1900, () => {
       L.innerHTML = `<div class="bub" style="animation:none">${tk(B[0])}</div><div class="bub">${tk(B[1])}</div>`;
+      a.refit();
     });
     a.after(2700, () => {
       L.insertAdjacentHTML('beforeend', cardAndBtn);
@@ -3230,7 +3232,7 @@ piece('TOP-RIGHT-NOTES-1', 'pin', 'Why join today, notes page', (a) => {
 /* BOTTOM-RIGHT-DM-LINK-3 : The link itself, with a preview (favorite 158) */
 piece('BOTTOM-RIGHT-DM-LINK-3', 'dm', 'The link itself, with a preview', (a) => {
   const z = Z3(a), m = a.mobile;
-  a.slot('dock').innerHTML = DM3(a, z, `<div style="margin-top:${z(m ? 5.5 : 13)}">${X3(a.clock ? "Closing soon. Here's your link:" : nm3(a, '', ", here's your link:") || "Here's your link:", z(m ? 14 : 19.5), 'font-weight:640;letter-spacing:-.006em', '1,' + parseFloat(z(m ? 14 : 19.5)))}</div><a href="${LINK()}" target="_blank" style="display:block;margin:${z(m ? 5 : 11)} 0 ${z(m ? 5.5 : 12)};border-radius:${z(m ? 11 : 16)};overflow:hidden;background:#eef1f8;color:#12141d"><div style="height:${z(m ? 64 : 134)};background:radial-gradient(260px 180px at 50% 40%,#4a9bff,#0a3f9e);display:flex;align-items:center;justify-content:center">${STK(a, `width:${z(m ? 132 : 254)};display:block`)}</div><div style="padding:${z(m ? 6.5 : 12)} ${z(m ? 10 : 14)} ${z(m ? 7 : 13)}">${X3(PJ.program, z(m ? 14 : 18.5), 'font-weight:820;letter-spacing:-.025em', '1,' + parseFloat(z(m ? 14 : 18.5)))}${X3(LINKTEXT(), z(m ? 12.2 : 15.5), `font-weight:600;margin-top:${z(m ? 4.5 : 10)};color:#2359d6;letter-spacing:0`, '1,' + parseFloat(z(m ? 12.2 : 15.5)))}</div></a>${a.clock ? `<a class="spl3" href="${LINK()}" target="_blank" style="height:${z(m ? 38 : 60)};border-radius:${z(m ? 10.5 : 15)}"><span class="g">${L3('Open it', z(m ? 18.5 : 28), 100, 'word-spacing:.12em')}</span><span class="t">${L3('00:00', z(m ? 18.5 : 28), 96, 'color:#fff;font-variant-numeric:tabular-nums', '.86,' + parseFloat(z(m ? 18.5 : 28))).replace('<span', '<span data-clk')}</span></a>` : BT3('Open it', z(m ? 38 : 60), z(m ? 18.5 : 29), { c: 'y' })}`);
+  a.slot('dock').innerHTML = DM3(a, z, `<div style="margin-top:${z(m ? 5.5 : 13)}">${X3(a.clock ? "Closing soon. Here's your link:" : nm3(a, '', ", here's your link:") || "Here's your link:", z(m ? 14 : 19.5), 'font-weight:640;letter-spacing:-.006em', '1,' + parseFloat(z(m ? 14 : 19.5)))}</div><a href="${LINK()}" target="_blank" style="display:block;margin:${z(m ? 5 : 11)} 0 ${z(m ? 5.5 : 12)};border-radius:${z(m ? 11 : 16)};overflow:hidden;background:#eef1f8;color:#12141d"><div style="height:${z(m ? 78 : 134)};overflow:hidden;background:radial-gradient(260px 180px at 50% 40%,#4a9bff,#0a3f9e);display:flex;align-items:center;justify-content:center">${STK(a, `width:${z(m ? 132 : 254)};max-height:${z(m ? 72 : 126)};object-fit:contain;display:block`)}</div><div style="padding:${z(m ? 6.5 : 12)} ${z(m ? 10 : 14)} ${z(m ? 7 : 13)}">${X3(PJ.program, z(m ? 14 : 18.5), 'font-weight:820;letter-spacing:-.025em', '1,' + parseFloat(z(m ? 14 : 18.5)))}${X3(LINKTEXT(), z(m ? 12.2 : 15.5), `font-weight:600;margin-top:${z(m ? 4.5 : 10)};color:#2359d6;letter-spacing:0`, '1,' + parseFloat(z(m ? 12.2 : 15.5)))}</div></a>${a.clock ? `<a class="spl3" href="${LINK()}" target="_blank" style="height:${z(m ? 38 : 60)};border-radius:${z(m ? 10.5 : 15)}"><span class="g">${L3('Open it', z(m ? 18.5 : 28), 100, 'word-spacing:.12em')}</span><span class="t">${L3('00:00', z(m ? 18.5 : 28), 96, 'color:#fff;font-variant-numeric:tabular-nums', '.86,' + parseFloat(z(m ? 18.5 : 28))).replace('<span', '<span data-clk')}</span></a>` : BT3('Open it', z(m ? 38 : 60), z(m ? 18.5 : 29), { c: 'y' })}`);
 }, { num: 158, message: 1 });
 /* TOP-RIGHT-SPOTS-1 : Only so many spots left, card (favorite 84). The number is offer.spotsLeft, or the number typed in the tag */
 piece('TOP-RIGHT-SPOTS-1', 'pin', 'Only so many spots left, card', (a) => {
