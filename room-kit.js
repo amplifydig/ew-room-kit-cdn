@@ -4395,7 +4395,7 @@ function roomFor(n) {
   const hasMobBand = phone() && ((hosts.above && hosts.above.isConnected && !hosts.above.hidden) || (hosts.below && hosts.below.isConnected && !hosts.below.hidden));
   const minChatReserve = S.clientHeight < 240
     ? 14
-    : Math.max(cssMinChat, isShortLandscape() ? 36 : (phone() ? (hasMobBand ? (W.innerHeight <= 700 ? 40 : 56) : (W.innerHeight <= 700 ? 74 : 96)) : (S.clientHeight < 760 ? 110 : 165)));
+    : Math.max(cssMinChat, isShortLandscape() ? 36 : (phone() ? (hasMobBand ? (W.innerHeight <= 760 ? 0 : 56) : (W.innerHeight <= 600 ? 28 : (W.innerHeight <= 700 ? 74 : 96))) : (S.clientHeight < 760 ? 110 : 165)));
   return S.clientHeight - own - siblingsRk - extra - minChatReserve;
 }
 
@@ -5025,7 +5025,7 @@ function crowd() {
   const o = hosts.offer, n = hosts.pin, ab = hosts.above, bl = hosts.below;
   [o, n, ab, bl].forEach(h => { if (h && h._aside) { h._aside = false; h.hidden = !live[h.dataset.rk]; } });
   const hasMobStageBand = phone() && ((ab && live.above && !ab.hidden) || (bl && live.below && !bl.hidden));
-  const min = cfg.room.minChat || (W.innerHeight < 520 ? 14 : (isShortLandscape() ? 38 : (phone() ? (hasMobStageBand ? (W.innerHeight <= 700 ? 22 : 34) : (W.innerHeight <= 700 ? 44 : 62)) : (W.innerHeight <= 780 ? 44 : 96))));
+  const min = cfg.room.minChat || (W.innerHeight < 520 ? 14 : (isShortLandscape() ? 38 : (phone() ? (hasMobStageBand ? (W.innerHeight <= 760 ? 0 : 34) : (W.innerHeight <= 600 ? 24 : (W.innerHeight <= 700 ? 44 : 62))) : (W.innerHeight <= 780 ? 44 : 96))));
 
   // Deterministic Rule 1 (Identical on ALL browsers!): Never stack TWO big offer/deadline cards at top-right simultaneously!
   // When a 50-75s TOP-RIGHT-DEADLINE-1..3 card (e.g. Notes) is active, OFFER-CARD always steps aside so the deadline card shows solo at 100% full size, then OFFER-CARD returns immediately!

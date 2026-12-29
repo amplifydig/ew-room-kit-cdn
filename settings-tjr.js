@@ -59,7 +59,7 @@ window.ROOM_KIT_SETTINGS = {
   clock: {
     open: '1:22:26',
     close: '2:24:21',
-    timerEnd: '2:24:21',
+    timerEnd: '2:24:18',
     showUnder: '60:00',
     read: function () {
       if (typeof window.__ZM_VIDEO_SEC === 'function') return window.__ZM_VIDEO_SEC();
@@ -105,7 +105,7 @@ window.ROOM_KIT_SETTINGS = {
       "code": "TOP-RIGHT-MESSAGE-1",
       "at": "0:01:46",
       "until": "0:02:09",
-      "text": "Welcome to the Profit Sniper Training with TJR! 🔥\nQuick sound check 🔊\nCan you hear him OK? Type YES in the Q&A!"
+      "text": "Welcome to the Profit Sniper Training with TJR! 🔥\nQuick sound check 🔊\nCan you hear him OK, {NAME}? Type YES in the Q&A!"
     },
     {
       "code": "RIGHT-PANEL-WELCOME-1",
@@ -117,7 +117,7 @@ window.ROOM_KIT_SETTINGS = {
       "code": "BOTTOM-RIGHT-DM-HELLO-1",
       "at": "0:03:32",
       "until": "0:03:54",
-      "text": "Found the Q&A box yet, {NAME}? Spam some W's in there so I know you guys are locked in 🔒"
+      "text": "{NAME}, found the Q&A box yet? Spam some W's in there so I know you guys are locked in 🔒"
     },
     {
       "code": "TOP-RIGHT-MESSAGE-1",
@@ -141,7 +141,7 @@ window.ROOM_KIT_SETTINGS = {
       "code": "BOTTOM-RIGHT-DM-HELLO-1",
       "at": "0:06:11",
       "until": "0:06:32",
-      "text": "So what are we answering today? 3 questions ✍️\n1) Does it work?\n2) Can YOU do it?\n3) Is it even worth doing?"
+      "text": "{NAME}, here's what we're answering today. 3 questions ✍️\n1) Does it work?\n2) Can YOU do it?\n3) Is it even worth doing?"
     },
     {
       "code": "RIGHT-PANEL-STAY-1",
@@ -182,7 +182,7 @@ window.ROOM_KIT_SETTINGS = {
       "code": "BOTTOM-RIGHT-DM-HELLO-1",
       "at": "0:09:31",
       "until": "0:09:57",
-      "text": "Don't just take my word for it. I'm about to log in and show you guys it's real 👀\nWant to see it, {NAME}? Type YES in the Q&A!"
+      "text": "{NAME}, don't just take my word for it. I'm about to log in and show you guys it's real 👀\nWant to see it? Type YES in the Q&A!"
     },
     {
       "code": "TOP-RIGHT-MESSAGE-1",
@@ -218,13 +218,13 @@ window.ROOM_KIT_SETTINGS = {
       "code": "BOTTOM-RIGHT-DM-HELLO-1",
       "at": "0:14:25",
       "until": "0:14:48",
-      "text": "Flipping Yeezys. Supreme drops. Literally whatever it took 👟\nI was just a kid trying to make some money. Sound familiar, {NAME}?"
+      "text": "Flipping Yeezys. Supreme drops. Literally whatever it took 👟\nI was just a kid trying to make some money. Sound familiar?"
     },
     {
       "code": "TOP-RIGHT-MESSAGE-1",
       "at": "0:15:10",
       "until": "0:15:35",
-      "text": "Negative $2,000 in the bank. DoorDashing. Donating plasma 😮‍💨\nThat was TJR before any of this.\nEver been stuck like that? Type YES in the Q&A."
+      "text": "Negative $2,000 in the bank. DoorDashing. Donating plasma 😮‍💨\nThat was TJR before any of this.\nEver been stuck like that, {NAME}? Type YES in the Q&A."
     },
     {
       "code": "BOTTOM-RIGHT-DM-HELLO-1",
@@ -272,7 +272,7 @@ window.ROOM_KIT_SETTINGS = {
       "code": "TOP-RIGHT-MESSAGE-1",
       "at": "0:21:58",
       "until": "0:22:21",
-      "text": "What's YOUR why? 💭\nRetire your parents? Travel wherever you want? Finally get the dream car?\nPut it in the Q&A!"
+      "text": "What's YOUR why, {NAME}? 💭\nRetire your parents? Travel wherever you want? Finally get the dream car?\nPut it in the Q&A!"
     },
     {
       "code": "BOTTOM-RIGHT-DM-HELLO-1",
@@ -290,7 +290,7 @@ window.ROOM_KIT_SETTINGS = {
       "code": "TOP-RIGHT-MESSAGE-1",
       "at": "0:23:58",
       "until": "0:24:21",
-      "text": "Trade the prop firm's money, not yours 💰\nPass the small tryout and you keep 80 to 90% of the profit you make."
+      "text": "{NAME}, you trade the prop firm's money, not yours 💰\nPass the small tryout and you keep 80 to 90% of the profit you make."
     },
     {
       "code": "BOTTOM-RIGHT-DM-HELLO-1",
@@ -308,7 +308,7 @@ window.ROOM_KIT_SETTINGS = {
       "code": "BOTTOM-RIGHT-DM-HELLO-1",
       "at": "0:26:06",
       "until": "0:26:30",
-      "text": "Now you're probably thinking, \"why would they give me that chance?\" 🤔\nSimple math. Most people fail the tryout. Your only job is to be one of the few who pass."
+      "text": "{NAME}, you're probably thinking, \"why would they give me that chance?\" 🤔\nSimple math. Most people fail the tryout. Your only job is to be one of the few who pass."
     },
     {
       "code": "TOP-RIGHT-MESSAGE-1",
@@ -385,7 +385,7 @@ window.ROOM_KIT_SETTINGS = {
       "code": "BOTTOM-RIGHT-DM-HELLO-1",
       "at": "0:34:52",
       "until": "0:35:15",
-      "text": "So again, question #1.. does it work?\n✅ My account\n✅ My broker\n✅ Tim\n✅ Cooper\nSay it with me in the Q&A: YES!"
+      "text": "{NAME}, so again, question #1.. does it work?\n✅ My account\n✅ My broker\n✅ Tim\n✅ Cooper\nSay it with me in the Q&A: YES!"
     },
     {
       "code": "RIGHT-PANEL-STEP-2",
@@ -397,7 +397,7 @@ window.ROOM_KIT_SETTINGS = {
       "code": "TOP-RIGHT-MESSAGE-1",
       "at": "0:36:09",
       "until": "0:36:33",
-      "text": "The TRAP. The FLIP. The GO ✍️ That's the whole pattern.\nWant to see it on a real chart? Spam YES in the Q&A!"
+      "text": "The TRAP. The FLIP. The GO ✍️ That's the whole pattern.\nWant to see it on a real chart, {NAME}? Spam YES in the Q&A!"
     },
     {
       "code": "TOP-BANNER-STEPS-1",
@@ -420,7 +420,7 @@ window.ROOM_KIT_SETTINGS = {
       "code": "BOTTOM-RIGHT-DM-HELLO-1",
       "at": "0:38:56",
       "until": "0:39:19",
-      "text": "This one is on a demo account, okay? Zero risk 📝\nThat's exactly how I want you to practice it, {NAME}."
+      "text": "{NAME}, this one is on a demo account, okay? Zero risk 📝\nThat's exactly how I want you to practice it."
     },
     {
       "code": "TOP-RIGHT-MESSAGE-1",
@@ -432,7 +432,7 @@ window.ROOM_KIT_SETTINGS = {
       "code": "BOTTOM-RIGHT-DM-HELLO-1",
       "at": "0:40:26",
       "until": "0:40:48",
-      "text": "Do you have to be smart for this? Nope. Trust me 😂\nDiscipline beats intelligence every single time."
+      "text": "Do you have to be smart for this, {NAME}? Nope. Trust me 😂\nDiscipline beats intelligence every single time."
     },
     {
       "code": "TOP-RIGHT-MESSAGE-1",
@@ -455,7 +455,7 @@ window.ROOM_KIT_SETTINGS = {
       "code": "BOTTOM-RIGHT-DM-HELLO-1",
       "at": "0:43:58",
       "until": "0:44:25",
-      "text": "Did that chart feel like a LOT? 😅\nI get it. My brand new indicators mark it all out for you guys.\nWant to see it? Type YES in the Q&A!"
+      "text": "Did that chart feel like a LOT, {NAME}? 😅\nI get it. My brand new indicators mark it all out for you guys.\nWant to see it? Type YES in the Q&A!"
     },
     {
       "code": "TOP-RIGHT-MESSAGE-1",
@@ -467,7 +467,7 @@ window.ROOM_KIT_SETTINGS = {
       "code": "BOTTOM-RIGHT-DM-HELLO-1",
       "at": "0:46:00",
       "until": "0:46:24",
-      "text": "Click a couple buttons and boom, it's all there 👀\nIf I had this when I was a beginner, {NAME}, it would've changed my life."
+      "text": "Click a couple buttons, {NAME}, and boom, it's all there 👀\nIf I had this when I was a beginner, it would've changed my life."
     },
     {
       "code": "TOP-RIGHT-MESSAGE-1",
@@ -491,7 +491,7 @@ window.ROOM_KIT_SETTINGS = {
       "code": "BOTTOM-RIGHT-DM-HELLO-1",
       "at": "0:48:18",
       "until": "0:48:41",
-      "text": "Question #2.. can YOU do it?\n✅ Tim was able to\n✅ I was able to\nSo why not you? Type WHY NOT ME in the Q&A!"
+      "text": "{NAME}, question #2.. can YOU do it?\n✅ Tim was able to\n✅ I was able to\nSo why not you? Type WHY NOT ME in the Q&A!"
     },
     {
       "code": "RIGHT-PANEL-STEP-3",
@@ -515,7 +515,7 @@ window.ROOM_KIT_SETTINGS = {
       "code": "TOP-RIGHT-MESSAGE-1",
       "at": "0:50:34",
       "until": "0:50:57",
-      "text": "Rapid-fire round ⏱️\nGot a question of your own? Drop it in the Q&A and the team will get right to you."
+      "text": "Rapid-fire round ⏱️\nGot a question of your own, {NAME}? Drop it in the Q&A and the team will get right to you."
     },
     {
       "code": "BOTTOM-RIGHT-DM-HELLO-1",
@@ -563,7 +563,7 @@ window.ROOM_KIT_SETTINGS = {
       "code": "TOP-RIGHT-MESSAGE-1",
       "at": "0:55:44",
       "until": "0:56:06",
-      "text": "3 for 3! 🙌\n✅ It works\n✅ You can do it\n✅ It's worth doing\nAgree? Spam those yeses in the Q&A!"
+      "text": "3 for 3, {NAME}! 🙌\n✅ It works\n✅ You can do it\n✅ It's worth doing\nAgree? Spam those yeses in the Q&A!"
     },
     {
       "code": "BOTTOM-RIGHT-DM-HELLO-1",
@@ -610,7 +610,7 @@ window.ROOM_KIT_SETTINGS = {
       "code": "TOP-RIGHT-MESSAGE-1",
       "at": "1:00:22",
       "until": "1:00:44",
-      "text": "Remember the indicators from the chart? 🎯\nYou get them. All brand new and built on this exact system."
+      "text": "Remember the indicators from the chart, {NAME}? 🎯\nYou get them. All brand new and built on this exact system."
     },
     {
       "code": "BOTTOM-RIGHT-DM-HELLO-1",
@@ -628,7 +628,7 @@ window.ROOM_KIT_SETTINGS = {
       "code": "BOTTOM-RIGHT-DM-HELLO-1",
       "at": "1:03:10",
       "until": "1:03:34",
-      "text": "Take a bad trade? Awesome. Post it 💬\nA coach tells you exactly what went wrong. No YouTube video can do that for you."
+      "text": "Take a bad trade, {NAME}? Awesome. Post it 💬\nA coach tells you exactly what went wrong. No YouTube video can do that for you."
     },
     {
       "code": "TOP-RIGHT-MESSAGE-1",
@@ -640,13 +640,13 @@ window.ROOM_KIT_SETTINGS = {
       "code": "BOTTOM-RIGHT-DM-HELLO-1",
       "at": "1:05:25",
       "until": "1:05:47",
-      "text": "$8,285 in total value. Is that what you're paying today? Nope 👀\nYour real price is coming up, {NAME}."
+      "text": "$8,285 in total value, {NAME}. Is that what you're paying today? Nope 👀\nYour real price is coming up."
     },
     {
       "code": "TOP-RIGHT-MESSAGE-1",
       "at": "1:06:44",
       "until": "1:07:02",
-      "text": "Remember your dream number? 💭\nTJR lost $112,000 learning this the hard way. What would it be worth to skip that part?"
+      "text": "Remember your dream number, {NAME}? 💭\nTJR lost $112,000 learning this the hard way. What would it be worth to skip that part?"
     },
     {
       "code": "BOTTOM-RIGHT-DM-HELLO-1",
@@ -688,7 +688,7 @@ window.ROOM_KIT_SETTINGS = {
       "code": "TOP-RIGHT-MESSAGE-1",
       "at": "1:11:21",
       "until": "1:11:43",
-      "text": "Is that fair? Type YES in the Q&A! 🛡️\nThe risk is on TJR's side of the table, not yours."
+      "text": "Is that fair, {NAME}? Type YES in the Q&A! 🛡️\nThe risk is on TJR's side of the table, not yours."
     },
     {
       "code": "BOTTOM-RIGHT-DM-HELLO-1",
@@ -718,7 +718,7 @@ window.ROOM_KIT_SETTINGS = {
       "code": "BOTTOM-RIGHT-DM-HELLO-1",
       "at": "1:14:30",
       "until": "1:14:54",
-      "text": "You take a $500 payout. You hop on a quick interview with me.\nAnd guess what? I give you ANOTHER $500 💸 That's the match."
+      "text": "You take a $500 payout, {NAME}. You hop on a quick interview with me.\nAnd guess what? I give you ANOTHER $500 💸 That's the match."
     },
     {
       "code": "RIGHT-PANEL-BONUS-3",
@@ -760,13 +760,13 @@ window.ROOM_KIT_SETTINGS = {
       "code": "TOP-RIGHT-MESSAGE-1",
       "at": "1:18:30",
       "until": "1:18:53",
-      "text": "Pass an account or take a payout and you could end up on TJR's story 📸\nIn front of over 2 MILLION followers."
+      "text": "Pass an account or take a payout, {NAME}, and you could end up on TJR's story 📸\nIn front of over 2 MILLION followers."
     },
     {
       "code": "BOTTOM-RIGHT-DM-HELLO-1",
       "at": "1:19:57",
       "until": "1:20:19",
-      "text": "All 6 bonuses. $4,491 in value.\nYours FREE when you guys join during this session ⚡ Money loves speed."
+      "text": "All 6 bonuses, {NAME}. $4,491 in value.\nYours FREE when you guys join during this session ⚡ Money loves speed."
     },
     {
       "code": "TOP-RIGHT-MESSAGE-1",
@@ -807,7 +807,7 @@ window.ROOM_KIT_SETTINGS = {
       "code": "TOP-RIGHT-MESSAGE-1",
       "at": "1:23:58",
       "until": "1:24:14",
-      "text": "Is the page loading for you?\nPut a 1 in the Q&A 👇\n>> https://www.tjrtrades.com/save"
+      "text": "{NAME}, is the page loading for you?\nPut a 1 in the Q&A 👇\n>> https://www.tjrtrades.com/save"
     },
     {
       "code": "OFFER-CARD-1",
@@ -869,7 +869,7 @@ window.ROOM_KIT_SETTINGS = {
       "code": "TOP-RIGHT-MESSAGE-1",
       "at": "1:29:38",
       "until": "1:30:12",
-      "text": "🎉 Caleb in North Dakota, Drew, Grant, Isaac, Camilo, Sean, Steven, Maria, Tony, Vincent and William are IN!\nJoin them here\n>> https://www.tjrtrades.com/save"
+      "text": "🎉 Caleb in North Dakota, Drew, Grant, Isaac, Camilo, Sean, Steven, Maria, Tony, Vincent and William are IN!\nJoin them here, {NAME}\n>> https://www.tjrtrades.com/save"
     },
     {
       "code": "RIGHT-PANEL-REASONS-1",
@@ -979,7 +979,7 @@ window.ROOM_KIT_SETTINGS = {
       "code": "BOTTOM-RIGHT-DM-LINK-2",
       "at": "1:40:20",
       "until": "1:40:56",
-      "text": "Blown accounts before? Same here 😤\nAnd that's good. You already have the lessons.\nNow learn from coaches who've blown a lot more than you have:\n>> https://www.tjrtrades.com/save"
+      "text": "Blown accounts before, {NAME}? Same here 😤\nAnd that's good. You already have the lessons.\nNow learn from coaches who've blown a lot more than you have:\n>> https://www.tjrtrades.com/save"
     },
     {
       "code": "RIGHT-PANEL-DEADLINE-4",
@@ -997,7 +997,7 @@ window.ROOM_KIT_SETTINGS = {
       "code": "BOTTOM-RIGHT-DM-LINK-2",
       "at": "1:42:26",
       "until": "1:42:53",
-      "text": "Nobody was there for me when I was struggling, {NAME} 💔\nThat's literally the whole reason I built this.\nI want to be there for YOU:\n>> https://www.tjrtrades.com/save"
+      "text": "{NAME}, nobody was there for me when I was struggling 💔\nThat's literally the whole reason I built this.\nI want to be there for YOU:\n>> https://www.tjrtrades.com/save"
     },
     {
       "code": "OFFER-CARD-1",
@@ -1038,7 +1038,7 @@ window.ROOM_KIT_SETTINGS = {
       "code": "TOP-RIGHT-MESSAGE-1",
       "at": "1:46:23",
       "until": "1:46:50",
-      "text": "Water break 💧 Hear it from the members in their own words.\nAlready know this is for you? You don't have to wait for TJR\n>> https://www.tjrtrades.com/save"
+      "text": "Water break 💧 Hear it from the members in their own words.\nAlready know this is for you, {NAME}? You don't have to wait for TJR\n>> https://www.tjrtrades.com/save"
     },
     {
       "code": "BOTTOM-RIGHT-SPOTS-2",
@@ -1067,7 +1067,7 @@ window.ROOM_KIT_SETTINGS = {
       "code": "BOTTOM-RIGHT-DM-LINK-2",
       "at": "1:49:10",
       "until": "1:49:45",
-      "text": "🎉 Jace, Hayden in Canada, Aiden, Chandler, Derek and Pedro in the UK are IN! Awesome. That blow horn is your sign 📯\nJoin them:\n>> https://www.tjrtrades.com/save"
+      "text": "🎉 Jace, Hayden in Canada, Aiden, Chandler, Derek and Pedro in the UK are IN! Awesome. That blow horn is your sign, {NAME} 📯\nJoin them:\n>> https://www.tjrtrades.com/save"
     },
     {
       "code": "TOP-BANNER-CHECKS-1",
@@ -1097,7 +1097,7 @@ window.ROOM_KIT_SETTINGS = {
       "code": "BOTTOM-RIGHT-DM-LINK-2",
       "at": "1:52:36",
       "until": "1:52:58",
-      "text": "✅ The training? You keep it for LIFE\n✅ Your access? The second you're in\n✅ The time? About an hour a morning\nSimple as that. Get started here:\n>> https://www.tjrtrades.com/save"
+      "text": "✅ The training, {NAME}? You keep it for LIFE\n✅ Your access? The second you're in\n✅ The time? About an hour a morning\nSimple as that. Get started here:\n>> https://www.tjrtrades.com/save"
     },
     {
       "code": "OFFER-CARD-2",
@@ -1144,7 +1144,7 @@ window.ROOM_KIT_SETTINGS = {
       "code": "BOTTOM-RIGHT-DM-LINK-2",
       "at": "1:55:49",
       "until": "1:56:16",
-      "text": "Indicators that mark the chart. TJR AI 24/7. Your 1st or next funded on me 🔥\nWho else is doing that for you guys? Come join us:\n>> https://www.tjrtrades.com/save"
+      "text": "Indicators that mark the chart. TJR AI 24/7. Your 1st or next funded on me 🔥\nWho else is doing that for you, {NAME}? Come join us:\n>> https://www.tjrtrades.com/save"
     },
     {
       "code": "TOP-RIGHT-SPOTS-3",
@@ -1193,7 +1193,7 @@ window.ROOM_KIT_SETTINGS = {
       "code": "BOTTOM-RIGHT-DM-LINK-2",
       "at": "1:59:50",
       "until": "2:00:13",
-      "text": "The videos. The backtesting. The tryout. The payout 🤝\nMy coaches walk you guys through every single step, okay? Come join us, {NAME}:\n>> https://www.tjrtrades.com/save"
+      "text": "The videos. The backtesting. The tryout. The payout 🤝\nMy coaches walk you through every single step, {NAME}, okay? Come join us:\n>> https://www.tjrtrades.com/save"
     },
     {
       "code": "RIGHT-PANEL-OFFER-1",
@@ -1277,7 +1277,7 @@ window.ROOM_KIT_SETTINGS = {
       "code": "TOP-RIGHT-MESSAGE-1",
       "at": "2:07:21",
       "until": "2:07:40",
-      "text": "What would YOU tell yourself 5 years from now? ⏳ \"Start today.\"\nThe best time was yesterday.\nThe second best time is right here\n>> https://www.tjrtrades.com/save"
+      "text": "What would YOU tell yourself 5 years from now, {NAME}? ⏳ \"Start today.\"\nThe best time was yesterday.\nThe second best time is right here\n>> https://www.tjrtrades.com/save"
     },
     {
       "code": "TOP-BANNER-DEADLINE-1",
@@ -1332,7 +1332,7 @@ window.ROOM_KIT_SETTINGS = {
       "code": "BOTTOM-RIGHT-DM-LINK-2",
       "at": "2:12:10",
       "until": "2:12:44",
-      "text": "You showed up today when most people never do 👏\nIf you see that in yourself, {NAME}, trust me, don't stop here:\n>> https://www.tjrtrades.com/save"
+      "text": "You showed up today when most people never do, {NAME} 👏\nIf you see that in yourself, trust me, don't stop here:\n>> https://www.tjrtrades.com/save"
     },
     {
       "code": "OFFER-CARD-1",
@@ -1349,7 +1349,7 @@ window.ROOM_KIT_SETTINGS = {
       "code": "BOTTOM-RIGHT-DM-LINK-2",
       "at": "2:14:21",
       "until": "2:14:57",
-      "text": "About 10 MINUTES to go ❤️\nI built this for the version of me who was losing every single day.\nLet me help you guys get started:\n>> https://www.tjrtrades.com/save"
+      "text": "About 10 MINUTES to go ❤️\nI built this for the version of me who was losing every single day.\nLet me help you get started, {NAME}:\n>> https://www.tjrtrades.com/save"
     },
     {
       "code": "BOTTOM-RIGHT-SPOTS-3",
@@ -1403,7 +1403,7 @@ window.ROOM_KIT_SETTINGS = {
       "code": "TOP-RIGHT-MESSAGE-1",
       "at": "2:21:52",
       "until": "2:22:26",
-      "text": "WORKSHOP CLOSING! Here's everything you get for $997 🎁\n✅ The full TJR Trading Academy\n✅ The 6-Month Guarantee\n✅ All 6 Fast-Action Bonuses ($4,491 in value, FREE)\n>> https://www.tjrtrades.com/save"
+      "text": "WORKSHOP CLOSING, {NAME}! Here's everything you get for $997 🎁\n✅ The full TJR Trading Academy\n✅ The 6-Month Guarantee\n✅ All 6 Fast-Action Bonuses ($4,491 in value, FREE)\n>> https://www.tjrtrades.com/save"
     },
     {
       "code": "OFFER-CARD-2",
@@ -1414,7 +1414,7 @@ window.ROOM_KIT_SETTINGS = {
       "code": "TOP-RIGHT-MESSAGE-1",
       "at": "2:23:00",
       "until": "2:23:34",
-      "text": "LAST CALL: Thank you for locking in with us today ❤️\nWe really hope you join us. Here's your link\n>> https://www.tjrtrades.com/save"
+      "text": "LAST CALL, {NAME}! Thank you for locking in with us today ❤️\nWe really hope you join us. Here's your link\n>> https://www.tjrtrades.com/save"
     }
   ],
 

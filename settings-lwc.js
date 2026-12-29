@@ -58,8 +58,8 @@ window.ROOM_KIT_SETTINGS = {
   /* THE CLOCK. Times are minutes into the webinar video */
   clock: {
     open: '1:14:12',
-    close: '2:19:12',
-    timerEnd: '2:19:12',
+    close: '2:19:10',
+    timerEnd: '2:19:04',
     showUnder: '60:00',
     read: function () {
       if (typeof window.__ZM_VIDEO_SEC === 'function') return window.__ZM_VIDEO_SEC();
@@ -111,7 +111,7 @@ window.ROOM_KIT_SETTINGS = {
       "code": "TOP-RIGHT-MESSAGE-1",
       "at": "0:01:25",
       "until": "0:01:49",
-      "text": "Welcome to the AI Value Investing Workshop with Darold Trinh! 🎉\nQuick sound check 🔊\nCan you hear him OK? Type YES in the Q&A!"
+      "text": "Welcome to the AI Value Investing Workshop with Darold Trinh! 🎉\nQuick sound check 🔊\nCan you hear him OK, {NAME}? Type YES in the Q&A!"
     },
     {
       "code": "BOTTOM-RIGHT-DM-HELLO-1",
@@ -123,7 +123,7 @@ window.ROOM_KIT_SETTINGS = {
       "code": "TOP-RIGHT-MESSAGE-1",
       "at": "0:03:03",
       "until": "0:03:28",
-      "text": "A screenshot is easy to fake these days 👀\nSo Darold opens the actual software on his screen in a few minutes. You'll watch it work."
+      "text": "A screenshot is easy to fake these days, {NAME} 👀\nSo Darold opens the actual software on his screen in a few minutes. You'll watch it work."
     },
     {
       "code": "BOTTOM-RIGHT-DM-HELLO-1",
@@ -164,7 +164,7 @@ window.ROOM_KIT_SETTINGS = {
       "code": "BOTTOM-RIGHT-DM-HELLO-1",
       "at": "0:06:35",
       "until": "0:07:00",
-      "text": "2 gifts inside, and every ticket is a WINNER 🎟️\nStay with me to the very end and I activate yours.\nStaying? Type YES in the Q&A!"
+      "text": "{NAME}, there are 2 gifts inside, and every ticket is a WINNER 🎟️\nStay with me to the very end and I activate yours.\nStaying? Type YES in the Q&A!"
     },
     {
       "code": "TOP-RIGHT-MESSAGE-1",
@@ -176,7 +176,7 @@ window.ROOM_KIT_SETTINGS = {
       "code": "BOTTOM-RIGHT-DM-HELLO-1",
       "at": "0:08:09",
       "until": "0:08:31",
-      "text": "Start as small as you want 🌱\nEven in practice mode with $0. Minutes a week, from anywhere on earth."
+      "text": "Start as small as you want, {NAME} 🌱\nEven in practice mode with $0. Minutes a week, from anywhere on earth."
     },
     {
       "code": "RIGHT-PANEL-NO-NEED-1",
@@ -188,7 +188,7 @@ window.ROOM_KIT_SETTINGS = {
       "code": "TOP-RIGHT-MESSAGE-1",
       "at": "0:09:20",
       "until": "0:09:40",
-      "text": "Want to see how $500 became over $1 million? Type YES in the Q&A! 👀"
+      "text": "{NAME}, want to see how $500 became over $1 million? Type YES in the Q&A! 👀"
     },
     {
       "code": "BOTTOM-RIGHT-DM-HELLO-1",
@@ -212,7 +212,7 @@ window.ROOM_KIT_SETTINGS = {
       "code": "TOP-RIGHT-MESSAGE-1",
       "at": "0:12:21",
       "until": "0:12:46",
-      "text": "Over $100,000 gone in ONE week 😳\nYears of savings from night shifts as a PA.\nEver had a loss that really hurt? Type ME in the Q&A."
+      "text": "Over $100,000 gone in ONE week 😳\nYears of savings from night shifts as a PA.\nEver had a loss that really hurt, {NAME}? Type ME in the Q&A."
     },
     {
       "code": "BOTTOM-RIGHT-DM-HELLO-1",
@@ -236,7 +236,7 @@ window.ROOM_KIT_SETTINGS = {
       "code": "BOTTOM-RIGHT-DM-HELLO-1",
       "at": "0:14:34",
       "until": "0:14:58",
-      "text": "The biggest firms on Wall Street pour billions into this kind of AI 🤖\nSo I built one regular people can use. It's called MarketDash."
+      "text": "{NAME}, the biggest firms on Wall Street pour billions into this kind of AI 🤖\nSo I built one regular people can use. It's called MarketDash."
     },
     {
       "code": "TOP-RIGHT-MESSAGE-1",
@@ -313,7 +313,7 @@ window.ROOM_KIT_SETTINGS = {
       "code": "BOTTOM-RIGHT-DM-HELLO-1",
       "at": "0:23:07",
       "until": "0:23:27",
-      "text": "Want to watch AI find an undervalued stock, {NAME}?\nType YES in the Q&A! 👀"
+      "text": "{NAME}, want to watch AI find an undervalued stock?\nType YES in the Q&A! 👀"
     },
     {
       "code": "TOP-RIGHT-MESSAGE-1",
@@ -337,7 +337,7 @@ window.ROOM_KIT_SETTINGS = {
       "code": "BOTTOM-RIGHT-DM-HELLO-1",
       "at": "0:26:11",
       "until": "0:26:31",
-      "text": "Hours of research.. done in a couple of minutes ☕ That was Step #1."
+      "text": "{NAME}, hours of research.. done in a couple of minutes ☕ That was Step #1."
     },
     {
       "code": "TOP-RIGHT-MESSAGE-1",
@@ -349,7 +349,7 @@ window.ROOM_KIT_SETTINGS = {
       "code": "BOTTOM-RIGHT-DM-HELLO-1",
       "at": "0:27:56",
       "until": "0:28:20",
-      "text": "Question #1.. does it work?\n✅ 100 years of value investing\n✅ My account\n✅ Real people having success with it\nAgree? Type YES in the Q&A!"
+      "text": "{NAME}, question #1.. does it work?\n✅ 100 years of value investing\n✅ My account\n✅ Real people having success with it\nAgree? Type YES in the Q&A!"
     },
     {
       "code": "RIGHT-PANEL-STEP-2",
@@ -367,7 +367,7 @@ window.ROOM_KIT_SETTINGS = {
       "code": "BOTTOM-RIGHT-DM-HELLO-1",
       "at": "0:29:26",
       "until": "0:29:45",
-      "text": "You approve every move 🔒 The AI never touches your money."
+      "text": "You approve every move, {NAME} 🔒 The AI never touches your money."
     },
     {
       "code": "TOP-RIGHT-MESSAGE-1",
@@ -396,7 +396,7 @@ window.ROOM_KIT_SETTINGS = {
       "code": "BOTTOM-RIGHT-DM-HELLO-1",
       "at": "0:32:35",
       "until": "0:32:58",
-      "text": "Never bought a stock in your life?\nThis was built for you FIRST, {NAME} 💛"
+      "text": "{NAME}, never bought a stock in your life?\nThis was built for you FIRST 💛"
     },
     {
       "code": "TOP-RIGHT-MESSAGE-1",
@@ -408,7 +408,7 @@ window.ROOM_KIT_SETTINGS = {
       "code": "BOTTOM-RIGHT-DM-HELLO-1",
       "at": "0:33:54",
       "until": "0:34:15",
-      "text": "ZERO experience. No finance background. This is Wendy 🎤\nListen for the part that sounds like you."
+      "text": "ZERO experience. No finance background. This is Wendy 🎤\nListen for the part that sounds like you, {NAME}."
     },
     {
       "code": "TOP-RIGHT-MESSAGE-1",
@@ -420,7 +420,7 @@ window.ROOM_KIT_SETTINGS = {
       "code": "BOTTOM-RIGHT-DM-HELLO-1",
       "at": "0:35:30",
       "until": "0:35:51",
-      "text": "Start with paper trading 📝\nZero risk while you learn. That's how Wendy built her confidence."
+      "text": "Start with paper trading, {NAME} 📝\nZero risk while you learn. That's how Wendy built her confidence."
     },
     {
       "code": "TOP-RIGHT-MESSAGE-1",
@@ -450,7 +450,7 @@ window.ROOM_KIT_SETTINGS = {
       "code": "BOTTOM-RIGHT-DM-HELLO-1",
       "at": "0:39:13",
       "until": "0:39:34",
-      "text": "Question #2.. could YOU do it?\n✅ Any age\n✅ Any country\n✅ AI does about 90% of the work\nAgree? Type YES in the Q&A!"
+      "text": "{NAME}, question #2.. could YOU do it?\n✅ Any age\n✅ Any country\n✅ AI does about 90% of the work\nAgree? Type YES in the Q&A!"
     },
     {
       "code": "RIGHT-PANEL-STEP-3",
@@ -474,7 +474,7 @@ window.ROOM_KIT_SETTINGS = {
       "code": "TOP-RIGHT-MESSAGE-1",
       "at": "0:41:51",
       "until": "0:42:10",
-      "text": "You have a money tree with 10 apples 🍎\nDo you eat them.. or plant them? Watch what happens by year 3."
+      "text": "You have a money tree with 10 apples, {NAME} 🍎\nDo you eat them.. or plant them? Watch what happens by year 3."
     },
     {
       "code": "BOTTOM-RIGHT-DM-HELLO-1",
@@ -528,7 +528,7 @@ window.ROOM_KIT_SETTINGS = {
       "code": "BOTTOM-RIGHT-DM-HELLO-1",
       "at": "0:48:20",
       "until": "0:48:42",
-      "text": "Want to hear from somebody who took these same 3 steps and scaled it? 🎤\nType YES in the Q&A!"
+      "text": "{NAME}, want to hear from somebody who took these same 3 steps and scaled it? 🎤\nType YES in the Q&A!"
     },
     {
       "code": "TOP-RIGHT-MESSAGE-1",
@@ -540,7 +540,7 @@ window.ROOM_KIT_SETTINGS = {
       "code": "BOTTOM-RIGHT-DM-HELLO-1",
       "at": "0:50:26",
       "until": "0:50:46",
-      "text": "You don't have to be gifted. You just need a SYSTEM 🔑 That's Mike."
+      "text": "You don't have to be gifted, {NAME}. You just need a SYSTEM 🔑 That's Mike."
     },
     {
       "code": "TOP-RIGHT-MESSAGE-1",
@@ -570,7 +570,7 @@ window.ROOM_KIT_SETTINGS = {
       "code": "BOTTOM-RIGHT-DM-HELLO-1",
       "at": "0:54:22",
       "until": "0:54:44",
-      "text": "3 for 3! 🙌\n✅ It works\n✅ You could do it\n✅ It's worth doing\nAgree? Type YES in the Q&A!"
+      "text": "3 for 3, {NAME}! 🙌\n✅ It works\n✅ You could do it\n✅ It's worth doing\nAgree? Type YES in the Q&A!"
     },
     {
       "code": "TOP-RIGHT-MESSAGE-1",
@@ -587,7 +587,7 @@ window.ROOM_KIT_SETTINGS = {
       "code": "BOTTOM-RIGHT-DM-HELLO-1",
       "at": "0:56:24",
       "until": "0:56:48",
-      "text": "You're holding a treasure map right now 🗺️\nBut a map is not a shovel. I'm about to show you where to get one."
+      "text": "You're holding a treasure map right now, {NAME} 🗺️\nBut a map is not a shovel. I'm about to show you where to get one."
     },
     {
       "code": "RIGHT-PANEL-DONT-GO-1",
@@ -605,7 +605,7 @@ window.ROOM_KIT_SETTINGS = {
       "code": "BOTTOM-RIGHT-DM-HELLO-1",
       "at": "0:57:54",
       "until": "0:58:14",
-      "text": "This is what every member you saw today has, {NAME} 🔥\nThe AI Trading Academy."
+      "text": "{NAME}, this is what every member you saw today has 🔥\nThe AI Trading Academy."
     },
     {
       "code": "TOP-RIGHT-MESSAGE-1",
@@ -617,7 +617,7 @@ window.ROOM_KIT_SETTINGS = {
       "code": "BOTTOM-RIGHT-DM-HELLO-1",
       "at": "0:59:26",
       "until": "0:59:46",
-      "text": "The AI you watched me use today.. FREE for 6 months when you join 🤖"
+      "text": "{NAME}, the AI you watched me use today.. FREE for 6 months when you join 🤖"
     },
     {
       "code": "TOP-RIGHT-MESSAGE-1",
@@ -629,7 +629,7 @@ window.ROOM_KIT_SETTINGS = {
       "code": "BOTTOM-RIGHT-DM-HELLO-1",
       "at": "1:00:46",
       "until": "1:01:09",
-      "text": "Your first 7 days, built by a real person just for you 🗓️\nOur team has time set aside TOMORROW to make yours."
+      "text": "Your first 7 days, {NAME}, built by a real person just for you 🗓️\nOur team has time set aside TOMORROW to make yours."
     },
     {
       "code": "TOP-RIGHT-MESSAGE-1",
@@ -641,7 +641,7 @@ window.ROOM_KIT_SETTINGS = {
       "code": "BOTTOM-RIGHT-DM-HELLO-1",
       "at": "1:02:08",
       "until": "1:02:31",
-      "text": "Stuck on a stock? Bring it to the call 🤝\nOur top coaches look at it with you, twice a week."
+      "text": "Stuck on a stock, {NAME}? Bring it to the call 🤝\nOur top coaches look at it with you, twice a week."
     },
     {
       "code": "TOP-RIGHT-MESSAGE-1",
@@ -653,19 +653,19 @@ window.ROOM_KIT_SETTINGS = {
       "code": "BOTTOM-RIGHT-DM-HELLO-1",
       "at": "1:04:11",
       "until": "1:04:32",
-      "text": "Would $12,000 be worth it if it made you back $100,000? 🤔\n(A question, not a promise.)\nType YES in the Q&A!"
+      "text": "{NAME}, would $12,000 be worth it if it made you back $100,000? 🤔\n(A question, not a promise.)\nType YES in the Q&A!"
     },
     {
       "code": "TOP-RIGHT-MESSAGE-1",
       "at": "1:04:37",
       "until": "1:04:55",
-      "text": "$12,279 in total value, {NAME}.. and you're not paying anywhere NEAR that 👀"
+      "text": "$12,279 in total value.. and you're not paying anywhere NEAR that 👀"
     },
     {
       "code": "BOTTOM-RIGHT-DM-HELLO-1",
       "at": "1:05:18",
       "until": "1:05:38",
-      "text": "$5,000 OFF 🎉\nIt's $6,000 on our website, {NAME}. You get everything for $995."
+      "text": "$5,000 OFF, {NAME} 🎉\nIt's $6,000 on our website. You get everything for $995."
     },
     {
       "code": "TOP-RIGHT-MESSAGE-1",
@@ -683,7 +683,7 @@ window.ROOM_KIT_SETTINGS = {
       "code": "BOTTOM-RIGHT-DM-HELLO-1",
       "at": "1:06:54",
       "until": "1:07:18",
-      "text": "One trade a month for 3 months 🛡️\nIf it still hasn't worked for you, you get 100% back. The risk is on me."
+      "text": "One trade a month for 3 months, {NAME} 🛡️\nIf it still hasn't worked for you, you get 100% back. The risk is on me."
     },
     {
       "code": "RIGHT-PANEL-BONUS-1",
@@ -749,7 +749,7 @@ window.ROOM_KIT_SETTINGS = {
       "code": "TOP-RIGHT-MESSAGE-1",
       "at": "1:13:52",
       "until": "1:14:10",
-      "text": "🎟️ Your Golden Ticket is officially ACTIVATED!\nJoin today and it upgrades to the PREMIUM prize."
+      "text": "🎟️ Your Golden Ticket is officially ACTIVATED, {NAME}!\nJoin today and it upgrades to the PREMIUM prize."
     },
     {
       "code": "RIGHT-PANEL-OPEN-1",
@@ -772,7 +772,7 @@ window.ROOM_KIT_SETTINGS = {
       "code": "TOP-RIGHT-MESSAGE-1",
       "at": "1:15:12",
       "until": "1:15:51",
-      "text": "Is the page loading for you?\nType 1 in the Q&A 👇\n>> https://longwealthcapital.com/go"
+      "text": "{NAME}, is the page loading for you?\nType 1 in the Q&A 👇\n>> https://longwealthcapital.com/go"
     },
     {
       "code": "OFFER-CARD-1",
@@ -839,7 +839,7 @@ window.ROOM_KIT_SETTINGS = {
       "code": "TOP-RIGHT-MESSAGE-1",
       "at": "1:21:40",
       "until": "1:22:14",
-      "text": "Zero experience? That's actually BETTER 💡\nYou have no bad habits to unlearn.\nStart here\n>> https://longwealthcapital.com/go"
+      "text": "Zero experience, {NAME}? That's actually BETTER 💡\nYou have no bad habits to unlearn.\nStart here\n>> https://longwealthcapital.com/go"
     },
     {
       "code": "RIGHT-PANEL-JOIN-1",
@@ -857,7 +857,7 @@ window.ROOM_KIT_SETTINGS = {
       "code": "BOTTOM-RIGHT-DM-LINK-2",
       "at": "1:23:34",
       "until": "1:24:08",
-      "text": "Listen to what they keep coming back to, {NAME} 🤝\nThe calls. The coaches. The community.\nI want that for you too:\n>> https://longwealthcapital.com/go"
+      "text": "{NAME}, listen to what they keep coming back to 🤝\nThe calls. The coaches. The community.\nI want that for you too:\n>> https://longwealthcapital.com/go"
     },
     {
       "code": "OFFER-CARD-2",
@@ -983,7 +983,7 @@ window.ROOM_KIT_SETTINGS = {
       "code": "TOP-RIGHT-MESSAGE-1",
       "at": "1:34:34",
       "until": "1:35:18",
-      "text": "Your custom 7-day plan gets built TOMORROW 🗓️\nJoin today so the team can start on yours\n>> https://longwealthcapital.com/go"
+      "text": "{NAME}, your custom 7-day plan gets built TOMORROW 🗓️\nJoin today so the team can start on yours\n>> https://longwealthcapital.com/go"
     },
     {
       "code": "BOTTOM-RIGHT-DM-DEADLINE-2",
@@ -1066,7 +1066,7 @@ window.ROOM_KIT_SETTINGS = {
       "code": "TOP-RIGHT-MESSAGE-1",
       "at": "1:42:46",
       "until": "1:43:13",
-      "text": "Bring ANY stock you're curious about to the call 📈\nA coach looks at the chart with you.\nGet them in your corner\n>> https://longwealthcapital.com/go"
+      "text": "{NAME}, bring ANY stock you're curious about to the call 📈\nA coach looks at the chart with you.\nGet them in your corner\n>> https://longwealthcapital.com/go"
     },
     {
       "code": "BOTTOM-RIGHT-SPOTS-4",
@@ -1089,7 +1089,7 @@ window.ROOM_KIT_SETTINGS = {
       "code": "BOTTOM-RIGHT-DM-LINK-2",
       "at": "1:45:16",
       "until": "1:45:30",
-      "text": "Sitting on a fence starts to hurt after a while 😄\nLet's get you off of it, {NAME}:\n>> https://longwealthcapital.com/go"
+      "text": "Sitting on a fence starts to hurt after a while, {NAME} 😄\nLet's get you off of it:\n>> https://longwealthcapital.com/go"
     },
     {
       "code": "TOP-RIGHT-NOTES-1",
@@ -1119,7 +1119,7 @@ window.ROOM_KIT_SETTINGS = {
       "code": "BOTTOM-RIGHT-DM-LINK-2",
       "at": "1:48:20",
       "until": "1:48:44",
-      "text": "6 reasons to say YES today 👇\n1) $5,000 off\n2) 6 bonuses\n3) Your Golden Ticket\n4) My 90-day guarantee\n5) Your 7-day plan\n6) Waiting has a price\nHere's your link:\n>> https://longwealthcapital.com/go"
+      "text": "{NAME}, here are 6 reasons to say YES today 👇\n1) $5,000 off\n2) 6 bonuses\n3) Your Golden Ticket\n4) My 90-day guarantee\n5) Your 7-day plan\n6) Waiting has a price\nHere's your link:\n>> https://longwealthcapital.com/go"
     },
     {
       "code": "TOP-RIGHT-DEADLINE-1",
@@ -1234,7 +1234,7 @@ window.ROOM_KIT_SETTINGS = {
       "code": "BOTTOM-RIGHT-DM-LINK-2",
       "at": "1:57:40",
       "until": "1:58:11",
-      "text": "🎉 Kristen in California, Alan in Michigan, Duncan in Massachusetts and Deborah in Maryland are IN! Welcome.\nJoin them:\n>> https://longwealthcapital.com/go"
+      "text": "🎉 Kristen in California, Alan in Michigan, Duncan in Massachusetts and Deborah in Maryland are IN! Welcome.\nJoin them, {NAME}:\n>> https://longwealthcapital.com/go"
     },
     {
       "code": "RIGHT-PANEL-SPOTS-4",
@@ -1288,7 +1288,7 @@ window.ROOM_KIT_SETTINGS = {
       "code": "TOP-RIGHT-MESSAGE-1",
       "at": "2:01:41",
       "until": "2:02:23",
-      "text": "🎉 Shahid, Uma, Henri and Graciela are IN! The clock is ticking ⏰\nWho's next?\n>> https://longwealthcapital.com/go"
+      "text": "🎉 Shahid, Uma, Henri and Graciela are IN! The clock is ticking, {NAME} ⏰\nWho's next?\n>> https://longwealthcapital.com/go"
     },
     {
       "code": "BOTTOM-RIGHT-DM-WAIT-1",
@@ -1312,7 +1312,7 @@ window.ROOM_KIT_SETTINGS = {
     {
       "code": "TOP-TAG-DEADLINE-2",
       "at": "2:04:12",
-      "until": "2:19:12",
+      "until": "2:19:10",
       "timer": "15"
     },
     {
@@ -1336,7 +1336,7 @@ window.ROOM_KIT_SETTINGS = {
       "code": "BOTTOM-RIGHT-DM-LINK-2",
       "at": "2:07:34",
       "until": "2:08:08",
-      "text": "You don't need a finance degree. I started with $500 🌱\nYou can start in practice mode with $0:\n>> https://longwealthcapital.com/go"
+      "text": "You don't need a finance degree, {NAME}. I started with $500 🌱\nYou can start in practice mode with $0:\n>> https://longwealthcapital.com/go"
     },
     {
       "code": "TOP-RIGHT-MESSAGE-1",
@@ -1401,13 +1401,13 @@ window.ROOM_KIT_SETTINGS = {
       "code": "TOP-RIGHT-MESSAGE-1",
       "at": "2:16:34",
       "until": "2:17:10",
-      "text": "WORKSHOP CLOSING! Here's everything you get for $995 🎁\n✅ The full AI Trading Academy\n✅ The 90-Day Guarantee\n✅ All 6 Fast-Action Bonuses ($6,091 in value, FREE)\n✅ Your Golden Ticket upgrade\n>> https://longwealthcapital.com/go"
+      "text": "WORKSHOP CLOSING, {NAME}! Here's everything you get for $995 🎁\n✅ The full AI Trading Academy\n✅ The 90-Day Guarantee\n✅ All 6 Fast-Action Bonuses ($6,091 in value, FREE)\n✅ Your Golden Ticket upgrade\n>> https://longwealthcapital.com/go"
     },
     {
       "code": "TOP-RIGHT-MESSAGE-1",
       "at": "2:17:46",
       "until": "2:18:20",
-      "text": "LAST CALL: Thank you for spending today with us ❤️\nWe really hope you join us. Here's your link\n>> https://longwealthcapital.com/go"
+      "text": "LAST CALL, {NAME}! Thank you for spending today with us ❤️\nWe really hope you join us. Here's your link\n>> https://longwealthcapital.com/go"
     }
   ],
 
