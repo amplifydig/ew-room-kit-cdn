@@ -4093,9 +4093,24 @@ function sizeZmTop() {
   const titleWrap = zmTitleWrap(topBar);
   const titleEl = D.getElementById('zm-title');
   const brandEl = zmBrand(topBar);
+  const brandImg = brandEl ? brandEl.querySelector('img') : null;
   const tsepEl = zmTsep(brandEl, titleWrap) || (titleWrap && titleWrap.firstElementChild !== titleEl ? titleWrap.firstElementChild : null);
   const onAirRestore = D.getElementById('zm-onair');
   [titleWrap, titleEl, brandEl, tsepEl, onAirRestore].forEach(e => { if (e && e._rkHid) { e.style.display = ''; e._rkHid = 0; } });
+  if (brandImg && brandImg._rkCompact) {
+    brandImg.style.maxWidth = '';
+    brandImg.style.maxHeight = '';
+    brandImg.style.height = brandImg._rkOrigH || '';
+    brandImg._rkCompact = 0;
+  }
+  const compactBrandLogo = (mw, mh) => {
+    if (!brandImg || brandImg._rkCompact) return;
+    brandImg._rkOrigH = brandImg.style.height || '';
+    brandImg._rkCompact = 1;
+    brandImg.style.height = 'auto';
+    brandImg.style.maxWidth = mw + 'px';
+    brandImg.style.maxHeight = mh + 'px';
+  };
   const hideStubTitleIfTruncated = () => {
     if (!titleWrap || !vis(titleWrap) || !titleEl || !vis(titleEl)) return false;
     if ((titleEl.scrollWidth > titleEl.clientWidth + 2 && titleEl.clientWidth < 165) || titleEl.clientWidth < 115) {
@@ -4112,7 +4127,6 @@ function sizeZmTop() {
   const tlGap = tl ? (parseFloat(getComputedStyle(tl).columnGap) || 9) : 9;
   const trGap = tr ? (parseFloat(getComputedStyle(tr).columnGap) || 8) : 8;
   const onAirEl = D.getElementById('zm-onair');
-  const oaW = onAirEl && vis(onAirEl) ? onAirEl.getBoundingClientRect().width + trGap : 0;
 
   if (!ph) {
     // Desktop: button in zmTopBtnHost (.zm-tl), tag in hosts.top (.zm-tr)
@@ -4134,40 +4148,49 @@ function sizeZmTop() {
 
     h.removeAttribute('data-m');
     const hs = h.firstElementChild;
+    const calcDesktopAvail = () => {
+      const curOaW = onAirEl && vis(onAirEl) ? onAirEl.getBoundingClientRect().width + trGap : 0;
+      const bw = brandEl && vis(brandEl) ? brandEl.getBoundingClientRect().width + tlGap : 0;
+      const extSep = (tsepEl && tsepEl.parentNode !== titleWrap && vis(tsepEl)) ? tsepEl.getBoundingClientRect().width + tlGap : 0;
+      const titleActive = !!(titleEl && vis(titleEl));
+      const fullTw = titleWrap && vis(titleWrap)
+        ? (titleActive ? Math.max(titleWrap.getBoundingClientRect().width, titleEl.scrollWidth + 36) : titleWrap.getBoundingClientRect().width)
+        : 0;
+      const tw = fullTw > 0 ? Math.min(fullTw, titleActive ? 185 : 56) + tlGap : 0;
+      const btnW = bScaledW > 0 ? bScaledW + tlGap : 0;
+      return topBar.clientWidth - padX - topColGap - curOaW - bw - extSep - tw - btnW - 4;
+    };
     if (live.tag) {
       css1(h, { width: '0px', height: '0px' });
       css1(hs, { transform: 'none', width: 'max-content', height: '48px' });
       const hasCustomTagImg = !!hs.querySelector('.gtag');
       const kTag = hasCustomTagImg ? Math.min(1, Math.max(0.66, barH / baseH)) : k0;
       const tNat = hs.scrollWidth || (hasCustomTagImg ? 291 : 200);
-      const calcDesktopAvail = () => {
-        const bw = brandEl && vis(brandEl) ? brandEl.getBoundingClientRect().width + tlGap : 0;
-        const extSep = (tsepEl && tsepEl.parentNode !== titleWrap && vis(tsepEl)) ? tsepEl.getBoundingClientRect().width + tlGap : 0;
-        const titleActive = !!(titleEl && vis(titleEl));
-        const fullTw = titleWrap && vis(titleWrap)
-          ? (titleActive ? Math.max(titleWrap.getBoundingClientRect().width, titleEl.scrollWidth + 36) : titleWrap.getBoundingClientRect().width)
-          : 0;
-        const tw = fullTw > 0 ? Math.min(fullTw, titleActive ? 185 : 56) + tlGap : 0;
-        const btnW = bScaledW > 0 ? bScaledW + tlGap : 0;
-        return topBar.clientWidth - padX - topColGap - oaW - bw - extSep - tw - btnW - 4;
-      };
       let availForTag = calcDesktopAvail();
       if (availForTag < tNat * kTag * 0.92 && titleEl && vis(titleEl)) {
         titleEl._rkHid = 1; titleEl.style.display = 'none';
         availForTag = calcDesktopAvail();
       }
-      if (availForTag < tNat * 0.56 && brandEl && live.button) {
-        brandEl._rkHid = 1; brandEl.style.display = 'none';
-        if (tsepEl) { tsepEl._rkHid = 1; tsepEl.style.display = 'none'; }
+      if (availForTag < tNat * kTag * 0.72 && onAirEl && vis(onAirEl)) {
+        onAirEl._rkHid = 1; onAirEl.style.display = 'none';
         availForTag = calcDesktopAvail();
       }
-      const kt = Math.min(kTag, Math.max(0.45, availForTag / Math.max(1, tNat)));
+      if (availForTag < tNat * 0.56) {
+        compactBrandLogo(92, 18);
+        availForTag = calcDesktopAvail();
+      }
+      const kt = Math.min(kTag, Math.max(0.42, availForTag / Math.max(1, tNat)));
       css1(h, { width: tNat * kt + 'px', height: 48 * kt + 'px' });
       css1(hs, { width: tNat + 'px', transform: `scale(${kt})` });
       hideStubTitleIfTruncated();
     } else {
       css1(h, { width: '0px', height: '0px' });
-      if (live.button) hideStubTitleIfTruncated();
+      hideStubTitleIfTruncated();
+      if (live.button && calcDesktopAvail() < 0) {
+        if (titleEl && vis(titleEl)) { titleEl._rkHid = 1; titleEl.style.display = 'none'; }
+        if (calcDesktopAvail() < 0 && onAirEl && vis(onAirEl)) { onAirEl._rkHid = 1; onAirEl.style.display = 'none'; }
+        if (calcDesktopAvail() < 0) compactBrandLogo(92, 18);
+      }
     }
     return { m: false, k: k0, w: h.offsetWidth, h: 48 };
   }
@@ -4209,9 +4232,8 @@ function sizeZmTop() {
     onAirEl._rkHid = 1; onAirEl.style.display = 'none';
     free = calcFree();
   }
-  if (free < nat * kMobMax * (hasCustomTagImgM ? 0.96 : 0.78) && brandEl && vis(brandEl)) {
-    brandEl._rkHid = 1; brandEl.style.display = 'none';
-    if (tsepEl) { tsepEl._rkHid = 1; tsepEl.style.display = 'none'; }
+  if (free < nat * kMobMax * (hasCustomTagImgM ? 0.94 : 0.82)) {
+    compactBrandLogo(topBar.clientWidth <= 350 ? 68 : 88, topBar.clientWidth <= 350 ? 16 : 18);
     free = calcFree();
   }
   const km = Math.min(kMobMax, Math.max(0.42, Math.max(20, free) / Math.max(1, nat)));
