@@ -4570,6 +4570,9 @@ const itemSpots = (item, def) => {
 };
 
 const missing = (def, item) => {
+  if (/^TOP-TAG-STAY-[12]$/.test(def.code) && (CFG.id === 'tjr-profit-sniper' || (((CFG.offer || {}).gift || {}).noStayTag))) {
+    return 'stay tag disabled for this room';
+  }
   const n = def.needs; if (!n) return '';
   if (/^bonus\d$/.test(n)) return +n[5] <= PJ.bonuses ? '' : 'there are only ' + PJ.bonuses + ' bonuses';
   if (/^spots/.test(n) && item && (+item.count > 0 || +item.spotsLeft > 0)) return '';
@@ -5545,9 +5548,10 @@ let plan = [], tickN = 0;
 const SELLS = c => !/^(TOP-TAG-STAY|RIGHT-PANEL-(WELCOME|STAY|GUARANTEE|BONUS|STEP|NO-NEED|FREEDOM|NEW-WAY|DONT-GO|EXCUSES)|TOP-RIGHT-(TOO-LATE|AI)|TOP-BANNER-(STEPS|NEXT)|TOP-RIGHT-MESSAGE|BOTTOM-RIGHT-DM-HELLO|CHAT-POP)/.test(c);
 const TIMED = c => /DEADLINE|SPOTS|NEW-MEMBERS|JOIN-1|CHAT-POP|EXIT/.test(c);
 function readPlan() {
+  const noStayTag = !!(cfg.id === 'tjr-profit-sniper' || (((cfg.offer || {}).gift || {}).noStayTag));
   plan = [];
   (cfg.schedule || []).forEach((s, i) => {
-    if (!s || s.off) return;
+    if (!s || s.off || (noStayTag && /^TOP-TAG-STAY-[12]$/.test(s.code))) return;
     const def = PIECES[s.code], at = secs(s.at);
     if (!def) return once('schedule line ' + (i + 1) + ': unknown code ' + s.code);
     if (at == null) return once('schedule line ' + (i + 1) + ': the time "' + s.at + '" could not be read');

@@ -809,6 +809,7 @@
     if (AFTER.test(code) || (mine().link && text.includes(mine().link))) sold = true;
     if (done.has(el) && chat) return;
     done.add(el);
+    if (/^TOP-TAG-STAY-[12]$/.test(code) && (S().id === 'tjr-profit-sniper' || (((S().offer || {}).gift || {}).noStayTag))) return;
     syncCloseAt();
     const planHandled = !!(K().hasPlanMatch && K().hasPlanMatch(code, { count, timer, text }));
     const nowT = K().now ? K().now().time : null;
@@ -962,7 +963,12 @@
         put('BELOW-BANNER-DEADLINE-1', { timer: finTimer });
       }
     } else {
-      const stayItem = sched.find(x => x && /^TOP-TAG-STAY-[12]$/.test(x.code));
+      const noStayTag = !!(cfgS.id === 'tjr-profit-sniper' || (((cfgS.offer || {}).gift || {}).noStayTag));
+      if (noStayTag) {
+        if (/^TOP-TAG-STAY/.test((n.showing && n.showing.tag) || '')) K().hide(n.showing.tag);
+        return;
+      }
+      const stayItem = sched.find(x => x && !x.off && /^TOP-TAG-STAY-[12]$/.test(x.code));
       if (stayItem && stayItem.at && stayItem.until) {
         const stAt = time(stayItem.at), stTo = time(stayItem.until);
         if (n.time >= stAt && n.time < stTo && !isUp(stayItem.code)) {
