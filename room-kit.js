@@ -1834,15 +1834,15 @@ const MIN = (a) => `<var data-mn>${a.min()}</var>`,
 const FC = ['#ffd576', '#fff2cf', '#ff7eb6', '#8b5cff', '#5cc8ff', '#4be0a0'];
 const CI = () =>
   `<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="12" fill="#22c777"/><path d="M7 12.400l3.300 3.300L17 9" fill="none" stroke="#fff" stroke-width="2.600" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
-const AR = '<svg viewBox="0 0 24 24"><path d="M4 12h15M13 5.500l6.500 6.500-6.500 6.500"/></svg>';
+const AR = '<svg viewBox="0 0 24 24"><path d="M4 12h16M13 5l7 7-7 7"/></svg>';
 const GOLD = 'linear-gradient(180deg,#fffdf0 14%,#ffe690 38%,#ffbe32 58%,#ffd768 72%,#fff0b8 88%)';
 const B9 = (u, t, c = '') => `<a class="B ${c}" href="${u}" target="_blank"><span>${t}</span>${AR}</a>`;
-const AR9 = '<i><svg viewBox="0 0 24 24"><path d="M4 12h15M13 5.500l6.500 6.500-6.500 6.500"/></svg></i>';
+const AR9 = '<i><svg viewBox="0 0 24 24"><path d="M4 12h16M13 5l7 7-7 7"/></svg></i>';
 const CK9 = (c = '#12b866', k = '#fff') =>
   `<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="11.500" fill="${c}"/><path d="M6.800 12.400l3.500 3.500 7-7.400" fill="none" stroke="${k}" stroke-width="2.900" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
 const CLK9 = '<svg viewBox="0 0 24 24"><circle cx="12" cy="13" r="8.500"/><path d="M12 8.500V13l3 2M9.500 2h5"/></svg>';
 const STR9 =
-  '<svg viewBox="0 0 24 24" width="24" height="24"><path fill="#fff" d="M12 2.600l2.850 6.050 6.550.85-4.800 4.550 1.200 6.550L12 17.400l-5.800 3.200 1.200-6.550-4.800-4.550 6.550-.85z"/></svg>';
+  '<svg viewBox="0 -0.4 24 24" width="24" height="24"><path fill="#fff" d="M12 2.600l2.850 6.050 6.550.85-4.800 4.550 1.200 6.550L12 17.400l-5.800 3.200 1.200-6.550-4.800-4.550 6.550-.85z"/></svg>';
 const UP = (s) => s.toUpperCase();
 const COL9 = ['#ffd84a', '#ff5fa8', '#4db8ff', '#45e08a', '#ffffff', '#ff8a3d', '#a78bff'];
 const PHOTO = (a) => `<img loading="eager" decoding="sync" data-rk-host="1" src="${a.img.host}" alt="">`;
@@ -2400,8 +2400,10 @@ const OCT17 = (a, z = [40, 56]) => {
   return `<div class="ot"><b data-pf="${z[0]}">${w.join(' ')}</b>${l ? `<b class="o_g" data-pf="${z[1]}">${l}</b>` : ''}</div>`;
 };
 const TAG = (a, t) => {
+  const g = (CFG.offer || {}).gift || {};
+  const sub = (typeof g === 'object' && (g.tagSub || g.tagLine)) || `${t ? 'Activate' : 'Unlock'} Your ${a.gift}`;
   return a.tag(
-    `<div class="fk9 tg21 ${t ? 'zF t' : 'zC g'}"><img class="ob" src="${A(t ? 't2t' : 't2p')}" alt=""><span class="x"><b>STAY TO THE END</b><small>${t ? 'Activate' : 'Unlock'} Your ${a.gift}</small></span></div>`,
+    `<div class="fk9 tg21 ${t ? 'zF t' : 'zC g'}"><img class="ob" src="${A(t ? 't2t' : 't2p')}" alt=""><span class="x"><b>STAY TO THE END</b><small>${sub}</small></span></div>`,
   );
 };
 const TAG_IMG = (a) => {
@@ -2534,7 +2536,7 @@ piece(
     BARS(
       a,
       'below',
-      `<div class="fk9 bar rd fm4"><img src="${A('alarm')}" alt="">${m ? `<div class="tx9"><h3 data-fit="29">FINAL MINUTES</h3><p>${subM}</p></div><b class="ck" data-clk>00:00</b>` : `<div class="tx9"><h3 data-fit="35">FINAL MINUTES${n ? ', ' + UP(n) : ''}</h3><p data-fit="17">${subD}</p></div><b class="ck" data-clk>00:00</b>`}${FB(a.text('button', 'GET STARTED NOW'), { h: 62, st: m ? '' : 'width:262px' })}<div class="shn"></div></div>`,
+      `<div class="fk9 bar rd fm4"><img src="${A('alarm')}" alt="">${m ? `<div class="tx9"><h3 data-fit="29">FINAL MINUTES</h3><p>${subM}</p></div><b class="ck" data-clk>00:00</b>` : `<div class="tx9"><h3 data-fit="35">FINAL MINUTES${n ? ', ' + UP(n) : ''}</h3><p data-fit="17">${subD}</p></div><b class="ck" data-clk>00:00</b>`}${FB(a.text('button', 'GET STARTED NOW'), { h: 62, st: m ? '' : 'width:274px' })}<div class="shn"></div></div>`,
     );
   },
   { num: 35 },
@@ -3165,13 +3167,13 @@ const Z3 = (a, d = 372) => { const k = a.w / d; return (n) => (n * k).toFixed(2)
 const X3 = (t, z, st = '', nf = '') => `<div class="x" ${nf ? `data-nf="${nf}"` : ''} style="font-size:${z};${st}">${t}</div>`;
 const L3 = (t, z, w = 100, st = '', nf = '') => `<span class="l" ${nf ? `data-nf="${nf}"` : ''} style="--w:${w}%;font-size:${z};${st}">${t}</span>`;
 const SVG3 = (v, b, s, st = '') => `<svg aria-hidden="true" viewBox="0 0 ${v} ${v}" style="width:${s};height:${s};flex:none;display:block;${st}">${b}</svg>`;
-const AC3 = (s, c = '#ffe566', bg = '#1a1200', up = 0) => `<span class="ar" style="width:${s};height:${s};background:${bg}"><svg aria-hidden="true" viewBox="0 0 14 14" style="stroke:${c}"><path d="${up ? 'M3 11l8-8M5 3h6v6' : 'M2 7h10M8 3l4 4-4 4'}"/></svg></span>`;
+const AC3 = (s, c = '#ffe566', bg = '#1a1200', up = 0) => `<span class="ar" style="width:${s};height:${s};background:${bg}"><svg aria-hidden="true" viewBox="0 0 14 14" style="stroke:${c}"><path d="${up ? 'M3.6 10.4l6.8-6.8M5.2 3.6h5.2v5.2' : 'M2 7h10M8 3l4 4-4 4'}"/></svg></span>`;
 /* Buttons. ar 0 = words only, dead center. ar 1 = words and arrow, centered together. ar 2 = arrow up and to the right */
 const BT3 = (t, h, z, { c = '', ar = 0, w = 100, st = '', nf = '.88' } = {}) => `<a class="bp ${c}" href="${LINK()}" target="_blank" style="height:${h};${st}"><span class="in">${L3(t, z, w, ar ? 'word-spacing:.04em' : 'word-spacing:.13em', `${ar ? +nf - 0.14 : nf},${parseFloat(z)}`)}${ar ? AC3(`calc(${z}*1.45)`, c === 'g' ? '#079a49' : '#ffe566', c === 'g' ? '#fff' : '#1a1200', ar === 2) : ''}</span></a>`;
 const DOL = (s) => s.replace(/\s*off\s*$/i, '');
 const NX = (s) => SVG3(24, '<circle cx="12" cy="12" r="12" fill="#e3202c"/><path d="M8 8l8 8M16 8l-8 8" stroke="#fff" stroke-width="3" stroke-linecap="round"/>', s);
 const CB3 = (a, z) => (a.clock ? `<div class="cb3" style="height:${z(a.mobile ? 29 : 42)};border-radius:${z(a.mobile ? 8.5 : 12)}">${L3('Workshop closes in', z(a.mobile ? 13.5 : 17.5), 90, 'color:#fff')}${L3('00:00', z(a.mobile ? 19.5 : 26.5), 96, 'color:#ffe04a;font-variant-numeric:tabular-nums', '.40,' + parseFloat(z(a.mobile ? 19.5 : 26.5))).replace('<span', '<span data-clk')}</div>` : '');
-const DM3 = (a, z, body) => `<div class="n3 dm3" style="border-radius:${z(a.mobile ? 14 : 22)};padding:${z(a.mobile ? 7 : 13)} ${z(a.mobile ? 10 : 14)} ${z(a.mobile ? 8 : 14)}"><div style="display:flex;align-items:center;gap:${z(a.mobile ? 7.5 : 11)}"><img class="ph3" src="${a.img.host}" alt="" style="width:${z(a.mobile ? 28 : 46)};height:${z(a.mobile ? 28 : 46)}"><div style="flex:1;min-width:0">${X3(PJ.host, z(a.mobile ? 14 : 19), 'font-weight:820;letter-spacing:-.015em', '1,' + parseFloat(z(a.mobile ? 14 : 19)))}<div class="x" data-nf="1,${parseFloat(z(a.mobile ? 11.5 : 14.5))}" style="font-size:${z(a.mobile ? 11.5 : 14.5)};margin-top:${z(a.mobile ? 4 : 9)};letter-spacing:0;color:#5a6072">${a.name() ? `to ${a.name()} ` : ''}<b style="color:#c40d1a;font-weight:750">(Direct Message)</b></div></div></div>${body}</div>`;
+const DM3 = (a, z, body) => `<div class="n3 dm3" style="border-radius:${z(a.mobile ? 14 : 22)};padding:${z(a.mobile ? 7 : 13)} ${z(a.mobile ? 10 : 14)} ${z(a.mobile ? 8 : 14)}"><div style="display:flex;align-items:center;gap:${z(a.mobile ? 7.5 : 11)}"><img class="ph3" src="${a.img.host}" alt="" style="width:${z(a.mobile ? 28 : 46)};height:${z(a.mobile ? 28 : 46)}"><div style="flex:1;min-width:0;display:flex;flex-direction:column;justify-content:center;gap:${z(a.mobile ? 3 : 5)}">${X3(PJ.host, z(a.mobile ? 14 : 19), 'font-weight:820;letter-spacing:-.015em', '1,' + parseFloat(z(a.mobile ? 14 : 19)))}<div class="x" data-nf="1,${parseFloat(z(a.mobile ? 11.5 : 14.5))}" style="font-size:${z(a.mobile ? 11.5 : 14.5)};margin-top:0;letter-spacing:0;color:#5a6072">${a.name() ? `to ${a.name()} ` : ''}<b style="color:#c40d1a;font-weight:750">(Direct Message)</b></div></div></div>${body}</div>`;
 const nm3 = (a, before, after = '') => (a.name() ? before + a.name() + after : '');
 const top3 = (a) => { a.slot('pin').style.paddingTop = (a.mobile ? 5 : 10) + 'px'; };
 
@@ -3234,7 +3236,7 @@ piece('BOTTOM-RIGHT-DM-LINK-3', 'dm', 'The link itself, with a preview', (a) => 
 piece('TOP-RIGHT-SPOTS-1', 'pin', 'Only so many spots left, card', (a) => {
   const z = Z3(a), c = (CFG.offer && CFG.offer.spotsColors) || ['#3a3d4a', '#12141d', '#000000'], v = a.count || (a.spotsLeft ? a.spotsLeft() : PJ.spotsLeft);
   top3(a);
-  a.slot('pin').innerHTML = `<div class="n3 red3" style="border-radius:${z(22)};padding:${z(18)} ${z(16)} ${z(15)}"><div class="cc">${X3('Only', z(31), 'font-weight:800')}</div><div class="cc pop3" style="margin-top:${z(12)}"><span class="l num3" style="--w:100%;font-size:${z(a.mobile ? 132 : 158)};background-image:linear-gradient(180deg,${c[0]} 6%,${c[1]} 46%,${c[2]} 94%)">${v}</span></div><div class="cc" style="margin:${z(13)} 0 ${z(16)}">${X3(v === 1 ? 'spot left' : 'spots left', z(52), 'font-weight:840;letter-spacing:-.035em', '1,' + parseFloat(z(52)))}</div><a class="gz3" href="${LINK()}" target="_blank" style="height:${z(56)};border-radius:${z(14)}">${L3('Grab my spot', z(22.5), 100, 'word-spacing:.1em')}${a.name() ? L3('Link for ' + a.name(), z(12.5), 100, 'font-weight:780;letter-spacing:.04em', '.7,' + parseFloat(z(12.5))) : ''}${AC3(z(30), '#ffe566', '#1a1200')}</a></div>`;
+  a.slot('pin').innerHTML = `<div class="n3 red3" style="border-radius:${z(22)};padding:${z(18)} ${z(16)} ${z(15)}"><div class="cc">${X3('Only', z(31), 'font-weight:800')}</div><div class="cc pop3" style="margin-top:${z(12)}"><span class="l num3" style="--w:100%;font-size:${z(a.mobile ? 132 : 158)};background-image:linear-gradient(180deg,${c[0]} 6%,${c[1]} 46%,${c[2]} 94%)">${v}</span></div><div class="cc" style="margin:${z(13)} 0 ${z(16)}">${X3(v === 1 ? 'spot left' : 'spots left', z(52), 'font-weight:840;letter-spacing:-.035em', '1,' + parseFloat(z(52)))}</div><a class="gz3" href="${LINK()}" target="_blank" style="height:${z(56)};border-radius:${z(14)};gap:${z(11)};padding:0 ${z(14)}"><span class="gz3-tx" style="gap:${z(6)}">${L3('Grab my spot', z(22.5), 100, 'word-spacing:.1em')}${a.name() ? L3('Link for ' + a.name(), z(12.5), 100, 'font-weight:780;letter-spacing:.04em', '.7,' + parseFloat(z(12.5))) : ''}</span>${AC3(z(30), '#ffe566', '#1a1200')}</a></div>`;
 }, { num: 84, message: 1, needs: 'spotsLeft' });
 /* OFFER-CARD-2 : The tight offer card (favorite 1). About a third of the height of the big card */
 piece('OFFER-CARD-2', 'offer', 'Tight offer card', (a) => {
@@ -3248,14 +3250,14 @@ piece('TOP-BANNER-MESSAGE-1', 'above', 'Message from the host banner', (a) => {
   const m = a.mobile, n = a.name(), T = String(a.text('text', `${n ? n + ', we' : 'We'}'d love to work with you. | Your ${TKN.amt} off is on. Come join us.`)).split(/\s*\|\s*/).map(tk), b = T[0], s = T[1] || '', H = HALF(b);
   BARS(a, 'above', m
     ? `<div class="n3 mb3 m"><div style="display:flex;align-items:center;gap:12px"><div class="av3"><img src="${a.img.host}" alt="" style="width:60px;height:60px">${BUB3}</div><div style="flex:1;min-width:0"><div style="display:flex;justify-content:space-between;align-items:center">${X3(PJ.host, '17px', 'font-weight:760')}${X3('now', '15px', 'font-weight:520;color:#6b7080')}</div>${X3(H[0], '24px', 'font-weight:840;letter-spacing:-.032em;margin-top:8px', '1,24')}${H[1] ? X3(H[1], '24px', 'font-weight:840;letter-spacing:-.032em;margin-top:6px', '1,24') : ''}</div></div><div style="margin-top:11px">${BT3('Join now', '54px', '24px', { c: 'g', ar: 1 })}</div></div>`
-    : `<div class="n3 mb3"><div class="av3" style="margin-left:17px"><img src="${a.img.host}" alt="" style="width:74px;height:74px">${BUB3}</div><div style="flex:1;min-width:0;margin-left:24px;position:relative;top:-2px"><div style="display:flex;align-items:center;gap:9px">${X3(PJ.host, '17px', 'font-weight:780;letter-spacing:-.01em')}${X3('now', '15.5px', 'font-weight:520;color:#6b7080;letter-spacing:0')}</div>${X3(b, '33px', 'font-weight:850;letter-spacing:-.035em;margin-top:9px', '1,33')}${s ? X3(s, '17.5px', 'font-weight:600;margin-top:9px;letter-spacing:-.012em;color:#343a4d', '1,17.5') : ''}</div><div style="flex:none;width:250px;margin:0 16px 0 18px">${BT3('Join now', '68px', '25px', { c: 'g', ar: 1 })}</div></div>`);
+    : `<div class="n3 mb3"><div class="av3" style="margin-left:17px"><img src="${a.img.host}" alt="" style="width:74px;height:74px">${BUB3}</div><div style="flex:1;min-width:0;margin-left:24px;position:relative"><div style="display:flex;align-items:center;gap:9px">${X3(PJ.host, '17px', 'font-weight:780;letter-spacing:-.01em')}${X3('now', '15.5px', 'font-weight:520;color:#6b7080;letter-spacing:0')}</div>${X3(b, '33px', 'font-weight:850;letter-spacing:-.035em;margin-top:9px', '1,33')}${s ? X3(s, '17.5px', 'font-weight:600;margin-top:9px;letter-spacing:-.012em;color:#343a4d', '1,17.5') : ''}</div><div style="flex:none;width:250px;margin:0 16px 0 18px">${BT3('Join now', '68px', '25px', { c: 'g', ar: 1 })}</div></div>`);
 }, { num: 14 });
 /* TOP-BANNER-LINK-1 : The link in an address bar (favorite 36) */
 piece('TOP-BANNER-LINK-1', 'above', 'The link in an address bar', (a) => {
-  const m = a.mobile, n = a.name(), url = (h, f, s, l) => `<a class="url3" href="${LINK()}" target="_blank" style="height:${h}px;border-radius:${h / 2}px"><i style="left:${l}px">${SVG3(24, '<g fill="none" stroke="#1a8f45" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="9" rx="2.500" fill="#1a8f45"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></g>', s + 'px')}</i>${X3(LINKTEXT(), f + 'px', 'font-weight:820;letter-spacing:-.025em;color:#10142a', `${m ? 0.78 : 0.81},${f}`)}</a>`;
+  const m = a.mobile, n = a.name(), url = (h, f, s, l) => `<a class="url3" href="${LINK()}" target="_blank" style="height:${h}px;border-radius:${h / 2}px;padding-left:${Math.round(s * 0.78)}px"><i style="left:${l}px">${SVG3(24, '<g fill="none" stroke="#1a8f45" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="9" rx="2.500" fill="#1a8f45"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></g>', s + 'px')}</i>${X3(LINKTEXT(), f + 'px', 'font-weight:820;letter-spacing:-.025em;color:#10142a', `${m ? 0.76 : 0.79},${f}`)}</a>`;
   BARS(a, 'above', m
     ? `<div class="n3 lb3 m">${n ? X3(n + ',', '36px', 'font-weight:860;letter-spacing:-.035em', '.94,36') : ''}${X3(n ? 'your link is open.' : 'Your link is open.', '27px', 'font-weight:780;letter-spacing:-.03em;color:#343a4d;margin-top:' + (n ? 10 : 0) + 'px')}<div style="width:calc(100% - 6px);margin:13px 0 11px">${url(50, 20.5, 20, 12)}</div>${BT3('Open now', '54px', '24px', { c: 'g', ar: 2 })}</div>`
-    : `<div class="n3 lb3"><div style="flex:none;width:196px;margin-left:14px;display:grid;justify-items:center;gap:14px;position:relative;top:-3px">${X3(n ? n + ',' : 'Your link', '32px', 'font-weight:850;letter-spacing:-.035em', '.92,32')}${X3(n ? 'your link is open' : 'is open now', '22.5px', 'font-weight:780;letter-spacing:-.025em', '.92,22.5')}</div><div style="flex:1;margin-left:14px">${url(68, 38, 30, 19)}</div><div style="flex:none;width:216px;margin:0 14px 0 18px">${BT3('Open now', '68px', '22px', { c: 'g', ar: 2, nf: '.92' })}</div></div>`);
+    : `<div class="n3 lb3"><div style="flex:none;width:196px;margin-left:14px;display:grid;justify-items:center;align-content:center;gap:13px;position:relative">${X3(n ? n + ',' : 'Your link', '32px', 'font-weight:850;letter-spacing:-.035em', '.92,32')}${X3(n ? 'your link is open' : 'is open now', '22.5px', 'font-weight:780;letter-spacing:-.025em', '.92,22.5')}</div><div style="flex:1;margin-left:14px">${url(68, 38, 30, 19)}</div><div style="flex:none;width:216px;margin:0 14px 0 18px">${BT3('Open now', '68px', '22px', { c: 'g', ar: 2, nf: '.92' })}</div></div>`);
 }, { num: 36 });
 /* TOP-BANNER-CODES-1 : The codes that are already applied (favorite 5) */
 piece('TOP-BANNER-CODES-1', 'above', 'Your codes are applied', (a) => {
@@ -4430,11 +4432,11 @@ function fit(root, m) {
   $$('.bb14').forEach(b => {
     const cs = getComputedStyle(b), pad = (parseFloat(cs.paddingLeft) || 0) + (parseFloat(cs.paddingRight) || 0), w = b.clientWidth - pad, two = b.classList.contains('two'), ic = b.querySelector(':scope>i');
     const gapPx = parseFloat(cs.columnGap) || parseFloat(cs.gap) || (m ? 10 : 12);
-    const I = two && ic ? ic.offsetWidth + gapPx + 4 : 0;
+    const I = two && ic ? ic.offsetWidth + gapPx + 6 : 0;
     b.querySelectorAll(two ? '.tx14 b,.tx14 small' : '.r1').forEach(e => {
       e.style.setProperty('--z', 1);
       const z = e.offsetWidth, q = w - I;
-      if (z > q && q > 0) e.style.setProperty('--z', (q / z * .99).toFixed(3));
+      if (z > q && q > 0) e.style.setProperty('--z', (q / z * .985).toFixed(3));
     });
   });
   $$('.spl .fx6').forEach(f => f.classList.remove('fzq19'));

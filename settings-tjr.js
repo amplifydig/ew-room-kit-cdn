@@ -25,7 +25,7 @@ window.ROOM_KIT_SETTINGS = {
     guaranteeDays: 180,                         // 9. guarantee days. TJR's 6-month guarantee, so it reads 180-Day on the pieces
     bonuses: ['1st Or Next Funded On TJR', '$500 First Payout Match', 'Clone Your Trade Playbook', 'Case Study Vault', '90-Minute Workday Walkthrough', 'TJR Winners Club'],
                                                 // 10. bonus names in order. The panels number them 1, 2, 3 by themselves
-    gift: { type: 'box', name: 'Free Gift' },   // 11. TJR's stay to the end gift is your 1st or next funded on him. The chat next to it says it in full
+    gift: { type: 'box', name: 'Free Gift', tagSub: '1st or Next Funded on TJR' }, // 11. TJR's stay to the end gift is your 1st or next funded on him. The chat next to it says it in full
     spots: 50,  // 12. REAL number of spots. 0 = the spots pieces never show
     spotsLeft: 22,  // 13. REAL number left. You can also type it in the tag: [TOP-RIGHT-SPOTS-1 #33]
     spotsColors: ['#3a3d4a', '#12141d', '#000000'], // the big number on TOP-RIGHT-SPOTS-1: top, middle, bottom color
