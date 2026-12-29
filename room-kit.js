@@ -3653,7 +3653,11 @@ function resolveAndPatchEndRedirect() {
     const lc = W.localConfiguration, rep = lc && lc.replay;
     const arr = rep && Array.isArray(rep.redirects) ? rep.redirects : null;
     const dur = (rep && Number(rep.videoDuration) > 60 ? Number(rep.videoDuration) : 0) || CLOSE() || 0;
-    if (!arr || !arr.length || dur <= 60) return null;
+    if (dur <= 60) return null;
+    if (!arr || !arr.length) {
+      const fbUrl = LINK();
+      return (fbUrl && fbUrl !== '#') ? { url: fbUrl, start: Math.max(1, dur - 2), dur } : null;
+    }
     let endItem = null;
     const patchList = list => {
       if (!Array.isArray(list)) return;

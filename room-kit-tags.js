@@ -690,10 +690,41 @@
     const m = mine(), t = flat(text || ''), cfgS = S();
     if (t && Array.isArray(cfgS.schedule)) {
       const cSec = time((cfgS.clock || {}).close);
-      const sHit = cfgS.schedule.find(x => x && x.code === code && x.text && (() => {
-        const sf = flat(x.text);
-        return sf && (t === sf || (sf.length >= 16 && t.includes(sf.slice(0, 22))) || (t.length >= 16 && sf.includes(t.slice(0, 22))));
-      })());
+      const curSec = (K() && K().now && typeof K().now().time === 'number') ? K().now().time : null;
+      let sHit = null, bestScore = -1, bestDist = Infinity;
+      for (let si = 0; si < cfgS.schedule.length; si++) {
+        const x = cfgS.schedule[si];
+        if (!x || x.off || x.code !== code || !x.text) continue;
+        const rawParts = String(x.text).split(/\{(?:FIRST)?NAME\}/i);
+        const startsWithToken = /^\s*\{(?:FIRST)?NAME\}/i.test(x.text);
+        const segs = rawParts.map(p => flat(p)).filter(Boolean);
+        if (!segs.length) continue;
+        let pos = 0, matchedChars = 0, ok = true;
+        for (let pi = 0; pi < segs.length; pi++) {
+          const seg = segs[pi];
+          const probe = seg.length > 36 ? seg.slice(0, 36) : seg;
+          const idx = t.indexOf(probe, pos);
+          if (idx < 0 || (pi === 0 && !startsWithToken && idx > 2)) { ok = false; break; }
+          matchedChars += probe.length;
+          pos = idx + probe.length;
+        }
+        if (!ok) {
+          // Fallback prefix match when CSV punctuation or URL truncation shortened the tail
+          const firstSeg = segs[0];
+          if (!startsWithToken && firstSeg.length >= 18 && t.startsWith(firstSeg.slice(0, 22))) {
+            ok = true;
+            matchedChars = 22;
+          }
+        }
+        if (ok) {
+          const dist = (curSec != null && x.at) ? Math.abs(time(x.at) - curSec) : 0;
+          if (matchedChars > bestScore || (matchedChars === bestScore && dist < bestDist)) {
+            bestScore = matchedChars;
+            bestDist = dist;
+            sHit = x;
+          }
+        }
+      }
       if (sHit) {
         if (sHit.until === 'close') return 86400;
         if (sHit.until && sHit.at) {
