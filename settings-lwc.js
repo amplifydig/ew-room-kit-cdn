@@ -52,7 +52,7 @@ window.ROOM_KIT_SETTINGS = {
   brand: {
     name: 'LONG WEALTH CAPITAL',
     colors: { main: '#17938c', dark: '#070d13', light: '#cbef90' },
-    button: { light: '#fff07a', main: '#ffdd00', dark: '#8f6b00', text: '#141200' }
+    button: { light: '#ffe566', main: '#ffb400', dark: '#9a5f00', text: '#1a1200' }
   },
 
   /* THE CLOCK. Times are minutes into the webinar video */

@@ -3165,9 +3165,9 @@ const Z3 = (a, d = 372) => { const k = a.w / d; return (n) => (n * k).toFixed(2)
 const X3 = (t, z, st = '', nf = '') => `<div class="x" ${nf ? `data-nf="${nf}"` : ''} style="font-size:${z};${st}">${t}</div>`;
 const L3 = (t, z, w = 100, st = '', nf = '') => `<span class="l" ${nf ? `data-nf="${nf}"` : ''} style="--w:${w}%;font-size:${z};${st}">${t}</span>`;
 const SVG3 = (v, b, s, st = '') => `<svg aria-hidden="true" viewBox="0 0 ${v} ${v}" style="width:${s};height:${s};flex:none;display:block;${st}">${b}</svg>`;
-const AC3 = (s, c = '#ffd21f', bg = '#170f00', up = 0) => `<span class="ar" style="width:${s};height:${s};background:${bg}"><svg aria-hidden="true" viewBox="0 0 14 14" style="stroke:${c}"><path d="${up ? 'M3 11l8-8M5 3h6v6' : 'M2 7h10M8 3l4 4-4 4'}"/></svg></span>`;
+const AC3 = (s, c = '#ffe566', bg = '#1a1200', up = 0) => `<span class="ar" style="width:${s};height:${s};background:${bg}"><svg aria-hidden="true" viewBox="0 0 14 14" style="stroke:${c}"><path d="${up ? 'M3 11l8-8M5 3h6v6' : 'M2 7h10M8 3l4 4-4 4'}"/></svg></span>`;
 /* Buttons. ar 0 = words only, dead center. ar 1 = words and arrow, centered together. ar 2 = arrow up and to the right */
-const BT3 = (t, h, z, { c = '', ar = 0, w = 100, st = '', nf = '.88' } = {}) => `<a class="bp ${c}" href="${LINK()}" target="_blank" style="height:${h};${st}"><span class="in">${L3(t, z, w, ar ? 'word-spacing:.04em' : 'word-spacing:.13em', `${ar ? +nf - 0.14 : nf},${parseFloat(z)}`)}${ar ? AC3(`calc(${z}*1.45)`, c === 'g' ? '#079a49' : '#ffd21f', c === 'g' ? '#fff' : '#170f00', ar === 2) : ''}</span></a>`;
+const BT3 = (t, h, z, { c = '', ar = 0, w = 100, st = '', nf = '.88' } = {}) => `<a class="bp ${c}" href="${LINK()}" target="_blank" style="height:${h};${st}"><span class="in">${L3(t, z, w, ar ? 'word-spacing:.04em' : 'word-spacing:.13em', `${ar ? +nf - 0.14 : nf},${parseFloat(z)}`)}${ar ? AC3(`calc(${z}*1.45)`, c === 'g' ? '#079a49' : '#ffe566', c === 'g' ? '#fff' : '#1a1200', ar === 2) : ''}</span></a>`;
 const DOL = (s) => s.replace(/\s*off\s*$/i, '');
 const NX = (s) => SVG3(24, '<circle cx="12" cy="12" r="12" fill="#e3202c"/><path d="M8 8l8 8M16 8l-8 8" stroke="#fff" stroke-width="3" stroke-linecap="round"/>', s);
 const CB3 = (a, z) => (a.clock ? `<div class="cb3" style="height:${z(a.mobile ? 29 : 42)};border-radius:${z(a.mobile ? 8.5 : 12)}">${L3('Workshop closes in', z(a.mobile ? 13.5 : 17.5), 90, 'color:#fff')}${L3('00:00', z(a.mobile ? 19.5 : 26.5), 96, 'color:#ffe04a;font-variant-numeric:tabular-nums', '.40,' + parseFloat(z(a.mobile ? 19.5 : 26.5))).replace('<span', '<span data-clk')}</div>` : '');
@@ -5139,6 +5139,7 @@ function play(p, box, name) {
   releasePanelVideos();
   const mp4Url = asset('assets/video/' + name + '.mp4');
   const v = D.createElement('video');
+  v.dataset.rkPanelVid = '1';
   v.muted = true;
   v.defaultMuted = true;
   v.playsInline = true;
@@ -5681,6 +5682,7 @@ function beat() {
   guard(watch, 'room watch');
   tickId = setTimeout(beat, D.hidden ? 1000 : 1000 - (Date.now() % 1000) || 1000);
 }
+W.__RK_BG_BEAT = () => { if (!dead && D.hidden) beat(); };
 
 /* ---------- the room changes under us ---------- */
 let rz = 0; const sizes = {};
@@ -5861,7 +5863,7 @@ function listen() {
       const br = topBtnTargets[bi].getBoundingClientRect();
       if (br.width > 0 && e.clientX >= br.left - 96 && e.clientX <= br.right + 96) return;
     }
-    const topTargets = D.querySelectorAll('[data-rk="top"]:not([hidden]), #zm-onair, #zm-shld, #zm-info, [data-rk="above"]:not([hidden]) a.fb, [data-rk="above"]:not([hidden]) a.B, [data-rk="above"]:not([hidden]) a.spl');
+    const topTargets = D.querySelectorAll('[data-rk="top"]:not([hidden]), #zm-onair, #zm-shld, #zm-info, [data-rk="above"]:not([hidden]) .rk-stage > *, [data-rk="above"]:not([hidden]) a.fb, [data-rk="above"]:not([hidden]) a.B, [data-rk="above"]:not([hidden]) a.spl');
     for (let ti = 0; ti < topTargets.length; ti++) {
       const r = topTargets[ti].getBoundingClientRect();
       if (r.width > 0 && e.clientX >= r.left - 48 && e.clientX <= r.right + 48) return;

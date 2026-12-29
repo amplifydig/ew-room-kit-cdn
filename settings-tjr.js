@@ -52,7 +52,7 @@ window.ROOM_KIT_SETTINGS = {
   brand: {
     name: 'TJR TRADES',
     colors: { main: '#1ba3a3', dark: '#040607', light: '#a9e7e0' },
-    button: { light: '#fff873', main: '#ffe600', dark: '#8a7600', text: '#141200' }
+    button: { light: '#ffe566', main: '#ffb400', dark: '#9a5f00', text: '#1a1200' }
   },
 
   /* THE CLOCK. Times are minutes into the webinar video */
