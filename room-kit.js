@@ -516,7 +516,7 @@ const OPT=(e,wt,ls)=>{const f=parseFloat(getComputedStyle(e).fontSize),st=(parse
 /* fits any wording */
 const FIT=root=>{const R=root||document;
 const one=e=>{const pn=e.closest('.q'),m=pn.matches('.m'),k=e.closest('.k'),tm=e.matches('.tmr'),w=+(e.dataset.w||(tm?(m?190:290):(m?346:324))),max=+(e.dataset.x||(tm?(m?64:110):m?50:86)),box=e.closest('.bx');let mx=max;if(box&&!e.dataset.t){const n=box.querySelectorAll('.L').length,s=box.querySelector('.S')?36:0;mx=Math.min(max,(box.clientHeight-(n-1)*10-s)/n/.70)}
- e.style.fontSize='100px';const at=s=>{e.style.fontStretch=s+'%';return e.offsetWidth-8};let s=96,f=w/at(96)*100;const flo=mx*.82;if(f<flo)for(s=96;s>=84;s-=2){f=w/at(s)*100;if(f>=flo)break}if(s<84)s=84;if(f>mx){f=mx;for(s=96;s<=(box?100:108);s+=2)if(at(s)*mx/100>=w)break}at(s);e.style.fontSize=f.toFixed(2)+'px';OPT(e,900,.02)};R.querySelectorAll('.L').forEach(one);R.querySelectorAll('.B').forEach(b=>{const t=b.querySelector('b'),w=b.clientWidth-b.querySelector('i').offsetWidth-(b.clientHeight>70?66:46);t.style.fontSize='';let z=parseFloat(getComputedStyle(t).fontSize);for(let i=100;i>=88&&(t.style.fontStretch=i+'%',t.offsetWidth>w);i-=2);while(t.offsetWidth>w&&z>14){z-=.5;t.style.fontSize=z+'px'}const sm=b.querySelector('small');sm.style.fontSize='';let y=parseFloat(getComputedStyle(sm).fontSize);while(sm.offsetWidth>w&&y>10){y-=.5;sm.style.fontSize=y+'px'}OPT(t,880,.01);OPT(sm,760,0)});
+ e.style.fontSize='100px';const at=s=>{e.style.fontStretch=s+'%';return e.offsetWidth-8};let s=96,f=w/at(96)*100;const flo=mx*.82;if(f<flo)for(s=96;s>=84;s-=2){f=w/at(s)*100;if(f>=flo)break}if(s<84)s=84;if(f>mx){f=mx;for(s=96;s<=(box?100:108);s+=2)if(at(s)*mx/100>=w)break}at(s);e.style.fontSize=f.toFixed(2)+'px';OPT(e,900,.02)};R.querySelectorAll('.L').forEach(one);R.querySelectorAll('.B').forEach(b=>{b.style.paddingLeft='';b.style.paddingRight='';const ic=b.querySelector('i'),sp=b.querySelector('span'),t=b.querySelector('b'),w=b.clientWidth-(ic?ic.offsetWidth:0)-(b.clientHeight>70?66:46);t.style.fontSize='';let z=parseFloat(getComputedStyle(t).fontSize);for(let i=100;i>=88&&(t.style.fontStretch=i+'%',t.offsetWidth>w);i-=2);while(t.offsetWidth>w&&z>14){z-=.5;t.style.fontSize=z+'px'}const sm=b.querySelector('small');sm.style.fontSize='';let y=parseFloat(getComputedStyle(sm).fontSize);while(sm.offsetWidth>w&&y>10){y-=.5;sm.style.fontSize=y+'px'}OPT(t,880,.01);OPT(sm,760,0);if(ic&&sp&&b.clientWidth>120){const gp=parseFloat(getComputedStyle(b).columnGap)||(b.clientHeight>70?15:11),cW=sp.offsetWidth+gp+ic.offsetWidth+2,baseM=Math.max(0,(b.clientWidth-cW)/2),minR=b.clientHeight>70?16:12,sh=Math.min(Math.max(0,baseM-minR),(ic.offsetWidth+gp)*.42);if(sh>.5){b.style.paddingLeft=(minR+sh*2).toFixed(1)+'px';b.style.paddingRight=minR+'px'}}});
 const ink=(q,e)=>{if(!e||!e.children.length)return null;const Q=q.getBoundingClientRect().top;let a=1e9,b=0;[...e.children].forEach(c=>{const f=parseFloat(c.style.fontSize)||0,t=c.offsetTop+e.offsetTop;a=Math.min(a,t+.16*f);b=Math.max(b,t+c.offsetHeight-.16*f)});return [a,b]};
 const LAY=q=>{const m=q.matches('.m'),Ht=m?512:900,bt=q.querySelector(':scope>.B'),B=bt?(m?92:138):(m?22:50),hd=q.querySelector('.hd'),ft=q.querySelector('.ft'),tl=q.querySelector('.tl'),nt=q.querySelector('.nt');q.style.setProperty('--gp',m?'9px':'13px');const g1=m?12:22;
  hd.style.top='0px';let i=ink(q,hd);const hh=i[1]-i[0],ho=i[0];let fh=0,fo=0;if(ft&&ft.children.length){ft.style.top='0px';i=ink(q,ft);fh=i[1]-i[0];fo=i[0]}
@@ -4856,12 +4856,17 @@ function roomFor(n) {
 const inner = p => { if (!p) return 0; const c = getComputedStyle(p); return p.clientWidth - (parseFloat(c.paddingLeft) || 0) - (parseFloat(c.paddingRight) || 0); };
 function fit(root, m) {
   const $$ = q => root.querySelectorAll(q);
+  // Reset dynamic optical button padding before measuring inner widths so repeated refits stay 100% idempotent
+  $$('a.fb:not(.tb2), .n3 a.bp, .n3 a.gz3').forEach(b => {
+    b.style.removeProperty('padding-left');
+    b.style.removeProperty('padding-right');
+  });
   // Pre-shrink fitted headlines first so an un-fitted text node never inflates its grid/flex parent before inner() is measured!
   $$('[data-pf],[data-fit]').forEach(e => { e.style.fontSize = '8px'; });
   $$('.bb14').forEach(b => {
     const cs = getComputedStyle(b), pad = (parseFloat(cs.paddingLeft) || 0) + (parseFloat(cs.paddingRight) || 0), w = b.clientWidth - pad, two = b.classList.contains('two'), ic = b.querySelector(':scope>i');
     const gapPx = parseFloat(cs.columnGap) || parseFloat(cs.gap) || (m ? 10 : 12);
-    const I = two && ic ? ic.offsetWidth + gapPx + 6 : 0;
+    const I = ic ? ic.offsetWidth + gapPx + 6 : 0;
     b.querySelectorAll(two ? '.tx14 b,.tx14 small' : '.r1').forEach(e => {
       e.style.setProperty('--z', 1);
       const z = e.offsetWidth, q = w - I;
@@ -4920,6 +4925,57 @@ function fit(root, m) {
       const z = r.getBoundingClientRect().width / scaleK;
       if (z > av && av > 0) t.style.fontSize = Math.max(8, mx * av / z - .1) + 'px';
     });
+  });
+  $$('.nb14 .g').forEach(g => {
+    const tb = g.querySelector('b'), ic = g.querySelector('i');
+    if (!tb) return;
+    tb.style.removeProperty('font-size');
+    const cs = getComputedStyle(g), gap = parseFloat(cs.columnGap) || 8;
+    const av = inner(g) - (ic ? ic.offsetWidth + gap : 0) - 4;
+    if (av > 20 && tb.offsetWidth > av) {
+      const f0 = parseFloat(getComputedStyle(tb).fontSize) || 16;
+      tb.style.setProperty('font-size', Math.max(10, f0 * av / tb.offsetWidth * .98).toFixed(2) + 'px', 'important');
+    }
+  });
+  // Slack-bounded optical centering for pill CTA buttons with a right-side circular arrow badge:
+  // nudges [label + arrow] rightward within available free slack so the label aligns optically with centered card/panel content
+  // while guaranteeing >= minR breathing room on the right of the arrow circle and zero text overflow.
+  $$('a.fb:not(.tb2), .n3 a.bp, .n3 a.gz3').forEach(b => {
+    if (b.clientWidth < 120 || b.querySelector('em.ck')) return;
+    let cW = 0, icW = 0, gp = 10;
+    if (b.classList.contains('bp')) {
+      const inEl = b.querySelector(':scope>.in'), tx = inEl && inEl.querySelector(':scope>.l'), ar = inEl && inEl.querySelector(':scope>.ar');
+      if (!tx || !ar) return;
+      gp = parseFloat(getComputedStyle(inEl).columnGap) || 12;
+      icW = ar.offsetWidth;
+      cW = tx.offsetWidth + gp + icW;
+    } else if (b.classList.contains('gz3')) {
+      const tx = b.querySelector(':scope>.gz3-tx'), ar = b.querySelector(':scope>.ar');
+      if (!tx || !ar) return;
+      gp = parseFloat(getComputedStyle(b).columnGap) || 11;
+      icW = ar.offsetWidth;
+      cW = tx.offsetWidth + gp + icW;
+    } else if (b.classList.contains('bb14') && !b.classList.contains('two') && !b.querySelector(':scope>i')) {
+      const r1 = b.querySelector(':scope>.r1'), ar = r1 && r1.querySelector('i');
+      if (!r1 || !ar) return;
+      gp = parseFloat(getComputedStyle(r1).columnGap) || 10;
+      icW = ar.offsetWidth;
+      cW = r1.offsetWidth;
+    } else {
+      const tx = b.querySelector(':scope>span'), ar = b.querySelector(':scope>i');
+      if (!tx || !ar) return;
+      gp = parseFloat(getComputedStyle(b).columnGap) || 10;
+      icW = ar.offsetWidth;
+      cW = tx.offsetWidth + gp + icW;
+    }
+    if (icW <= 0 || cW <= 0 || cW + 2 >= b.clientWidth) return;
+    const baseM = Math.max(0, (b.clientWidth - cW - 2) / 2);
+    const minR = Math.max(11, Math.min(18, Math.round(b.clientHeight * 0.20)));
+    const shift = Math.min(Math.max(0, baseM - minR), (icW + gp) * 0.42);
+    if (shift > 0.5) {
+      b.style.setProperty('padding-left', (minR + shift * 2).toFixed(1) + 'px', 'important');
+      b.style.setProperty('padding-right', minR.toFixed(1) + 'px', 'important');
+    }
   });
 }
 
@@ -5027,7 +5083,11 @@ function build(p) {
   const h = host(p.hn), s = h.firstElementChild, def = PIECES[p.code];
   p.timers.forEach(clearTimeout); p.ivs.forEach(clearInterval); p.timers = []; p.ivs = [];
   p.sky && p.sky.remove(); p.sky = null; p.relay = null;
-  if (p.hn === 'panel') releasePanelVideos(h);
+  if (p.hn === 'panel') {
+    releasePanelVideos(h);
+    const oldHit = h && h.querySelector(':scope > a.rk-hit');
+    if (oldHit) oldHit.remove();
+  }
   if (p.hn === 'panel' || p.hn === 'exit') s.innerHTML = '';
   else { const bx = p.box(); if (bx) { bx.innerHTML = ''; bx.style.paddingTop = ''; bx.style.paddingBottom = ''; } }
   h.hidden = false;
@@ -5202,23 +5262,44 @@ function build(p) {
 
 function isFullSurfaceClickable(p) {
   if (!p || p.spot === 'exit' || p.spot === 'chat') return false;
-  if (SELLS(p.code)) return true;
-  if (/^RIGHT-PANEL-(GUARANTEE-1|BONUS-\d+)$/.test(p.code)) {
-    const cur = clock() ?? T, op = OPEN();
-    if (op != null && cur != null && cur >= op - 1) return true;
+  const cur = clock() ?? T, op = OPEN();
+  if (op != null && cur != null) {
+    if (cur < op - 1) return false;
+    if (p.spot === 'panel' || p.spot === 'above' || p.spot === 'below' || p.spot === 'offer' || p.spot === 'pin' || p.spot === 'dm') return true;
   }
-  return false;
+  return SELLS(p.code);
 }
 function syncCtaContainer(rootStage, p) {
   if (!rootStage || !p) return;
   const url = LINK();
+  const wantHit = isFullSurfaceClickable(p) && !!url && url !== '#';
   const shHost = [...rootStage.querySelectorAll('*')].find(x => x.shadowRoot);
-  if (isFullSurfaceClickable(p) && url && url !== '#') {
+  if (p.spot === 'panel' && hosts.panel) {
+    let pHit = hosts.panel.querySelector(':scope > a.rk-hit');
+    if (wantHit) {
+      if (!pHit) {
+        pHit = D.createElement('a');
+        pHit.className = 'rk-hit';
+        pHit.target = '_blank';
+        pHit.rel = 'noopener';
+        pHit.setAttribute('aria-label', 'Open offer');
+        pHit.style.cssText = 'position:absolute!important;inset:0!important;width:100%!important;height:100%!important;z-index:999!important;display:block!important;cursor:pointer!important;pointer-events:auto!important;background:transparent!important;text-decoration:none!important';
+        hosts.panel.appendChild(pHit);
+      }
+      pHit.href = url;
+      pHit.dataset.rkCode = p.code;
+    } else if (pHit) {
+      pHit.remove();
+    }
+  }
+  if (wantHit) {
     if (shHost && shHost.shadowRoot) {
+      const sr = shHost.shadowRoot;
       const hitParent = p.spot === 'above'
-        ? (shHost.shadowRoot.getElementById('r') || shHost.shadowRoot.getElementById('w'))
-        : (shHost.shadowRoot.getElementById('w') || shHost.shadowRoot.getElementById('r'));
+        ? (sr.getElementById('r') || sr.getElementById('w') || sr.querySelector('.q, .card, .p'))
+        : (sr.getElementById('w') || sr.getElementById('r') || sr.querySelector('.card, .q, .p'));
       if (hitParent) {
+        if (getComputedStyle(hitParent).position === 'static') hitParent.style.position = 'relative';
         let hit = hitParent.querySelector(':scope > a.rk-hit');
         if (!hit) {
           hit = D.createElement('a');
@@ -5226,7 +5307,7 @@ function syncCtaContainer(rootStage, p) {
           hit.target = '_blank';
           hit.rel = 'noopener';
           hit.setAttribute('aria-label', 'Open offer');
-          hit.style.cssText = 'position:absolute;inset:0;z-index:50;display:block;cursor:pointer;pointer-events:auto;background:transparent;text-decoration:none';
+          hit.style.cssText = 'position:absolute;inset:0;z-index:90;display:block;cursor:pointer;pointer-events:auto;background:transparent;text-decoration:none';
           hitParent.appendChild(hit);
         }
         hit.href = url;
@@ -5237,7 +5318,7 @@ function syncCtaContainer(rootStage, p) {
         ? null
         : p.spot === 'tag'
           ? rootStage.querySelector('.ts')
-          : rootStage.querySelector('.bar, .cd, .dm, .rp, .q, .n3');
+          : rootStage.querySelector('.bar, .cd, .dm, .hv, .rp, .q, .n3');
       if (card) {
         card.classList.add('rk-cta-box');
         card.dataset.rkCode = p.code;
@@ -5255,6 +5336,12 @@ function syncCtaContainer(rootStage, p) {
         hit.dataset.rkCode = p.code;
       }
     }
+  } else {
+    if (shHost && shHost.shadowRoot) {
+      shHost.shadowRoot.querySelectorAll('a.rk-hit').forEach(x => x.remove());
+    }
+    rootStage.querySelectorAll('a.rk-hit').forEach(x => x.remove());
+    rootStage.querySelectorAll('.rk-cta-box').forEach(x => x.classList.remove('rk-cta-box'));
   }
   rootStage.querySelectorAll('a[href]').forEach(x => {
     x.rel = 'noopener';
@@ -5430,7 +5517,11 @@ function drop(spot, why, instant) {
   const h = hosts[p.hn];
   const clear = () => {
     if (live[spot]) return;
-    if (p.hn === 'panel') releasePanelVideos(h);
+    if (p.hn === 'panel') {
+    releasePanelVideos(h);
+    const oldHit = h && h.querySelector(':scope > a.rk-hit');
+    if (oldHit) oldHit.remove();
+  }
     const b = p.hn === 'panel' || p.hn === 'exit' ? stage(p.hn) : getSpotBox(spot);
     if (b) { b.innerHTML = ''; b.style.paddingTop = ''; b.style.paddingBottom = ''; }
     if (spot === 'button' && zmTopBtnHost) {
