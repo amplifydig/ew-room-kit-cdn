@@ -43,7 +43,7 @@ window.ROOM_KIT_SETTINGS = {
       noNeed: [['$50,000 saved', 'i_prod'], ['Experience', 'i_exp'], ['A finance degree', 'i_plan'], ['To quit your job', 'i_tech'], ['Charts all day', 'i_ads']],   // 5 things they don't need, each with its picture
       allYouNeed: 'You + 1 pattern',
       time: ['About an hour', 'a morning'],
-      ai: ['Indicators mark', 'the chart for you'],
+      ai: ['One pattern:', 'trap, flip, go'],
       includes: ['The full A-Z system', 'Top 10 indicators', 'Private Discord', '6 free bonuses', '180-day guarantee']   // 5 things they get
     }
   },
@@ -456,7 +456,7 @@ window.ROOM_KIT_SETTINGS = {
       "code": "BOTTOM-RIGHT-DM-HELLO-1",
       "at": "0:43:58",
       "until": "0:44:25",
-      "text": "Did that chart feel like a LOT, {NAME}? 😅\nI get it. My brand new indicators mark it all out for you guys.\nWant to see it? Type YES in the Q&A!"
+      "text": "Did that chart feel like a LOT, {NAME}? 😅\nI get it. Watch.. the chart is about to mark itself up for you guys.\nWant to see it? Type YES in the Q&A!"
     },
     {
       "code": "TOP-RIGHT-MESSAGE-1",
@@ -474,7 +474,7 @@ window.ROOM_KIT_SETTINGS = {
       "code": "TOP-RIGHT-MESSAGE-1",
       "at": "0:46:53",
       "until": "0:47:16",
-      "text": "When the setup is valid, it tells you. When it isn't, it tells you that too 🎯\nAnd these are BRAND NEW."
+      "text": "When the setup is valid, it tells you. When it isn't, it tells you that too 🎯\nNo more guessing."
     },
     {
       "code": "BOTTOM-RIGHT-DM-HELLO-1",
@@ -1443,5 +1443,185 @@ window.ROOM_KIT_SETTINGS = {
     '#zm-app:has(' + on + '):has(' + up + ') #zm-cscr>div:only-child:not(:has(*)){display:none}}' +
     '@media (min-width:1000px) and (min-height:1150px){.rk-panel .bdg .x{transform:scale(.74)!important}}'; // very tall screens: the name on the seat badge stays inside the panel
   (document.head || document.documentElement).appendChild(s);
+})();
+
+/* ============ TJR'S OWN DESIGNS. ONLY TJR'S ROOM LOADS THIS FILE ============
+   Each code below draws TJR's own version of that piece. The times, tags, links and everything else stay the same.
+   The room code calls it only when the room id is tjr-profit-sniper. */
+(function () {
+var DIR = 'assets/client/tjr-trades/panels/';
+var CSS = `*{box-sizing:border-box}
+:host{all:initial}.p{position:absolute;inset:0;overflow:hidden;isolation:isolate;background:#030506;color:#fff;font-family:RKArchivo;transition:transform .5s ease-in,opacity .5s;animation:pin .6s cubic-bezier(.16,1,.3,1) both}
+@keyframes pin{from{transform:translateX(100%)}}@keyframes pinm{from{transform:translateY(100%)}}.p.m{animation-name:pinm}.p.out{transform:translateX(105%);opacity:0}.p.m.out{transform:translateY(105%)}
+.c{position:absolute;left:50%;top:50%;width:360px;display:flex;flex-direction:column;align-items:center;gap:var(--g,34px);padding:0 24px;transform-origin:50% 50%;z-index:3}
+.m .c{width:390px;--g:15px}.c>*{position:relative;z-index:3}.rain{position:absolute;inset:0;z-index:1}
+.still *{animation:none!important}.still .rg,.still .rain{display:none}
+a{color:inherit;text-decoration:none}
+.bg{position:absolute!important;inset:0;z-index:0!important}
+.bg i{position:absolute;inset:0}
+.crowd{background:url(@@crowd.webp) 50% 42%/auto 128%;animation:slow 9s ease-in-out infinite alternate}
+.shade{background:linear-gradient(180deg,rgba(2,5,6,.5),rgba(2,5,6,.12) 40%,rgba(2,5,6,.72) 76%,#020405)}
+.beam{background:conic-gradient(from 160deg at 12% -4%,transparent 0 8deg,var(--c1) 17deg,transparent 28deg),conic-gradient(from 172deg at 88% -4%,transparent 0 0deg,var(--c1) 11deg,transparent 22deg);-webkit-mask:linear-gradient(#000,transparent 72%);opacity:.5;mix-blend-mode:screen;filter:blur(9px);animation:beam 4s ease-in-out infinite alternate}
+.glow{background:radial-gradient(78% 31% at 50% 53%,color-mix(in srgb,var(--c1) 74%,#000),color-mix(in srgb,var(--c1) 26%,transparent) 52%,transparent 86%),linear-gradient(180deg,var(--c0),color-mix(in srgb,var(--c1) 11%,#030405) 52%,#020304)}
+.floor{background:linear-gradient(180deg,transparent 60%,color-mix(in srgb,var(--c1) 34%,transparent) 71%,transparent 84%);filter:blur(16px)}
+.t{display:flex;flex-direction:column;align-items:center;gap:var(--lg,10px);width:100%}
+.m .t{--lg:6px}
+.f{font-family:RKArchivo;font-weight:900;white-space:nowrap;line-height:.76;letter-spacing:-.02em;text-transform:uppercase;padding:.02em 0;display:block;text-shadow:0 4px 22px rgba(0,0,0,.65);animation:slam .5s cubic-bezier(.2,1.5,.4,1) both}
+.chr{background:linear-gradient(180deg,#fff 8%,#cfd8dc 38%,#6d7a80 52%,#eef6f8 62%,#fff 92%);-webkit-background-clip:text;color:transparent;text-shadow:none;filter:drop-shadow(0 4px 12px rgba(0,0,0,.7))}
+.tl{background:linear-gradient(180deg,#fff 12%,var(--c2) 92%);-webkit-background-clip:text;color:transparent;text-shadow:none;filter:drop-shadow(0 4px 12px rgba(0,0,0,.6))}
+.lm{color:#cbff00}
+.eb{font:700 17px/1 TJRMono;letter-spacing:.09em;text-transform:uppercase;color:#fff;border:1.5px solid color-mix(in srgb,var(--c2) 80%,transparent);background:rgba(0,0,0,.45);padding:11px 14px;border-radius:7px;animation:up .5s both;white-space:nowrap}
+.m .eb{font-size:14px;padding:8px 12px}
+.mk{position:relative;display:grid;place-items:center;height:84px;width:312px;transform:rotate(-3.5deg);animation:mk .5s .75s cubic-bezier(.3,1,.4,1) both}
+.m .mk{height:60px}
+.mk svg{position:absolute;inset:0;width:100%;height:100%}
+.mk span{font-family:TJRHand;color:#070a02;-webkit-text-stroke:1.7px #070a02;white-space:nowrap;line-height:1;position:relative;display:block}
+.art{position:relative;display:grid;place-items:center;flex:none}
+.art img{display:block;max-width:none}
+.sh{filter:drop-shadow(0 24px 28px rgba(0,0,0,.65))}
+.btn{width:312px;height:84px;border-radius:15px;background:linear-gradient(180deg,#ffe566,#ffb400);box-shadow:0 6px 0 #9a5f00,0 16px 30px rgba(0,0,0,.5);color:#1a1200;display:flex;align-items:center;justify-content:center;gap:16px;font:900 27px/1 RKArchivo;animation:up .5s .9s both,pulse 1.8s 2s infinite}
+.m .btn{height:60px;font-size:22px;width:342px}
+.btn small:empty{display:none}.btn small{display:block;font:650 16px/1 RKArchivo;text-align:center;margin-top:7px}.btn b{font-stretch:112%}
+.btn u{width:40px;height:40px;border-radius:50%;background:#1a1200;display:grid;place-items:center;text-decoration:none}
+@keyframes slam{from{opacity:0;transform:scale(1.7)}}@keyframes up{from{opacity:0;transform:translateY(24px)}}
+@keyframes mk{from{opacity:0;clip-path:inset(-10% 100% -10% 0)}to{clip-path:inset(-10% -4% -10% 0)}}
+@keyframes slow{to{transform:scale(1.07)}}@keyframes beam{from{opacity:.3;transform:translateX(-14px)}to{opacity:.72;transform:translateX(14px)}}
+@keyframes pulse{50%{transform:scale(1.035)}}
+@keyframes bob{50%{transform:translateY(-12px)}}
+@keyframes flick{0%,100%{transform:scale(1,1) skewX(0)}20%{transform:scale(.97,1.05) skewX(2deg)}45%{transform:scale(1.03,.97) skewX(-2.5deg)}70%{transform:scale(.98,1.06) skewX(1.5deg)}}
+@keyframes ring{from{opacity:.95;transform:scale(.45)}to{opacity:0;transform:scale(1.7)}}
+@keyframes spin{to{transform:rotate(360deg)}}
+`;
+function make(mob, N, LINK) {
+
+const R=(s)=>{let x=Math.sin(s*99.7)*1e4;return x-Math.floor(x)};
+const W=mob?342:312;
+const F=(t,c='',d=0,h=0)=>`<span class="f ${c}" data-h="${h||(mob?46:78)}" style="animation-delay:${.12+d*.13}s">${t}</span>`;
+const T=(...l)=>`<div class="t">${l.filter(x=>!Array.isArray(x)||x[0]).map((x,i)=>Array.isArray(x)?F(x[0],x[1]||'',i,x[mob?3:2]):x).join('')}</div>`;
+const MK=(t,col='#cbff00')=>`<div class="mk"><svg viewBox="0 0 312 84" preserveAspectRatio="none"><path d="M14 13 L60 9 L128 12 L214 6 L296 9 L292 20 L300 33 L295 47 L16 52 L20 38 L11 28Z" fill="${col}" opacity=".78"/><path d="M5 34 L92 30 L186 33 L304 27 L300 44 L308 58 L302 73 L196 71 L110 77 L8 79 L12 64 L3 52Z" fill="${col}"/></svg><span data-mk>${t}</span></div>`;
+const BG=(c,k='glow')=>`<div class="bg" style="">${k=='crowd'?'<i class="crowd"></i><i class="shade"></i>':'<i class="glow"></i><i class="floor"></i>'}<i class="beam"></i></div>`;
+const BT=`<a class="btn" href="${LINK}" target="_blank" rel="noopener"><div><b>CLICK HERE</b><small>TO JOIN NOW</small></div><u><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#ffd23c" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h16M13 5l7 7-7 7"/></svg></u></a>`;
+const EB=t=>`<div class="eb">${t}</div>`;
+const S={teal:'--c0:#020506;--c1:#138f8c;--c2:#8df0ea',purple:'--c0:#050309;--c1:#6a3df0;--c2:#cdbcff',blue:'--c0:#02040c;--c1:#1c5dff;--c2:#a9c8ff',ice:'--c0:#05080b;--c1:#6f97b3;--c2:#d6f0ff',mag:'--c0:#0a0208;--c1:#a3129a;--c2:#f3bdf0',org:'--c0:#0a0402;--c1:#c9480f;--c2:#ffd0b0',red:'--c0:#0a0203;--c1:#b3101f;--c2:#ffb3b3'};
+const z=(d,m)=>mob?m:d;
+const IMG=(n,w,st='',c='sh')=>`<img class="${c}" src="@@${n}.webp" style="width:${w}px;${st}">`;
+const CARD=(w,h)=>`<div class="art" style="perspective:1000px"><style>@keyframes card{0%{transform:rotateY(-95deg) rotateX(20deg) scale(.6);opacity:0}18%{transform:rotateY(12deg) rotateX(8deg) rotateZ(-3deg);opacity:1}58%{transform:rotateY(-15deg) rotateX(8deg) rotateZ(-3deg) translateY(-8px)}100%{transform:rotateY(12deg) rotateX(8deg) rotateZ(-3deg)}}@keyframes swc{0%,30%{left:-60%}70%,100%{left:130%}}</style><div style="width:${w}px;height:${h}px;border-radius:19px;position:relative;overflow:hidden;background:repeating-linear-gradient(92deg,rgba(255,255,255,.028) 0 1px,transparent 1px 3px),linear-gradient(130deg,#2c3335,#0b0d0e 42%,#1a2122 78%,#050606);box-shadow:inset 0 0 0 1.5px rgba(214,240,238,.55),inset 0 2px 5px rgba(255,255,255,.35),0 34px 46px rgba(0,0,0,.7),0 0 60px rgba(40,190,184,.3);animation:card 6s both"><div style="position:absolute;top:-20%;width:34%;height:140%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.32),transparent);transform:skewX(-18deg);animation:swc 4.4s infinite"></div><div style="position:absolute;left:${z(22,18)}px;top:${z(22,17)}px;font:700 ${z(13,11)}px/1 TJRMono;letter-spacing:.14em;color:#b7d6d3">FUNDED ACCOUNT</div><img src="@@sig.webp" style="position:absolute;right:${z(20,16)}px;top:${z(18,14)}px;width:${z(86,70)}px"><div style="position:absolute;left:${z(22,18)}px;top:43%;width:${z(46,38)}px;height:${z(35,29)}px;border-radius:7px;background:linear-gradient(135deg,#f2f6f7,#8d999d 50%,#dbe4e6);box-shadow:inset 0 0 0 1px rgba(0,0,0,.35)"><i style="position:absolute;inset:32% 0;border:solid rgba(0,0,0,.35);border-width:1px 0"></i><i style="position:absolute;inset:0 34%;border:solid rgba(0,0,0,.35);border-width:0 1px"></i></div><span class="chr" style="position:absolute;left:${z(22,18)}px;bottom:${z(21,16)}px;font:850 ${z(27,22)}px/.8 RKArchivo;font-stretch:112%;letter-spacing:.02em;white-space:nowrap" data-nm>${N||'YOUR NAME'}</span></div></div>`;
+/* pieces */
+const L=[];const add=(...a)=>L.push(a);
+{const w=z(276,186);add('WELCOME','teal',BG('','crowd')+T([N?'WELCOME,':'WELCOME'],[N,'tl'])+
+`<div class="art" style="width:${w}px;height:${w*1.36}px"><style>@keyframes lk1{0%,34%{opacity:1}35%,100%{opacity:0}}@keyframes lk2{0%,34%{opacity:0}35%,100%{opacity:1}}@keyframes lkb{0%{transform:translateY(-60px) scale(.6);opacity:0}12%{transform:none;opacity:1}30%{transform:rotate(-7deg)}35%{transform:scale(1.18,.86)}39%{transform:scale(.94,1.08) rotate(4deg)}43%{transform:rotate(-3deg)}47%,100%{transform:none}}@keyframes lr{0%,34%{opacity:0;transform:scale(.4)}35%{opacity:1;transform:scale(.6)}60%,100%{opacity:0;transform:scale(2)}}</style>
+<div style="position:absolute;width:${w}px;height:${w}px;border-radius:50%;border:9px solid #cbff00;opacity:0;animation:lr 4.4s both"></div><div style="position:absolute;width:${w}px;height:${w}px;border-radius:50%;border:4px solid #8df0ea;opacity:0;animation:lr 4.4s .12s both"></div>
+<div style="position:relative;width:${w}px;height:${w*1.36}px;animation:lkb 4.4s both" class="sh">${IMG('unlock',w,'position:absolute;animation:lk1 4.4s both','')}${IMG('lock',w,'position:absolute;animation:lk2 4.4s both','')}</div></div>`+MK('Time to lock in'),30)}
+{const w=z(316,262),h=w*.62;add('STAY','teal',BG('','crowd')+EB('Stay to the end')+T([N&&N+',','tl',44,28],['YOUR 1ST OR NEXT','',42,28],['FUNDED','chr',88,56])+
+CARD(w,h)+
+MK('I’ll show you how'),36)}
+{const X=['EXPERIENCE','A FINANCE DEGREE','TO QUIT YOUR JOB','CHARTS ALL DAY'];add('NO-NEED','red',`<div class="bg"><i style="background:radial-gradient(100% 44% at 50% 46%,#3c0610,transparent 82%),linear-gradient(#040203,#0d0305 50%,#030405)"></i><i class="beam" style="opacity:.25"></i></div>`+T(['YOU DON’T NEED'],['ANY OF THIS','',58,40])+
+`<style>@keyframes st{from{clip-path:inset(-60% 100% -60% 0)}to{clip-path:inset(-60% -4% -60% 0)}}@keyframes dim{to{color:#8f8587}}</style><div class="t" style="--lg:${z(30,15)}px">${X.map((x,i)=>`<div style="position:relative;width:${W}px;display:grid;place-items:center"><span class="f" data-h="${z(44,30)}" style="animation:up .4s ${.5+i*.12}s both,dim .3s ${1.2+i*.35}s forwards">${x}</span><svg viewBox="0 0 312 26" preserveAspectRatio="none" style="position:absolute;width:104%;height:${z(26,18)}px;animation:st .22s ${1.15+i*.35}s both"><path d="M2 ${15+i%2*4} L90 ${9+i%3*3} L210 ${14-i%2*4} L310 6 L308 14 L200 22 L88 17 L4 25Z" fill="#ff2438"/></svg></div>`).join('')}</div>`+T(['ALL YOU NEED:','',34,24])+MK('you + 1 pattern'),40)}
+const STEP=(n,w,art,mk,s,bg)=>add('STEP-'+n,s,(bg||BG(''))+`<div class="t" style="--lg:${z(16,8)}px"><div class="eb">Step ${n} of 3</div>${F(w,'chr',1,z(92,58))}</div>`+art+MK(mk),40);
+STEP(1,'FUND',`<div class="art"><style>@keyframes k1{0%{transform:translateY(-300px) rotate(-60deg);opacity:0}16%{transform:none;opacity:1}30%{transform:rotate(-14deg)}40%{transform:rotate(26deg)}48%,100%{transform:rotate(20deg)}}@keyframes kr{0%,38%{opacity:0;transform:scale(.4)}40%{opacity:1}75%,100%{opacity:0;transform:scale(1.9)}}</style><div style="position:absolute;width:260px;height:260px;border:6px solid #cbff00;border-radius:50%;animation:kr 4s both"></div>${IMG('key',z(290,205),'animation:k1 4s both')}</div>`,'pass a small tryout','teal');
+{const s=z(1,.58),C=[[0,176,201,498],[181,178,104,525],[374,186,0,546]];STEP(2,'TRADE',`<div class="art" style="width:${561*s*.58/.58*(z(.56,.56))}px;height:${700*s*.56}px"><style>@keyframes cd{0%{transform:translateY(120%);opacity:0}18%{transform:none;opacity:1}45%{transform:translateY(-26px)}70%{transform:translateY(14px)}100%{transform:none}}@keyframes ch{0%,20%{opacity:0;transform:scale(2.6) rotate(40deg)}32%,100%{opacity:1;transform:none}}</style>${C.map((c,i)=>`<div style="position:absolute;left:${c[0]*s*.56}px;top:${c[2]*s*.56}px;width:${c[1]*s*.56}px;height:${c[3]*s*.56}px;background:url(@@candles.webp) -${c[0]*s*.56}px -${c[2]*s*.56}px/${561*s*.56}px auto;animation:cd 4s ${i*.14}s both" class="sh"></div>`).join('')}<svg viewBox="0 0 100 100" fill="none" stroke="#cbff00" stroke-width="3.4" style="position:absolute;right:${-14*s}px;top:${-16*s}px;width:${168*s}px;filter:drop-shadow(0 0 10px rgba(203,255,0,.6));animation:ch 4s both"><circle cx="50" cy="50" r="30"/><path d="M50 6v28M50 66v28M6 50h28M66 50h28"/></svg></div>`,'trap, flip, go','blue')}
+STEP(3,'PAYOUT',`<div class="art"><style>@keyframes d1{0%{transform:perspective(800px) rotateY(-180deg) scale(.3);opacity:0}28%{transform:perspective(800px) rotateY(24deg);opacity:1}62%{transform:perspective(800px) rotateY(-24deg)}100%{transform:perspective(800px) rotateY(24deg)}}</style>${IMG('dollar',z(230,158),'animation:d1 5s both')}</div>`,'get paid, then scale','purple');
+add('NEW-WAY','teal',BG('')+`<div class="t" style="--lg:${z(16,8)}px">${EB('The old way')}<div style="position:relative;display:grid;place-items:center">${F('YOUR MONEY','',0,z(58,38)).replace('style="','style="opacity:.6;')}<svg viewBox="0 0 312 26" preserveAspectRatio="none" style="position:absolute;width:104%;height:26px;animation:st .25s .9s both"><path d="M2 17 L90 9 L210 14 L310 5 L308 14 L200 22 L88 17 L4 25Z" fill="#ff2438"/></svg></div></div>`+
+`<div class="art"><style>@keyframes fl{0%{transform:perspective(800px) rotateX(70deg) translateY(80px);opacity:0}25%{transform:perspective(800px) rotateX(0);opacity:1}100%{transform:none}}@keyframes sw{0%,40%{left:-60%}75%,100%{left:130%}}</style><div style="width:${z(312,250)}px;height:${z(196,130)}px;border-radius:22px;background:linear-gradient(135deg,#1c2a2d,#07090a 45%,#122a2b);box-shadow:inset 0 0 0 1.5px rgba(200,255,250,.5),0 30px 50px rgba(0,0,0,.6);position:relative;overflow:hidden;animation:fl 4s both;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:${z(16,9)}px"><div style="position:absolute;top:-20%;width:40%;height:140%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.35),transparent);transform:skewX(-18deg);animation:sw 4s infinite"></div><span style="font:700 ${z(16,13)}px/1 TJRMono;letter-spacing:.1em;color:#9deee8">FUNDED ACCOUNT</span><span class="chr" style="font:900 ${z(58,42)}px/.8 RKArchivo;font-stretch:118%;letter-spacing:-.02em">$50,000</span></div></div>`+
+`<div class="t" style="--lg:${z(16,8)}px">${EB('The new way')}${F('THEIR CAPITAL','tl',2,z(60,40))}</div>`+MK('you keep 80 to 90%'),34);
+{const w=z(270,170);add('FREEDOM','blue',BG('')+T(['TRADE FROM'],['ANYWHERE','chr',70,48])+`<div class="art" style="width:${w}px;height:${w}px"><style>@keyframes gl{0%{transform:scale(.3) rotate(-60deg);opacity:0}18%{transform:rotate(0);opacity:1}60%{transform:rotate(9deg)}100%{transform:rotate(-5deg)}}@keyframes orb{to{transform:rotateX(72deg) rotateZ(360deg)}}</style>${IMG('globe',w,'animation:gl 6s both')}<div style="position:absolute;inset:-14%;perspective:700px"><div style="width:100%;height:100%;border-radius:50%;border:5px solid transparent;border-top-color:#cbff00;border-right-color:rgba(203,255,0,.35);transform:rotateX(72deg);animation:orb 2.4s linear infinite;filter:drop-shadow(0 0 8px #cbff00)"></div></div></div>`+MK('an hour a morning'),46)}
+{const e=z(148,112);const eye=`<div style="width:${e}px;height:${e*1.36}px;border-radius:50%;background:radial-gradient(circle at 38% 24%,#fff 30%,#dfe8ea 68%,#9fb2b6);box-shadow:inset -8px -14px 26px rgba(20,60,64,.45),0 24px 30px rgba(0,0,0,.6);position:relative;overflow:hidden;animation:bl 4.4s infinite"><div style="position:absolute;left:23%;top:26%;width:54%;height:50%;border-radius:50%;background:radial-gradient(circle at 40% 30%,#3a4448,#050708 60%);animation:look 4.4s infinite"><i style="position:absolute;left:20%;top:14%;width:30%;height:28%;border-radius:50%;background:#fff"></i></div></div>`;add('DONT-GO','teal',BG('','crowd')+T(['DON’T GO'],['ANYWHERE'])+`<style>@keyframes look{0%,14%{transform:none}20%,36%{transform:translate(-34%,6%)}42%,60%{transform:translate(36%,6%)}68%,100%{transform:translate(0,22%)}}@keyframes bl{0%,62%,66%,100%{transform:none}64%{transform:scaleY(.12)}}</style><div class="art" style="grid-auto-flow:column;gap:12px">${eye+eye}</div>`+T(['THE EXACT SYSTEM','',36,26])+MK('is coming next'),40)}
+add('GUARANTEE','ice',BG('')+T(['180-DAY','chr',88,58],['GUARANTEE','',52,40])+`<div class="art"><style>@keyframes stp{0%{transform:scale(3.2) rotate(-30deg);opacity:0}12%{transform:scale(.94);opacity:1}18%,100%{transform:none}}@keyframes sh2{0%,20%{left:-70%}55%,100%{left:140%}}</style><div style="position:relative;animation:stp 4s both">${IMG('seal',z(300,190))}<div style="position:absolute;inset:0;border-radius:50%;overflow:hidden;mix-blend-mode:screen"><div style="position:absolute;top:0;height:100%;width:40%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.9),transparent);transform:skewX(-20deg);animation:sh2 4s infinite"></div></div></div></div>`+MK('you’re covered'),42);
+/* bonuses: one world each */
+const BN=(n,s,h,art,mk,bg)=>add('BONUS-'+n,s,(bg||BG(''))+`<div class="t" style="--lg:${z(18,8)}px"><div class="eb" style="background:#fff;color:#050608;border:0;font-weight:800">Fast-action bonus #${n}</div>${h}</div>`+art+(mk?MK(mk):''),36);
+BN(1,'teal',F('1ST OR NEXT','',0,z(52,36))+F('FUNDED','chr',1,z(84,54)),CARD(z(320,236),z(320,236)*.62),'on me');
+BN(2,'mag',F('$500','chr',0,z(108,66))+F('PAYOUT MATCH','',1,z(46,32)),`<div class="art" style="perspective:900px"><style>@keyframes cu{0%{transform:rotateY(-120deg) scale(.4);opacity:0}20%{transform:rotateY(14deg) rotateZ(-3deg);opacity:1}55%{transform:rotateY(-16deg) rotateZ(3deg) translateY(-14px)}100%{transform:rotateY(14deg) rotateZ(-3deg)}}</style>${IMG('match',z(300,190),'animation:cu 5s both;filter:drop-shadow(0 0 40px rgba(255,60,220,.55))')}</div>`,'your first payout');
+{const w=z(230,150);BN(3,'blue',F('CLONE','chr',0,z(86,56))+F('YOUR TRADE','',1,z(54,36)),`<div class="art" style="width:${z(320,300)}px;height:${z(300,150)}px"><style>${[-1,1,-1,1].map((d,i)=>`@keyframes c${i}{0%,${14+i*7}%{transform:none;opacity:0}${26+i*7}%,88%{transform:translate(${d*(i<2?46:78)*z(1,1.1)}px,${(i<2?-40:-78)*z(1,.4)}px) scale(${i<2?.86:.72});opacity:${i<2?.85:.55}}100%{opacity:0}}`).join('')}@keyframes cp{0%{transform:scale(.5);opacity:0}12%{transform:none;opacity:1}}</style>${[3,2,1,0].map(i=>IMG('clone',w,`position:absolute;bottom:${z(34,2)}px;animation:c${i} 4.6s infinite`)).join('')}${IMG('clone',w,`position:absolute;bottom:${z(34,2)}px;animation:cp 4.6s both`)}</div><div style="display:flex;gap:10px;font:900 ${z(34,24)}px/1 RKArchivo;font-stretch:115%">${['1','5','10','20'].map((x,i)=>`<span style="min-width:${z(66,60)}px;padding:${z(12,7)}px 0;text-align:center;border-radius:10px;background:${i?'rgba(20,60,190,.55)':'#fff'};color:${i?'#fff':'#0a1440'};box-shadow:inset 0 0 0 1.5px rgba(170,200,255,.6);animation:slam .4s ${.6+i*.4}s both">${x}</span>`).join('')}</div>`,'')}
+BN(4,'ice',F('CASE STUDY','',0,z(54,36))+F('VAULT','chr',1,z(100,62)),`<div class="art"><style>@keyframes vd{0%{transform:scale(.5) rotate(-90deg);opacity:0}18%{transform:none;opacity:1}60%{transform:rotate(120deg)}100%{transform:rotate(120deg)}}@keyframes vg{0%,45%{opacity:.25;transform:scale(.9)}62%{opacity:1;transform:scale(1.16)}100%{opacity:.7;transform:scale(1.08)}}</style><div style="position:absolute;width:${z(350,230)}px;height:${z(350,230)}px;border-radius:50%;background:radial-gradient(circle,rgba(190,235,255,.95) 52%,rgba(90,170,220,.4) 64%,transparent 72%);animation:vg 4.6s both"></div>${IMG('door',z(306,190),'animation:vd 4.6s cubic-bezier(.6,0,.2,1) both')}</div>`,'trade by trade');
+BN(5,'org',F('90-MINUTE','chr',0,z(66,44))+F('WORKDAY','',1,z(76,50)),`<div class="art" style="width:${z(290,175)}px;height:${z(290,175)}px"><style>@property --k{syntax:'<number>';inherits:true;initial-value:0}@keyframes dl{from{--k:0}to{--k:1}}@keyframes hd{from{transform:rotate(-120deg)}to{transform:rotate(180deg)}}</style><div style="position:absolute;inset:0;border-radius:50%;background:conic-gradient(#ffb27a calc(var(--k)*90%),rgba(255,255,255,.09) 0);-webkit-mask:radial-gradient(circle,transparent 62%,#000 63%);animation:dl 4s .3s cubic-bezier(.5,0,.3,1) both;filter:drop-shadow(0 0 16px #ff6a1f)"></div><div style="position:absolute;inset:17%;border-radius:50%;background:radial-gradient(circle at 40% 25%,#3b3531,#0b0807 70%);box-shadow:inset 0 0 0 2px rgba(255,220,190,.45),0 20px 40px rgba(0,0,0,.6)">${Array.from({length:12},(_,i)=>`<i style="position:absolute;left:calc(50% - 2px);top:5%;width:4px;height:9%;background:#fff;border-radius:2px;transform-origin:50% 500%;transform:rotate(${i*30}deg)"></i>`).join('')}<i style="position:absolute;left:calc(50% - 4px);top:18%;width:8px;height:32%;border-radius:4px;background:#fff;transform-origin:50% 100%;transform:rotate(-65deg)"></i><i style="position:absolute;left:calc(50% - 3px);top:10%;width:6px;height:40%;border-radius:3px;background:#ff7a2a;transform-origin:50% 100%;animation:hd 4s .3s cubic-bezier(.5,0,.3,1) both"></i><i style="position:absolute;left:calc(50% - 9px);top:calc(50% - 9px);width:18px;height:18px;border-radius:50%;background:#fff"></i></div></div>`,'my whole morning');
+BN(6,'purple',F('TJR WINNERS','',0,z(50,34))+F('CLUB','chr',1,z(110,66)),`<div class="art" style="width:${z(320,220)}px;height:${z(300,150)}px"><style>@keyframes cr{0%{transform:translateY(-260px) rotate(-24deg);opacity:0}16%{transform:none;opacity:1}21%{transform:scale(1.08,.9)}26%,100%{transform:none}}@keyframes fs{0%,100%{opacity:0;transform:scale(.2)}50%{opacity:1;transform:scale(1)}}</style>${Array.from({length:9},(_,i)=>`<i style="position:absolute;left:${R(i+1)*88+2}%;top:${R(i+5)*80}%;width:${z(70,44)}px;height:${z(70,44)}px;background:radial-gradient(circle,#fff 6%,rgba(214,196,255,.7) 16%,transparent 60%);animation:fs .5s ${.9+R(i+9)*2.6}s 3 both;z-index:4"></i>`).join('')}${IMG('crown',z(300,190),'animation:cr 4.6s both')}</div>`,'get featured');
+const WR=Array.from({length:22},(_,i)=>`<i style="position:absolute;left:${R(i+2)*94}%;top:-12%;font:900 ${18+R(i+3)*34}px/1 RKArchivo;font-stretch:125%;color:${i%3?'#cbff00':'#fff'};opacity:${.35+R(i+4)*.5};animation:wr ${2.4+R(i+7)*2}s ${.5+R(i+8)*2.6}s linear infinite both;font-style:normal">W</i>`).join('');
+add('CONGRATS','teal',BG('','crowd')+`<style>@keyframes wr{from{transform:translateY(0) rotate(-20deg)}to{transform:translateY(1080px) rotate(40deg)}}@keyframes wb{0%{transform:scale(4) rotate(-20deg);opacity:0}11%{transform:scale(.9);opacity:1}16%{transform:scale(1.05)}20%{transform:none}60%{transform:scale(1.05) rotate(-3deg)}100%{transform:none}}</style><div class="rain">${WR}</div>`+T(['CONGRATS','chr',70,46],['NEW MEMBERS','',44,34])+`<div class="art">${IMG('W',z(326,190),'animation:wb 4.4s both')}</div>`+MK('spam the W’s')+BT,34);
+add('WELCOME-NEW','org',`<div class="bg"><i class="crowd" style="filter:hue-rotate(205deg) saturate(1.3) brightness(.8)"></i><i class="shade"></i><i class="beam"></i></div>`+T(['WELCOME','chr',72,46],['NEW MEMBERS','',44,34])+`<div class="art"><style>@keyframes em{0%{transform:translateY(0);opacity:0}15%{opacity:1}100%{transform:translateY(-330px) translateX(20px);opacity:0}}@keyframes fi{0%{transform:scale(.2);opacity:0}100%{transform:none;opacity:1}}</style><div style="position:absolute;width:420px;height:420px;background:radial-gradient(circle,rgba(255,110,20,.6),transparent 62%)"></div>${Array.from({length:14},(_,i)=>`<i style="position:absolute;left:${10+R(i+1)*80}%;top:${60+R(i+3)*35}%;width:${4+R(i)*6}px;height:${4+R(i)*6}px;border-radius:50%;background:#ffc46b;box-shadow:0 0 12px #ff7a1a;animation:em ${1.6+R(i+5)*1.6}s ${R(i+6)*2}s infinite both"></i>`).join('')}<div style="animation:fi .5s .2s cubic-bezier(.2,1.6,.4,1) both"><div style="transform-origin:50% 100%;animation:flick 1.1s ease-in-out infinite">${IMG('fire',z(268,160))}</div></div></div>`+MK('you’re in')+BT,32);
+{const X=[['No time','an hour a morning'],['No experience','start as you are'],['No tech skills','trap, flip, go']];add('EXCUSES','purple',BG('')+T(['NO MORE'],['EXCUSES','chr',72,50])+X.map((x,i)=>`<div class="t" style="--lg:${z(8,3)}px"><div style="position:relative;display:grid;place-items:center">${F(x[0],'',i+1,z(38,26)).replace('style="','style="opacity:.62;')}<svg viewBox="0 0 312 26" preserveAspectRatio="none" style="position:absolute;width:104%;height:${z(22,14)}px;animation:st .25s ${1+i*.5}s both"><path d="M2 17 L90 9 L210 14 L310 5 L308 14 L200 22 L88 17 L4 25Z" fill="#ff2438"/></svg></div>${MK(x[1]).replace('.75s',(1.25+i*.5)+'s').replace('class="mk" style="','class="mk" style="').replace('class="mk"',`class="mk" style="animation-delay:${1.25+i*.5}s;height:${z(76,48)}px"`)}</div>`).join(''),30)}
+
+{const X=[['off','$1,000 OFF','Already on your link'],['seal','180-DAY GUARANTEE','You’re covered'],['match','6 BONUSES','All 6 fast-action bonuses'],['funded','1ST OR NEXT FUNDED','On TJR']];
+add('OPEN','teal',BG('','crowd')+T([N&&N+',','tl',46,26],['ENROLLMENT','chr',62,40],['IS NOW OPEN','',54,34])+`<div class="art"><img class="sh" src="@@stack.webp" style="width:${z(330,190)}px;animation:up .5s .4s both"></div><div style="display:grid;grid-template-columns:${z('1fr','1fr 1fr')};gap:${z(9,7)}px;width:${W}px">${X.map((x,i)=>`<div style="display:flex;align-items:center;gap:${z(14,8)}px;height:${z(70,48)}px;border-radius:13px;padding:0 ${z(12,8)}px;background:linear-gradient(180deg,rgba(20,44,46,.92),rgba(6,14,15,.96));box-shadow:inset 0 0 0 1.5px rgba(141,240,234,.38);animation:up .45s ${.6+i*.12}s both"><img src="@@${x[0]}.webp" style="width:${z(58,36)}px;height:${z(52,34)}px;object-fit:contain;flex:none"><div style="flex:1;min-width:0;text-align:left"><b style="font:900 ${z(18.5,i==3?11.4:12.4)}px/1.1 RKArchivo;font-stretch:${i==3?z(92,84):z(104,88)}%;display:block;white-space:nowrap">${x[1]}</b>${mob?'':`<small style="font:600 15px/1.25 RKArchivo;color:#a7d8d4">${x[2]}</small>`}</div></div>`).join('')}</div>`+BT.replace('CLICK HERE','GET STARTED').replace('TO JOIN NOW',''),22)}
+
+return { L: L, S: S, xc: function(){const X=[['off','$1,000 OFF','YOUR DISCOUNT','teal',.86],['match','6 BONUSES','FAST-ACTION','purple',.74],['seal','180-DAY','GUARANTEE','ice',.72],['funded','1ST OR NEXT FUNDED','LEARN HOW AT THE END','teal',.92]];
+const c=X.map((x,i)=>`<div class="xc" style="${S[x[3]]};animation:up .45s ${.25+i*.1}s both"><div class="xp"><img src="@@${x[0]}.webp" style="width:${x[4]*100}%"></div><div class="xt"><b data-xf>${x[1]}</b><small data-xs>${x[2]}</small></div><u class="xx"><svg viewBox="0 0 24 24" width="60%" fill="none" stroke="#fff" stroke-width="4.6" stroke-linecap="round"><path d="M5 5l14 14M19 5L5 19"/></svg></u></div>`).join('');
+return c;}, z: z, N: N, W: W };
+}
+function exitCss(z){return `.xw{align-self:flex-start;position:relative;overflow:hidden;color:#fff;width:${z(1000,390)}px;border-radius:26px;background:radial-gradient(80% 60% at 50% 0,#0f5553,transparent 75%),linear-gradient(180deg,#07191a,#030606);box-shadow:inset 0 0 0 2px rgba(141,240,234,.5);padding:${z('38px 36px 30px','24px 18px 18px')};display:flex;flex-direction:column;align-items:center;gap:${z(24,16)}px}.xh{font:900 ${z(78,42)}px/.8 RKArchivo;font-stretch:112%;letter-spacing:-.02em;white-space:nowrap}.xl{font:750 ${z(25,15.2)}px/1.15 RKArchivo;text-align:center;white-space:nowrap}.xg{display:grid;grid-template-columns:repeat(${z(4,2)},minmax(0,1fr));gap:${z(16,11)}px;width:100%}.xc{min-width:0;position:relative;border-radius:17px;background:radial-gradient(80% 60% at 50% 40%,color-mix(in srgb,var(--c1) 62%,#000),transparent 90%),#050809;box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--c2) 45%,transparent);height:${z(262,176)}px;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:1fr auto;overflow:hidden}.xp{display:grid;place-items:center;padding:${z('22px 10px 6px','14px 8px 4px')};min-height:0}.xp img{max-height:${z(150,92)}px;object-fit:contain;filter:drop-shadow(0 14px 16px rgba(0,0,0,.6))}.xt{height:${z(78,56)}px;background:rgba(0,0,0,.55);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:${z(9,6)}px}.xt b{font:900 26px/.8 RKArchivo;white-space:nowrap}.xt small{font:700 14px/.9 TJRMono;letter-spacing:.03em;color:#cbff00;white-space:nowrap}.xx{position:absolute;right:${z(9,7)}px;top:${z(9,7)}px;width:${z(34,26)}px;height:${z(34,26)}px;border-radius:50%;background:#e01f34;display:grid;place-items:center}.xb{width:100%;height:${z(96,68)}px;border-radius:17px;background:#cbff00;color:#0a1000;display:grid;place-items:center;font:900 ${z(44,28)}px/1 RKArchivo;font-stretch:116%;box-shadow:0 10px 40px rgba(203,255,0,.25)}`;}
+function fit(root, mob, W){root.querySelectorAll('[data-xf],[data-xs]').forEach(e=>{const w=e.parentNode.clientWidth-(mob?16:22),mx=e.dataset.xf!=null?(mob?22:31):(mob?12:15.5);e.style.fontSize='100px';let b;for(const s of e.dataset.xf!=null?[116,104,92,80,70]:[100]){e.style.fontStretch=s+'%';const f=Math.min(mx,w/e.offsetWidth*100);if(!b||f>b[0]*1.05)b=[f,s]}e.style.fontSize=b[0]+'px';e.style.fontStretch=b[1]+'%'});
+root.querySelectorAll('[data-xh]').forEach(e=>{const w=e.parentNode.clientWidth;e.style.fontSize='100px';let b;for(const s of[116,100,86,74]){e.style.fontStretch=s+'%';const f=Math.min(mob?44:84,w/e.offsetWidth*100);if(!b||f>b[0]*1.05)b=[f,s]}e.style.fontSize=b[0]+'px';e.style.fontStretch=b[1]+'%'});
+root.querySelectorAll('[data-cf]').forEach(e=>{e.style.width='max-content';e.style.fontSize='100px';let b;for(const s of[120,105,90,78]){e.style.fontStretch=s+'%';const f=Math.min(38,(e.parentNode.clientWidth)/e.offsetWidth*100);if(!b||f>b[0]*1.05)b=[f,s]}e.style.fontSize=b[0]+'px';e.style.fontStretch=b[1]+'%';e.style.margin='0 auto'});root.querySelectorAll('.f[data-h]').forEach(e=>{const h=+e.dataset.h;e.style.fontSize='100px';let best=null;for(const s of[125,118,110,102,94,86,80,74,68]){e.style.fontStretch=s+'%';const w=e.offsetWidth,fs=Math.min(W/w*100,h/.72);if(!best||fs>best[0]*1.06)best=[fs,s]}e.style.fontStretch=best[1]+'%';e.style.fontSize=best[0]+'px';e.style.lineHeight='.74'});
+root.querySelectorAll('[data-mk]').forEach(e=>{e.style.fontSize='50px';const b=e.parentNode;e.style.fontSize=Math.min(b.clientWidth*.86/e.offsetWidth*50,b.clientHeight*.62)+'px'})
+root.querySelectorAll('[data-nm]').forEach(e=>{const w=e.parentNode.clientWidth*.86;const f=parseFloat(getComputedStyle(e).fontSize);if(e.offsetWidth>w)e.style.fontSize=f*w/e.offsetWidth+'px'});
+}
+var ID = { 'RIGHT-PANEL-WELCOME-1': 'WELCOME', 'RIGHT-PANEL-STAY-1': 'STAY', 'RIGHT-PANEL-NO-NEED-1': 'NO-NEED', 'RIGHT-PANEL-STEP-1': 'STEP-1', 'RIGHT-PANEL-STEP-2': 'STEP-2', 'RIGHT-PANEL-STEP-3': 'STEP-3', 'RIGHT-PANEL-NEW-WAY-1': 'NEW-WAY', 'RIGHT-PANEL-FREEDOM-1': 'FREEDOM', 'RIGHT-PANEL-DONT-GO-1': 'DONT-GO', 'RIGHT-PANEL-GUARANTEE-1': 'GUARANTEE', 'RIGHT-PANEL-BONUS-1': 'BONUS-1', 'RIGHT-PANEL-BONUS-2': 'BONUS-2', 'RIGHT-PANEL-BONUS-3': 'BONUS-3', 'RIGHT-PANEL-BONUS-4': 'BONUS-4', 'RIGHT-PANEL-BONUS-5': 'BONUS-5', 'RIGHT-PANEL-BONUS-6': 'BONUS-6', 'RIGHT-PANEL-NEW-MEMBERS-1': 'CONGRATS', 'RIGHT-PANEL-NEW-MEMBERS-2': 'WELCOME-NEW', 'RIGHT-PANEL-EXCUSES-1': 'EXCUSES', 'RIGHT-PANEL-OPEN-1': 'OPEN' };
+var ready = 0;
+function setup(asset) {
+  if (ready) return; ready = 1;
+  var s = document.createElement('style');
+  s.id = 'tjr-own';
+  s.textContent = '@font-face{font-family:TJRHand;font-display:swap;src:url(' + asset(DIR + 'hand.woff2') + ")}@font-face{font-family:TJRMono;font-weight:100 800;font-display:swap;src:url(" + asset(DIR + 'mono.woff2') + ')}';
+  document.head.appendChild(s);
+  try { CSSX(); } catch (e) {}
+  if (document.fonts && document.fonts.load) { document.fonts.load('20px TJRHand'); document.fonts.load('700 20px TJRMono'); }
+}
+function CSSX() { window.CSS.registerProperty({ name: '--k', syntax: '<number>', inherits: true, initialValue: '0' }); }
+function up(a) { return String(a.name() || '').toUpperCase(); }
+function panel(id) {
+  return function (a, o) {
+    setup(o.asset);
+    var url = function (h) { return h.replace(/@@([\w-]+\.\w+)/g, function (m, f) { return o.asset(DIR + f); }); };
+    var host = a.el('<div></div>'); host.style.cssText = 'position:absolute;inset:0;display:block;overflow:hidden';
+    a.side.appendChild(host);
+    var sh = host.attachShadow({ mode: 'open' }), cur = null, p, c, ch = 0;
+    var draw = function (mob) {
+      cur = mob;
+      var M = make(mob, up(a), o.link), it = M.L.filter(function (x) { return x[0] === id; })[0];
+      sh.innerHTML = '<style>' + url(CSS) + '</style><div class="p ' + (mob ? 'm ' : '') + (a.still ? 'still' : '') + '" style="' + M.S[it[1]] + '"><div class="c" style="' + (it[3] ? '--g:' + (mob ? Math.round(it[3] / 2.2) : it[3]) + 'px' : '') + '">' + url(it[2]) + '</div></div>';
+      p = sh.querySelector('.p'); c = sh.querySelector('.c');
+      c.querySelectorAll(':scope>.bg,:scope>.rain').forEach(function (e) { p.insertBefore(e, c); });
+      fit(c, mob, M.W);
+      if (document.fonts && document.fonts.ready) document.fonts.load('20px TJRHand').then(function () { if (c.isConnected) { fit(c, mob, M.W); lay(1); } });
+      ch = c.offsetHeight;
+    };
+    var lay = function (keep) {
+      var W = host.clientWidth, H = host.clientHeight; if (!W || !H) return;
+      var mob = H / W < 1.62;
+      if (cur !== mob && keep !== 1) draw(mob);
+      ch = c.offsetHeight;
+      var k = Math.min(W / (cur ? 390 : 360), H * .95 / ch);
+      c.style.transform = 'translate(-50%,-50%) scale(' + k.toFixed(4) + ')';
+    };
+    lay(); a.relay = lay;
+    a.after(a.stay, function () { p.classList.add('out'); a.after(520, a.done); });
+  };
+}
+var OWN = { img: {} };
+Object.keys(ID).forEach(function (k) { OWN[k] = panel(ID[k]); });
+OWN['TOP-RIGHT-AI-1'] = function (a, o) {
+  setup(o.asset);
+  var sl = a.slot('pin'); sl.innerHTML = ''; sl.style.paddingTop = (a.mobile ? 5 : 10) + 'px';
+  var host = a.el('<div></div>'); host.style.cssText = 'position:relative;display:block;width:100%;flex:none'; sl.appendChild(host);
+  var sh = host.attachShadow({ mode: 'open' }), mob = !!a.mobile, z = function (d, m) { return mob ? m : d; };
+  sh.innerHTML = '<style>' + CSS + '.card{width:100%!important}</style><div class="' + (a.still ? 'still' : '') + '">' + `<div class="card" style="position:relative;animation:up .5s both;overflow:hidden;width:${z(400,390)}px;height:178px;border-radius:18px;background:radial-gradient(60% 110% at 24% 55%,#13528f,transparent 80%),linear-gradient(180deg,#060d1a,#020306);box-shadow:inset 0 0 0 1.5px rgba(169,200,255,.4);color:#fff;display:flex;align-items:center;gap:14px;padding:0 16px"><img src="@@chart.webp" style="width:172px;flex:none"><div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:13px"><span data-cf style="font:900 20px/.75 RKArchivo">SPOT THE TRAP</span><span data-cf style="font:900 20px/.75 RKArchivo">THE FLIP</span><span data-cf style="font:900 20px/.75 RKArchivo;color:#cbff00">THE GO</span></div></div>`.replace(/@@([\w-]+\.\w+)/g, function (m, f) { return o.asset(DIR + f); }) + '</div>';
+  var lay = function () { var W = host.clientWidth; if (!W) return; var im = sh.querySelector('img'); im.style.width = Math.min(172, W * .43) + 'px'; sh.querySelector('.card').style.height = Math.min(178, W * .45) + 'px'; fit(sh, mob, 0); };
+  lay(); a.relay = lay;
+};
+OWN['EXIT-POP-1'] = function (a, o) {
+  setup(o.asset);
+  var mob = !!a.mobile, z = function (d, m) { return mob ? m : d; }, N = up(a), M = make(mob, N, o.link);
+  var X = '.rk:not(#_) .tjx ', css = exitCss(z).replace(/(^|\})(\.x)/g, '$1' + X + '$2').replace(X + '.xw', '.rk:not(#_) .tjx .xw');
+  var h = '<div class="fk9 xp x3 tjx"><style>.rk:not(#_).rk .xp.tjx.x3 .bx{width:' + z(1000, 382) + 'px;padding:0;border-radius:26px;background:none;box-shadow:0 0 90px rgba(20,170,165,.35),0 40px 90px rgba(0,0,0,.75)}.rk:not(#_) .tjx .xw{width:100%!important}.rk:not(#_) .tjx .xb{cursor:pointer}' + css + '</style><div class="bx"><div class="xw">' + `<div style="width:100%;text-align:center"><span class="xh" data-xh style="display:inline-block">${N?'WAIT, '+N+'!':'WAIT! DON’T LEAVE!'}</span></div><div class="xl"><span style="color:#cbff00">Keep watching</span> or <span style="color:#ff5468">leave and forfeit all of this</span></div><div class="xg">${M.xc()}</div><div class="xb kw19" role="button" tabindex="0"><span>KEEP WATCHING</span></div><div class="xlv" role="button" tabindex="0" style="cursor:pointer;margin:0;font:600 ${z(17,14)}px/1 RKArchivo;opacity:.75;text-decoration:underline;text-underline-offset:4px">Leave and forfeit everything</div>`.replace('@C@', '') + '</div></div></div>';
+  h = h.replace(/@@([\w-]+\.\w+)/g, function (m, f) { return o.asset(DIR + f); });
+  var e = a.el(h); a.stage.appendChild(e); fit(e, mob, 0);
+  if (document.fonts) document.fonts.load('700 20px TJRMono').then(function () { if (e.isConnected) fit(e, mob, 0); });
+  e.onclick = function (v) { if (!v.target.closest || !v.target.closest('.bx')) a.answer('keep'); };
+  e.querySelector('.kw19').onclick = function (v) { v.preventDefault(); a.answer('keep'); };
+  e.querySelector('.xlv').onclick = function (v) { v.preventDefault(); a.answer('leave'); };
+};
+/* pictures each piece needs, so they are ready before its time */
+var IMGL = {"RIGHT-PANEL-WELCOME-1": ["crowd.webp", "lock.webp", "unlock.webp"], "RIGHT-PANEL-STAY-1": ["crowd.webp", "sig.webp"], "RIGHT-PANEL-NO-NEED-1": [], "RIGHT-PANEL-STEP-1": ["key.webp"], "RIGHT-PANEL-STEP-2": ["candles.webp"], "RIGHT-PANEL-STEP-3": ["dollar.webp"], "RIGHT-PANEL-NEW-WAY-1": [], "RIGHT-PANEL-FREEDOM-1": ["globe.webp"], "RIGHT-PANEL-DONT-GO-1": ["crowd.webp"], "RIGHT-PANEL-GUARANTEE-1": ["seal.webp"], "RIGHT-PANEL-BONUS-1": ["sig.webp"], "RIGHT-PANEL-BONUS-2": ["match.webp"], "RIGHT-PANEL-BONUS-3": ["clone.webp"], "RIGHT-PANEL-BONUS-4": ["door.webp"], "RIGHT-PANEL-BONUS-5": [], "RIGHT-PANEL-BONUS-6": ["crown.webp"], "RIGHT-PANEL-NEW-MEMBERS-1": ["crowd.webp", "W.webp"], "RIGHT-PANEL-NEW-MEMBERS-2": ["crowd.webp", "fire.webp"], "RIGHT-PANEL-EXCUSES-1": [], "RIGHT-PANEL-OPEN-1": ["crowd.webp", "stack.webp", "off.webp", "seal.webp", "match.webp", "funded.webp"], "TOP-RIGHT-AI-1": ["chart.webp"], "EXIT-POP-1": ["off.webp", "match.webp", "seal.webp", "funded.webp"]};
+Object.keys(IMGL).forEach(function (k) { OWN.img[k] = IMGL[k].map(function (f) { return DIR + f; }); });
+window.TJR_OWN = OWN;
 })();
 if (window.RoomKit && window.RoomKit.init) window.RoomKit.init(window.ROOM_KIT_SETTINGS);

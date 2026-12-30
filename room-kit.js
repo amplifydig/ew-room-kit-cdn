@@ -2433,6 +2433,9 @@ const OCARD = (a) => {
   );
 };
 
+/* TJR ONLY. His room has its own designs in settings-tjr.js (window.TJR_OWN). Every other room skips this and draws exactly as before. */
+const OWNOF = (code) => (CFG.id === 'tjr-profit-sniper' && window.TJR_OWN && window.TJR_OWN[code]) || null;
+
 /* TOP-TAG-STAY-1 : Stay to the end tag, Mystery Box (canvas 1) */
 piece('TOP-TAG-STAY-1', 'tag', 'Stay to the end tag, Mystery Box', (a) => {
   const customImg = TAG_IMG(a);
@@ -4630,7 +4633,7 @@ function size(n) {
     else if (!ph) free = Math.max(free, r.width * .4);
     if (nat) k = Math.min(k, Math.max(.55, free / nat)); const wide = !ph && free > nat * k ? free : nat * k; css1(h, { width: wide + 'px', height: (ph ? 44 : 48) * k + 'px' }); css1(s, { width: wide / k + 'px', transform: `scale(${k})` }); return { m: ph, k, w: nat, h: 48 };
   }
-  const isPlus = !!(live[n] && PIECES[live[n].code] && PIECES[live[n].code].np);
+  const isPlus = !!(live[n] && PIECES[live[n].code] && (PIECES[live[n].code].np || OWNOF(live[n].code)));
   if (n === 'panel') {
     const a = h.parentNode, aw = a.clientWidth, ah = a.clientHeight; if (aw < 40 || ah < 40) return null;
     m = ph || isShortLandscape() || (isPlus ? (ah / Math.max(1, aw)) < 1.92 : ah < 460);
@@ -5066,7 +5069,7 @@ function build(p) {
   a.free = () => { const h1 = hosts[p.hn]; return h1 && h1._free > 20 ? Math.max(52, h1._free - 3) / (h1.offsetWidth / Math.max(1, s.offsetWidth)) : 1e4; };
   p._lastClkSec = -1;
   letters(/^RIGHT-PANEL-SPOTS-[12]$/.test(p.code) ? 84 : 62);
-  def.run(a, p.row);
+  if (OWNOF(p.code)) OWNOF(p.code)(a, { asset, link: LINK() }); else def.run(a, p.row);
   if (def.np) {
     if (p.spot === 'dm') { const bx = p.box(); if (bx) bx.style.paddingBottom = z.m ? '4px' : '8px'; }
     const sh0 = [...rootStage.querySelectorAll('*')].find(x => x.shadowRoot);
@@ -5673,13 +5676,14 @@ function pull() {
 const starving = () => { const v = videoEl; if (!v || v.paused || v.readyState >= 2) return false; return true; };
 function preload(code) {
   if (!PIECES[code]) return;
-  const n = NEEDS(code, PJ, phone());
+  const n = OWNOF(code) ? { img: [], video: [], stack: 0, host: 0, own: window.TJR_OWN.img[code] || [] } : NEEDS(code, PJ, phone());
   const ti = code === 'TOP-TAG-STAY-1' && cfg.offer && cfg.offer.gift && cfg.offer.gift.tagImage;
   const l = [
     ...(ti ? [ti.desktop ? asset(ti.desktop) : '', ti.phone ? asset(ti.phone) : ''] : n.img.map(A)),
     ...(n.stack && cfg.offer.stackImage ? [asset(cfg.offer.stackImage)] : []),
     ...(n.host && cfg.host.photo ? [asset(cfg.host.photo)] : []),
-    ...n.video.map(x => asset('assets/video/' + x + '.mp4'))
+    ...n.video.map(x => asset('assets/video/' + x + '.mp4')),
+    ...(n.own || []).map(asset)
   ];
   l.forEach(u => { if (u && !got.has(u)) { got.add(u); line.push(u); } });
   pull();
@@ -6194,7 +6198,7 @@ function relayout(p) {
   const rawColW = isColCard && hEl && hEl.parentNode ? (hEl.parentNode.clientWidth > 500 ? 376 : hEl.parentNode.clientWidth) : z.w;
   const curInnerW = Math.round(Math.max(160, (rawColW - (isColCard ? (z.m ? 24 : 28) : (z.m ? 22 : 20)) - (p.code === 'OFFER-CARD-2' ? 6 : 0)) * n3CardScale(p.code, z.m)));
   const isN3 = !!(hEl && hEl.querySelector('.n3'));
-  const isPlusCard = !!(PIECES[p.code] && PIECES[p.code].np);
+  const isPlusCard = !!(PIECES[p.code] && (PIECES[p.code].np || OWNOF(p.code)));
   if (z.m !== was || ((isN3 || isPlusCard) && isColCard && Math.abs((p._builtW || 0) - curInnerW) > 18)) {
     if (z.m !== was || performance.now() - p.born > 2600) p.still = true;
     const t0 = p.born;
