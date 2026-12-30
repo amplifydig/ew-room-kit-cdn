@@ -4236,9 +4236,12 @@ function syncZmDesktopStage(opts = {}) {
     if (allowAnim) {
       if (zmStageState.lastTf === 'none') {
         setVideoTfVar('translate3d(0, 0px, 0) scale(1)');
+        flushVideoSubtree();
       }
-      DE.classList.add('rk-bglide');
-      flushVideoSubtree();
+      if (!DE.classList.contains('rk-bglide')) {
+        DE.classList.add('rk-bglide');
+        flushVideoSubtree();
+      }
       setVideoTfVar(targetTf);
       zmStageState.lastTf = targetTf;
       if (isRest) {
@@ -7017,29 +7020,9 @@ const RoomKit = {
     const matching = plan.filter(x => x.code === c);
     if (!matching.length) return false;
     // When a room has an authoritative schedule (plan), plan owns 100% of scheduled codes at exact <video>.currentTime.
-    // Never allow EverWebinar's delayed/catch-up chat or sticky dumps (after tab switches, Join-Audio waits, or buffering)
-    // to re-fire scheduled panels, banners, offers, DMs, or messages out of order!
-    const isCustomMsgCode = /^(?:TOP-RIGHT-MESSAGE-1|BOTTOM-RIGHT-DM-(?:HELLO-1|LINK-2))$/.test(c);
-    if (!isCustomMsgCode) return true;
-    const cur = clock() ?? T;
-    if (cur == null) return true;
-    if (matching.some(x => cur >= x.at - 90 && cur <= x.to + 90)) return true;
-    const norm = s => String(s || '').replace(/\{(?:name|firstname)\}/gi, ' ').toLowerCase().replace(/https?:\S+/g, ' ').replace(/[^a-z0-9$%]+/g, ' ').trim();
-    const inTxt = norm(opts && opts.text);
-    if (!inTxt) return true;
-    if (matching.some(x => {
-      const xt = norm(x.text);
-      if (!xt) return false;
-      const pfx = xt.slice(0, Math.min(20, xt.length));
-      return pfx.length >= 8 && (inTxt.startsWith(pfx) || xt.startsWith(inTxt.slice(0, Math.min(20, inTxt.length))) || inTxt.includes(pfx));
-    })) return true;
-    // In automated EverWebinar replay streams (vue.isLive === true), all chat_list / sticky tags come from the automated Run of Show
-    try {
-      const app = D.getElementById('app');
-      const vue = (app && ((app._vnode && app._vnode.component && app._vnode.component.proxy) || app.__vue__)) || null;
-      if (vue && vue.isLive) return true;
-    } catch (_) {}
-    return false;
+    // Never allow EverWebinar's delayed/catch-up chat or sticky dumps (with sender prefixes like "TJR: ", after tab switches,
+    // Join-Audio waits, or buffering) to re-fire scheduled panels, banners, offers, DMs, or messages out of order!
+    return true;
   },
   isPlanActive(code) {
     if (planPaused || !plan.length) return false;
