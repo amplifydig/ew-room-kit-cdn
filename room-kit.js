@@ -3882,11 +3882,44 @@ function video() {
         guard(step, 'vid-timeupdate');
       }
     }, { passive: true });
+    videoEl.addEventListener('loadedmetadata', () => { if (!dead) boostDesktopVideoQuality(videoEl); }, { passive: true });
+    videoEl.addEventListener('playing', () => { if (!dead) boostDesktopVideoQuality(videoEl); }, { passive: true });
     videoEl.addEventListener('seeked', () => {
       if (!dead) { resetClockPll(); guard(step, 'vid-seeked'); }
     }, { passive: true });
   }
+  if (videoEl) boostDesktopVideoQuality(videoEl);
+  if (typeof W.__ZM_SYNC_STAGE === 'function' && !W.__ZM_SYNC_STAGE._rkHook) {
+    const origZmSync = W.__ZM_SYNC_STAGE;
+    const wrappedZmSync = function () {
+      if (D.documentElement && D.documentElement.classList.contains('rk-dsk-dock') !== isZmDesktopStage()) {
+        syncZmDesktopStage({ instant: true });
+      }
+      return origZmSync.apply(this, arguments);
+    };
+    wrappedZmSync._rkHook = 1;
+    W.__ZM_SYNC_STAGE = wrappedZmSync;
+  }
   return videoEl;
+}
+
+function boostDesktopVideoQuality(v) {
+  if (!v || v._rkHdBoosted || phone() || slow) return;
+  try {
+    const conn = W.navigator && W.navigator.connection;
+    if (conn && (conn.saveData || /^(?:slow-2g|2g|3g)$/i.test(conn.effectiveType || ''))) return;
+    const pl = v.player ||
+      (v.closest && v.closest('.video-js') && v.closest('.video-js').player) ||
+      (W.videojs && typeof W.videojs.getPlayers === 'function' && Object.values(W.videojs.getPlayers() || {}).find(x => x && typeof x.el === 'function' && x.el() && x.el().contains(v)));
+    if (!pl) return;
+    const tech = typeof pl.tech === 'function' ? pl.tech({ IWillNotUseThisInPlugins: true }) : pl.tech_;
+    const vhs = (tech && (tech.vhs || tech.hls)) || pl.vhs || pl.hls;
+    if (vhs && vhs.options_) {
+      vhs.options_.limitRenditionByPlayerDimensions = false;
+      vhs.options_.useDevicePixelRatio = true;
+      v._rkHdBoosted = 1;
+    }
+  } catch (_) {}
 }
 const stageEl = () => (hasZm() && D.getElementById('zm-vslot')) || find(cfg.room.videoBox) || find(cfg.room.video) || video();
 
@@ -3899,14 +3932,299 @@ const ANCHOR = {
   leave: () => (hasZm() && D.getElementById('zm-bleave')) || find(cfg.room.leave)
 };
 
-const isShortLandscape = () => W.innerHeight < 460 && W.innerWidth > W.innerHeight;
-const isZmStackedPortrait = () => hasZm() && ((W.innerWidth <= 900 && W.innerHeight > W.innerWidth) || (W.innerWidth <= 820 && W.innerHeight > 500));
+const DSK_STAGE_MQ = '(min-width:901px) and (min-height:501px),(min-width:821px) and (min-height:501px) and (orientation:landscape)';
+let dskStageMqlRef = null;
+const getDskStageMql = () => {
+  if (!dskStageMqlRef && W.matchMedia) {
+    try { dskStageMqlRef = W.matchMedia(DSK_STAGE_MQ); } catch (_) {}
+  }
+  return dskStageMqlRef;
+};
+const isShortLandscape = () => W.innerHeight <= (hasZm() ? 500 : 459) && W.innerWidth > W.innerHeight;
+const isZmStackedPortrait = () => hasZm() && ((W.innerWidth <= 900 && W.innerHeight >= W.innerWidth) || (W.innerWidth <= 820 && W.innerHeight > 500));
 const phone = () => {
   const f = cfg.phone;
   if (typeof f === 'function') return !!f();
   if (hasZm()) return isZmStackedPortrait() || W.innerWidth < (cfg.phoneBelow || 700);
   return W.innerWidth < (cfg.phoneBelow || 700);
 };
+let dskCssVerified = false;
+const hasDskStageCss = () => {
+  if (dskCssVerified) return true;
+  if (!D.documentElement) return false;
+  dskCssVerified = W.getComputedStyle(D.documentElement).getPropertyValue('--rk-dsk-css').trim() === '1';
+  return dskCssVerified;
+};
+const isNativeVideoFullscreen = () => {
+  const fsEl = D.fullscreenElement || D.webkitFullscreenElement;
+  return !!(fsEl && fsEl.tagName === 'VIDEO');
+};
+const isZmDesktopStage = () => {
+  if (!hasZm() || dead || !hasDskStageCss()) return false;
+  const mql = getDskStageMql();
+  if (mql && !mql.matches) return false;
+  return !phone() &&
+    !isShortLandscape() &&
+    W.innerHeight >= 501 &&
+    (W.innerWidth >= 901 || (W.innerWidth >= 821 && W.innerWidth > W.innerHeight)) &&
+    !(D.body && D.body.classList.contains('zm-fs')) &&
+    !isNativeVideoFullscreen();
+};
+
+/* ---------- Zero-Reflow GPU Lockstep Desktop Video Stage & Smooth Banner Glide Engine ---------- */
+const zmStageState = {
+  bootAt: 0,
+  latchAbove: false,
+  latchBelow: false,
+  aboveN3: false,
+  releaseTimer: 0,
+  restTimer: 0,
+  lastTf: 'none',
+  lastGeomSig: '',
+  dprMql: null
+};
+const isTallStageCode = code => {
+  const c = String(code || '');
+  return /^TOP-BANNER-(NEW-MEMBERS-1|LINK-1|CODES-1)$/.test(c) || !!(PIECES[c] && PIECES[c].np && c.startsWith('TOP-BANNER-'));
+};
+const hasActiveStageHost = spot => {
+  const p = live[spot], h = hosts[spot];
+  return !!(p && (!h || (!h._aside && !h._land)));
+};
+function clearZmDesktopDock() {
+  const DE = D.documentElement;
+  if (!DE) return;
+  clearTimeout(zmStageState.releaseTimer); zmStageState.releaseTimer = 0;
+  clearTimeout(zmStageState.restTimer); zmStageState.restTimer = 0;
+  zmStageState.latchAbove = false;
+  zmStageState.latchBelow = false;
+  zmStageState.lastTf = 'none';
+  zmStageState.lastGeomSig = '';
+  DE.classList.remove('rk-dsk-dock', 'rk-bglide');
+  ['--rk-vx', '--rk-vy0', '--rk-vt', '--rk-vl', '--rk-vw', '--rk-vh', '--rk-vtf'].forEach(k => DE.style.removeProperty(k));
+}
+function computeZmDesktopGeometry(probeSpot = '') {
+  if (!isZmDesktopStage()) return null;
+  const zmStage = D.getElementById('zm-stage'), vslot = D.getElementById('zm-vslot');
+  if (!zmStage || !vslot) return null;
+  const sr = zmStage.getBoundingClientRect();
+  if (sr.width < 120 || sr.height < 120) return null;
+  const dpr = Math.max(1, W.devicePixelRatio || 1);
+  const snap = x => Math.round(x * dpr) / dpr;
+  const srWpx = Math.round(sr.width * dpr);
+  const srHpx = Math.round(sr.height * dpr);
+  const padX = 14;
+  const cfgPadY = (cfg && cfg.room && typeof cfg.room.desktopPadY === 'number' && isFinite(cfg.room.desktopPadY)) ? Math.max(6, cfg.room.desktopPadY) : null;
+  const padY = cfgPadY != null ? cfgPadY : Math.max(18, Math.min(72, sr.height * 0.04125));
+  const maxW = Math.max(160, sr.width - padX * 2);
+  const maxH = Math.max(90, sr.height - padY * 2);
+  // Match physical-pixel parity of baseH/baseW on integer-DPR screens, and divide (sr.width - baseW)/2 & (sr.height - baseH)/2 symmetrically on all screens (including 125%/150%/175% fractional Windows DPI) so topRoom === botRoom (0.00px diff) and leftRoom === rightRoom (0.00px diff) everywhere!
+  const intDpr = Math.abs(dpr - Math.round(dpr)) < 0.01;
+  let baseHpx = Math.round(Math.min(maxH, maxW * 9 / 16) * dpr);
+  if ((srHpx - baseHpx) & 1) baseHpx = Math.max(90, baseHpx - 1);
+  let baseWpx = Math.round((baseHpx * 16) / 9);
+  if ((srWpx - baseWpx) & 1) baseWpx = Math.max(160, baseWpx - 1);
+  const baseH = baseHpx / dpr;
+  const baseW = baseWpx / dpr;
+  const vx = intDpr ? (((srWpx - baseWpx) / 2) / dpr) : ((sr.width - baseW) / 2);
+  const vy0 = intDpr ? (((srHpx - baseHpx) / 2) / dpr) : ((sr.height - baseH) / 2);
+  const vl = (intDpr ? snap(sr.left) : sr.left) + vx;
+  const vt = (intDpr ? snap(sr.top) : sr.top) + vy0;
+
+  const nowAbove = probeSpot === 'above' || hasActiveStageHost('above');
+  const nowBelow = probeSpot === 'below' || hasActiveStageHost('below');
+  const useAbove = probeSpot ? nowAbove : (nowAbove || zmStageState.latchAbove);
+  const useBelow = probeSpot ? nowBelow : (nowBelow || zmStageState.latchBelow);
+  const wantN3 = probeSpot === 'above'
+    ? !!(live.above && isTallStageCode(live.above.code))
+    : (nowAbove ? isTallStageCode(live.above && live.above.code) : zmStageState.aboveN3);
+
+  const bothUp = useAbove && useBelow;
+  const maxBandCap = Math.round(sr.height * (bothUp ? 0.22 : 0.245));
+  const rawAboveNeed = wantN3
+    ? Math.min(122, Math.max(88, Math.round(sr.height * 0.146)))
+    : Math.min(110, Math.max(86, Math.round(sr.height * 0.132)));
+  const rawBelowNeed = Math.min(110, Math.max(86, Math.round(sr.height * 0.132)));
+  const edgeFrame = Math.max(12, Math.min(28, Math.round(padY * 0.48)));
+
+  // When both top and bottom banners are up, reserve identical symmetric top/bottom bands so vy = 0 and topRoom === botRoom!
+  const symBothNeed = Math.min(maxBandCap, Math.max(rawAboveNeed, rawBelowNeed));
+  const needTop = bothUp ? symBothNeed : (useAbove ? Math.min(maxBandCap, rawAboveNeed) : (useBelow ? edgeFrame : 0));
+  const needBot = bothUp ? symBothNeed : (useBelow ? Math.min(maxBandCap, rawBelowNeed) : (useAbove ? edgeFrame : 0));
+
+  let vs = 1, vy = 0;
+  if (useAbove || useBelow) {
+    let availHpx = Math.max(Math.round(120 * dpr), srHpx - Math.round((needTop + needBot) * dpr));
+    if (bothUp && ((srHpx - availHpx) & 1)) availHpx = Math.max(Math.round(120 * dpr), availHpx - 1);
+    vs = Math.min(1, availHpx / Math.max(1, baseHpx));
+    const scaledH = baseH * vs;
+    const restScaledTop = (sr.height - scaledH) / 2;
+    if (!bothUp) {
+      if (restScaledTop < needTop) {
+        vy = snap(needTop - restScaledTop);
+      } else if (restScaledTop < needBot) {
+        vy = snap((sr.height - needBot - scaledH) - restScaledTop);
+      }
+    }
+  }
+  const scaledW = baseW * vs, scaledH = baseH * vs;
+  const centerStageX = vx + baseW / 2;
+  const centerStageY = vy0 + baseH / 2 + vy;
+  return {
+    sr, vslot, dpr, baseW, baseH, vx, vy0, vl, vt,
+    useAbove, useBelow, vs, vy,
+    targetLeftInStage: centerStageX - scaledW / 2,
+    targetRightInStage: centerStageX + scaledW / 2,
+    targetTopInStage: centerStageY - scaledH / 2,
+    targetBotInStage: centerStageY + scaledH / 2
+  };
+}
+
+function syncZmDesktopStage(opts = {}) {
+  const { animate = false, instant = false } = opts;
+  if (!isZmDesktopStage()) {
+    if (D.documentElement && D.documentElement.classList.contains('rk-dsk-dock')) clearZmDesktopDock();
+    return;
+  }
+  const DE = D.documentElement;
+  if (cfg && cfg.motion === 'always') DE.classList.add('rk-mot-always');
+  else DE.classList.remove('rk-mot-always');
+
+  const curAbove = hasActiveStageHost('above');
+  const curBelow = hasActiveStageHost('below');
+  let latchChanged = false;
+
+  if (curAbove) {
+    const n3Now = isTallStageCode(live.above && live.above.code);
+    if (!zmStageState.latchAbove || zmStageState.aboveN3 !== n3Now) latchChanged = true;
+    zmStageState.latchAbove = true;
+    zmStageState.aboveN3 = n3Now;
+  }
+  if (curBelow) {
+    if (!zmStageState.latchBelow) latchChanged = true;
+    zmStageState.latchBelow = true;
+  }
+  if (curAbove && curBelow && zmStageState.releaseTimer) {
+    clearTimeout(zmStageState.releaseTimer);
+    zmStageState.releaseTimer = 0;
+  }
+
+  const droppingAbove = !curAbove && zmStageState.latchAbove;
+  const droppingBelow = !curBelow && zmStageState.latchBelow;
+  if (droppingAbove || droppingBelow) {
+    if (instant || D.hidden || still) {
+      clearTimeout(zmStageState.releaseTimer);
+      zmStageState.releaseTimer = 0;
+      zmStageState.latchAbove = curAbove;
+      zmStageState.latchBelow = curBelow;
+      if (!curAbove) zmStageState.aboveN3 = false;
+      latchChanged = true;
+    } else if (!zmStageState.releaseTimer) {
+      // 220ms anti-pump debounce: back-to-back banner swaps never bounce bigger-then-smaller!
+      zmStageState.releaseTimer = setTimeout(() => {
+        zmStageState.releaseTimer = 0;
+        zmStageState.latchAbove = hasActiveStageHost('above');
+        zmStageState.latchBelow = hasActiveStageHost('below');
+        if (!zmStageState.latchAbove) zmStageState.aboveN3 = false;
+        syncZmDesktopStage({ animate: true });
+      }, 220);
+    }
+  } else if (zmStageState.releaseTimer && curAbove === zmStageState.latchAbove && curBelow === zmStageState.latchBelow) {
+    clearTimeout(zmStageState.releaseTimer);
+    zmStageState.releaseTimer = 0;
+  }
+
+  const g = computeZmDesktopGeometry('');
+  if (!g) { clearZmDesktopDock(); return; }
+
+  const geomSig = `${g.vx}|${g.vy0}|${g.vl}|${g.vt}|${g.baseW}|${g.baseH}`;
+  const wasDocked = DE.classList.contains('rk-dsk-dock');
+  if (geomSig !== zmStageState.lastGeomSig || !wasDocked) {
+    zmStageState.lastGeomSig = geomSig;
+    DE.style.setProperty('--rk-vx', g.vx + 'px');
+    DE.style.setProperty('--rk-vy0', g.vy0 + 'px');
+    DE.style.setProperty('--rk-vl', g.vl + 'px');
+    DE.style.setProperty('--rk-vt', g.vt + 'px');
+    DE.style.setProperty('--rk-vw', g.baseW + 'px');
+    DE.style.setProperty('--rk-vh', g.baseH + 'px');
+    if (!wasDocked) {
+      DE.style.setProperty('--rk-vtf', 'none');
+      DE.classList.add('rk-dsk-dock');
+    }
+  }
+
+  const isRest = Math.abs(g.vs - 1) < 0.0005 && Math.abs(g.vy) < 0.25;
+  const targetTf = isRest
+    ? 'translate3d(0, 0px, 0) scale(1)'
+    : `translate3d(0, ${g.vy.toFixed(2)}px, 0) scale(${g.vs.toFixed(5)})`;
+
+  const pastBoot = zmStageState.bootAt > 0 && (performance.now() - zmStageState.bootAt) > 950;
+  const allowAnim = (animate || latchChanged) && !instant && pastBoot && !D.hidden && !still;
+
+  const prevNorm = zmStageState.lastTf === 'none' ? 'translate3d(0, 0px, 0) scale(1)' : zmStageState.lastTf;
+  if (targetTf !== prevNorm) {
+    clearTimeout(zmStageState.restTimer);
+    zmStageState.restTimer = 0;
+    if (allowAnim) {
+      if (zmStageState.lastTf === 'none') {
+        DE.style.setProperty('--rk-vtf', 'translate3d(0, 0px, 0) scale(1)');
+      }
+      DE.classList.add('rk-bglide');
+      void W.getComputedStyle(g.vslot).transform;
+      const q0Flush = video() || D.querySelector('#app .q0, #app .zm-docked-media');
+      if (q0Flush) void W.getComputedStyle(q0Flush).transform;
+      DE.style.setProperty('--rk-vtf', targetTf);
+      zmStageState.lastTf = targetTf;
+      if (isRest) {
+        zmStageState.restTimer = setTimeout(() => {
+          zmStageState.restTimer = 0;
+          if (!zmStageState.latchAbove && !zmStageState.latchBelow && isZmDesktopStage()) {
+            DE.classList.remove('rk-bglide');
+            DE.style.setProperty('--rk-vtf', 'none');
+            zmStageState.lastTf = 'none';
+          }
+        }, 430);
+      }
+    } else {
+      DE.classList.remove('rk-bglide');
+      const snapTf = isRest ? 'none' : targetTf;
+      DE.style.setProperty('--rk-vtf', snapTf);
+      zmStageState.lastTf = snapTf;
+    }
+    if (!zmStageState.syncingBands) {
+      zmStageState.syncingBands = true;
+      ['above', 'below'].forEach(sp => {
+        if (live[sp] && hosts[sp] && !hosts[sp].hidden && !hosts[sp]._aside) {
+          size(sp);
+          if (live[sp].relay) guard(live[sp].relay, 'layout');
+        }
+      });
+      zmStageState.syncingBands = false;
+    }
+  } else if (isRest && !allowAnim && zmStageState.lastTf !== 'none' && !zmStageState.restTimer) {
+    DE.classList.remove('rk-bglide');
+    DE.style.setProperty('--rk-vtf', 'none');
+    zmStageState.lastTf = 'none';
+  } else if (!allowAnim && instant) {
+    DE.classList.remove('rk-bglide');
+  }
+}
+function watchDprChanges() {
+  if (!W.matchMedia) return;
+  try {
+    if (zmStageState.dprMql) {
+      if (zmStageState.dprMql.removeEventListener) zmStageState.dprMql.removeEventListener('change', onDprChange);
+      else if (zmStageState.dprMql.removeListener) zmStageState.dprMql.removeListener(onDprChange);
+    }
+    zmStageState.dprMql = W.matchMedia(`(resolution: ${W.devicePixelRatio || 1}dppx)`);
+    if (zmStageState.dprMql.addEventListener) zmStageState.dprMql.addEventListener('change', onDprChange);
+    else if (zmStageState.dprMql.addListener) zmStageState.dprMql.addListener(onDprChange);
+  } catch (_) {}
+}
+function onDprChange() {
+  watchDprChanges();
+  onSize();
+}
 
 /* ---------- boxes ---------- */
 /* Every spot is drawn at a fixed design size and scaled to the real box, so nothing can overflow or go off centre. */
@@ -3957,8 +4275,9 @@ function host(n) {
 const stage = n => host(n).firstElementChild;
 const slotOf = n => ({ hp: 'tag', dock: 'dm', pin: 'pin', offer: 'offer', above: 'above', below: 'below', chat: 'chat', tag: 'tag', button: 'button' })[n];
 const css1 = (h, o) => { for (const k in o) h.style.setProperty(k, o[k], 'important'); };
-const notifyZmLayout = () => {
+const notifyZmLayout = (opts) => {
   if (!hasZm()) return;
+  syncZmDesktopStage(opts || {});
   if (typeof W.__ZM_SYNC_STAGE === 'function') guard(W.__ZM_SYNC_STAGE, 'zmSyncStage');
   if (typeof W.__ZM_KEEP_CHAT_PIN === 'function') guard(W.__ZM_KEEP_CHAT_PIN, 'zmKeepChatPin');
 };
@@ -4079,8 +4398,18 @@ function place(n) {
   return true;
 }
 
-/* Free room above or below the video on a wide screen (standalone non-ZM rooms), in real pixels, never over the video. */
-function band(n) {
+/* Free room above or below the video on a wide screen (analytical target rect on desktop #zm-app, DOM rect on standalone rooms), never over the video. */
+function band(n, probe = false) {
+  if ((n === 'above' || n === 'below') && isZmDesktopStage()) {
+    const g = computeZmDesktopGeometry(probe ? n : '');
+    if (g) {
+      const w = Math.max(g.baseW, Math.min(Math.max(0, g.sr.width - 20), 1080));
+      const x = (g.sr.width - w) / 2;
+      const free = n === 'above' ? g.targetTopInStage : (g.sr.height - g.targetBotInStage);
+      const y = n === 'above' ? g.targetTopInStage : g.targetBotInStage;
+      return { x, w, free, y };
+    }
+  }
   const v = find(cfg.room.videoBox) || stageEl(), m = hosts[n].parentNode; if (!v || !m) return null;
   const a = v.getBoundingClientRect(), b = m.getBoundingClientRect(), g = cfg.room.gap || {}, x = Math.max(a.left, b.left), w = Math.min(a.right, b.right) - x;
   const foot = n === 'below' && find(cfg.room.footer), end = foot && vis(foot) ? foot.getBoundingClientRect().top : b.bottom;
@@ -4325,12 +4654,25 @@ function size(n) {
         w = isPlus ? rawBarW : (isN3 ? n3StgW : Math.min(404, rawBarW / k)); h._free = 999; h._b = null;
       } else {
         const b = band(n); if (!b) return null;
-        m = b.w < 580;
+        m = hasZm() ? b.w < 460 : b.w < 580;
         h._free = b.w < 320 ? 0 : b.free;
         if (isPlus) {
-          k = 1.0;
-          w = b.w;
-          css1(h, { left: b.x + 'px', width: b.w + 'px' });
+          const minPlusDskW = !m ? 780 : b.w;
+          const stgW = Math.max(b.w, minPlusDskW);
+          let kp = b.w / Math.max(1, stgW);
+          css1(s, { width: stgW + 'px', left: '0px', transform: `scale(${kp})` });
+          if (live[n] && live[n].relay) {
+            h._free = Math.max(112, b.free / Math.max(0.4, kp));
+            guard(live[n].relay, 'layout');
+          }
+          const natPlusH = s.offsetHeight || 110;
+          if (!m && b.free > 20 && natPlusH * kp > b.free - 5) {
+            kp = Math.min(kp, Math.max(0.44, (b.free - 6) / natPlusH));
+          }
+          k = kp;
+          w = stgW;
+          const hostW = Math.round(stgW * k);
+          css1(h, { left: (b.x + (b.w - hostW) / 2) + 'px', width: hostW + 'px' });
         } else {
           const isN3 = !!s.querySelector('.n3');
           const maxB = cfg.room.maxBar || (isN3 ? 0.98 : 0.94);
@@ -4397,7 +4739,9 @@ function size(n) {
     css1(s, { width: w + 'px', left: leftOff + 'px', transform: `scale(${k})` }); h.toggleAttribute('data-m', m); H = s.offsetHeight;
     css1(h, { height: H * k + 'px' });
     if (h._b && !ph) {
-      const gp = Math.max(2, Math.min(9, (h._b.free - H * k) * 0.42));
+      const gp = isZmDesktopStage()
+        ? Math.max(2, (h._b.free - H * k) / 2)
+        : Math.max(2, Math.min(9, (h._b.free - H * k) * 0.42));
       const pH = (h.parentNode && h.parentNode.clientHeight) || W.innerHeight;
       const rawTop = n === 'above' ? (h._b.y - H * k - gp) : (h._b.y + gp);
       const clampedTop = n === 'above'
@@ -4609,6 +4953,9 @@ function build(p) {
   else { const bx = p.box(); if (bx) { bx.innerHTML = ''; bx.style.paddingTop = ''; bx.style.paddingBottom = ''; } }
   h.hidden = false;
   if (p.spot === 'button' && zmTopBtnHost && !phone()) zmTopBtnHost.hidden = false;
+  if ((p.hn === 'above' || p.hn === 'below') && isZmDesktopStage()) {
+    syncZmDesktopStage({ animate: !p.still, instant: p.still });
+  }
   p.need = 0;
   let z = size(p.hn);
   if (!z) return false;
@@ -5026,6 +5373,9 @@ function drop(spot, why, instant) {
     }
   };
   const swapToAsideOffer = spot === 'pin' && !!(live.offer && hosts.offer && hosts.offer._aside);
+  if ((p.hn === 'above' || p.hn === 'below') && isZmDesktopStage()) {
+    syncZmDesktopStage({ animate: !instant && !still, instant: !!(instant || still) });
+  }
   if (instant || still || why === 'done' || p.hn === 'top' || swapToAsideOffer) clear();
   else { h.classList.add('rk-gone'); crowd(); setTimeout(clear, 300); }
   if (RIGHT(spot)) rightAt = performance.now();
@@ -5697,6 +6047,9 @@ const away = [];
 const missed = s => { if (s.catchUp) { away.length = 0; away.push(s); } };
 function tickLiveClocks() {
   if (dead || D.hidden) return;
+  if (D.documentElement && D.documentElement.classList.contains('rk-dsk-dock') !== isZmDesktopStage()) {
+    syncZmDesktopStage({ instant: true });
+  }
   const keys = Object.keys(live);
   if (!keys.length) return;
   for (let i = 0; i < keys.length; i++) {
@@ -5721,6 +6074,7 @@ W.__RK_BG_BEAT = () => { if (!dead && D.hidden) beat(); };
 /* ---------- the room changes under us ---------- */
 let rz = 0; const sizes = {};
 function watch() {
+  video();
   if (css && css.ready && !dead && D.body && !isCssApplied()) {
     injectInlineCssFallback(base + 'room-kit.css?v=' + VERSION).then(ok => {
       if (ok && !dead) {
@@ -5792,12 +6146,30 @@ function relayout(p) {
     refit(p);
   }
 }
+let lastSzSig = '';
+const getViewportStageSig = () => {
+  const st = D.getElementById('zm-stage');
+  return `${W.innerWidth}x${W.innerHeight}@${W.devicePixelRatio || 1}:${isZmDesktopStage() ? 1 : 0}:${st ? st.clientWidth + 'x' + st.clientHeight : ''}`;
+};
 const onSize = () => {
+  const curSig = getViewportStageSig();
+  const changed = curSig !== lastSzSig;
+  lastSzSig = curSig;
+  if (changed) {
+    if (D.documentElement) D.documentElement.classList.remove('rk-bglide');
+    syncZmDesktopStage({ instant: true });
+  }
   cancelAnimationFrame(rz);
   rz = requestAnimationFrame(() => {
+    const rafSig = getViewportStageSig();
+    const rafChanged = changed || rafSig !== lastSzSig;
+    lastSzSig = rafSig;
+    if (rafChanged || !D.documentElement || !D.documentElement.classList.contains('rk-bglide')) {
+      syncZmDesktopStage({ instant: rafChanged });
+    }
     Object.values(live).forEach(p => guard(() => { place(p.hn); relayout(p); }, 'resize'));
     Object.keys(sizes).forEach(k => delete sizes[k]);
-    notifyZmLayout();
+    notifyZmLayout({ instant: rafChanged });
   });
 };
 
@@ -6005,7 +6377,11 @@ function listen() {
     }
   }, true);
   D.addEventListener('visibilitychange', () => {
-    if (D.hidden) return;
+    if (D.hidden) {
+      syncZmDesktopStage({ instant: true });
+      return;
+    }
+    syncZmDesktopStage({ instant: true });
     beat();
     setTimeout(() => {
       const s = away.shift();
@@ -6013,12 +6389,23 @@ function listen() {
       else nextPanel();
     }, 700);
   });
+  watchDprChanges();
+  const dMql = getDskStageMql();
+  if (dMql) {
+    if (dMql.addEventListener) dMql.addEventListener('change', onSize);
+    else if (dMql.addListener) dMql.addListener(onSize);
+  }
+  if (D.body && W.MutationObserver) {
+    new MutationObserver(() => { syncZmDesktopStage({ instant: true }); }).observe(D.body, { attributes: true, attributeFilter: ['class'] });
+  }
+  D.addEventListener('fullscreenchange', onSize);
+  D.addEventListener('webkitfullscreenchange', onSize);
   W.addEventListener('resize', onSize);
   W.addEventListener('orientationchange', onSize);
   if (W.visualViewport) W.visualViewport.addEventListener('resize', onSize);
   if (W.ResizeObserver) {
     const r = new ResizeObserver(onSize), seen = new Set();
-    listen.obs = () => [ANCHOR.side(), ANCHOR.main(), ANCHOR.stage()].forEach(e => { if (e && !seen.has(e)) { seen.add(e); r.observe(e); } });
+    listen.obs = () => [D.documentElement, ANCHOR.side(), ANCHOR.main(), ANCHOR.stage()].forEach(e => { if (e && !seen.has(e)) { seen.add(e); r.observe(e); } });
     listen.obs();
   }
 }
@@ -6315,6 +6702,7 @@ const RoomKit = {
     if (booted) return RoomKit;
     if (/[?&]roomkit=off\b/i.test(location.search) || !c || c.enabled === false) return RoomKit;
     booted = true;
+    zmStageState.bootAt = performance.now();
     guard(() => {
       cfg = { ...DEF, ...c };
       for (const k in DEF) cfg[k] = { ...DEF[k], ...(c[k] || {}) };
@@ -6391,7 +6779,8 @@ const RoomKit = {
         ].forEach(preload);
       }, 1800);
       if (!fastClkId) fastClkId = setInterval(() => guard(tickLiveClocks, 'clocks'), 50);
-      if (css.ready) beat(); else css.then(beat);
+      if (css.ready) { syncZmDesktopStage({ instant: true }); beat(); }
+      else css.then(() => { syncZmDesktopStage({ instant: true }); beat(); });
       const qs = W.location.search || '';
       const qSyncM = /[?&]rk_sync=([^&#]+)/i.exec(qs);
       const qFireM = /[?&]rk_fire=([^&#]+)/i.exec(qs);
@@ -6572,6 +6961,7 @@ const RoomKit = {
   }),
   activeVideos: () => activePanelVideos.filter(v => v.isConnected).length,
   destroy() {
+    clearZmDesktopDock();
     Object.keys(live).forEach(s => drop(s, 'off', true));
     releasePanelVideos();
     dead = true;
@@ -6602,7 +6992,7 @@ const RoomKit = {
       ['above', 'below'].forEach(n => {
         const had = hosts[n] && hosts[n].isConnected;
         if (place(n)) {
-          const b = band(n);
+          const b = band(n, true);
           add('Space ' + n + ' the video', b && b.free >= 52, b ? Math.round(b.free) + 'px free, 52px is the least a banner needs' : '');
         }
         if (!had && !live[n]) hosts[n] && (hosts[n].hidden = true);
