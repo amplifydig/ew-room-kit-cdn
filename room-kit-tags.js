@@ -759,7 +759,7 @@
     const should = pStay || d.should || stayOf(c, '', 0);
     const row = { piece: c, at: d.time, upMs: Date.now(), upT: d.time, should: should || 0 };
     rows.push(row);
-    const holdSec = (pStay || d.should || 0);
+    const holdSec = pEntry ? (pStay || d.should || 0) : 0;
     const t = holdSec && holdSec < 80000 && kindOf(c) !== 'panel' && kindOf(c) !== 'offer'
       ? setTimeout(() => { row.why = 'its time was up'; if (K()) K().hide(c); }, holdSec * 1000)
       : 0;
@@ -832,12 +832,15 @@
     }
     const chat = !!(O.chatRow && el.matches && el.matches(O.chatRow));
     const curT = K().now ? K().now().time : null;
-    const fresh = (Date.now() - born > O.settle) || (typeof curT === 'number' && curT >= 1);
+    const hasSched = Array.isArray(S().schedule) && S().schedule.length > 0;
+    const fresh = hasSched
+      ? (typeof curT === 'number' && isFinite(curT) && curT >= 0.5)
+      : ((Date.now() - born > O.settle) || (typeof curT === 'number' && curT >= 1));
     const text = words(el, n);
     const hadRects = !chat && el.getClientRects().length > 0;
     el.classList.add('rkt-off');
     el.setAttribute('aria-hidden', 'true');
-    if (AFTER.test(code) || (mine().link && text.includes(mine().link))) sold = true;
+    if (!hasSched && (AFTER.test(code) || (mine().link && text.includes(mine().link)))) sold = true;
     if (done.has(el) && chat) return;
     done.add(el);
     if (/^TOP-TAG-STAY-[12]$/.test(code) && (S().id === 'tjr-profit-sniper' || (((S().offer || {}).gift || {}).noStayTag))) return;
@@ -960,22 +963,54 @@
     });
   }
 
+  /* Heal EverWebinar AppReplayRoomPage live chat cursor & Vuex timeFromStart across background-tab switches and stalls */
+  function healEwLiveReplayState() {
+    try {
+      const app = D.getElementById('app');
+      const vue = (app && ((app._vnode && app._vnode.component && app._vnode.component.proxy) || app.__vue__)) || null;
+      if (!vue || !vue.isLive || vue.emulateStream === false) return;
+      const lw = vue.$refs && vue.$refs.layoutWrapper;
+      if (!lw || (!lw.videoStarted && !lw.startBroadcastClicked)) return;
+      const trueSec = vue.startFromTimestamp > 0
+        ? Math.floor(Date.now() / 1000) - vue.startFromTimestamp
+        : Number(vue.backupTimeFromStart || 0);
+      if (trueSec > 12 && typeof vue.timeFromStart === 'number' && vue.timeFromStart < trueSec - 12 && vue.$store && vue.$store.commit) {
+        vue.$store.commit('room/setTimeFromStart', { time: trueSec, meta: { source: 'rk-heal', drift: trueSec - vue.timeFromStart } });
+        if (typeof vue.getChatAt === 'number' && vue.getChatAt < trueSec - 90) {
+          vue.getChatAt = Math.floor(trueSec / 60) * 60 - 30;
+        }
+      }
+      const refT = Math.max(Number(vue.timeFromStart || 0), trueSec);
+      if (refT > 25 && Array.isArray(vue.chat) && vue.nextIndex && typeof vue.nextIndex.chat === 'number') {
+        let idx = vue.nextIndex.chat;
+        if (vue.chat[idx] && refT - Number(vue.chat[idx].timeFromStart || 0) > 25) {
+          while (idx < vue.chat.length && Number(vue.chat[idx].timeFromStart || 0) < refT - 15) idx++;
+          vue.nextIndex.chat = idx;
+        }
+      }
+    } catch (_) {}
+  }
+
   /* Persistent pieces for late-joiners & mid-stream refreshes (GET STARTED button past link drop, top tags, final banner) */
   function keep() {
+    healEwLiveReplayState();
     if (!K() || !K().now) return;
     const n = K().now();
     if (typeof n.time !== 'number' || !isFinite(n.time) || n.time < 0.5) return;
     const cfgS = S(), c = time((cfgS.clock || {}).close);
     if (c && n.time >= c) return;
+    const sched = Array.isArray(cfgS.schedule) ? cfgS.schedule : [];
+    const planManaged = x => !!(sched.length && K().hasPlanMatch && K().hasPlanMatch(x));
     const sh = Object.values(n.showing || {}), as = Object.values(n.aside || {});
     const isUp = x => sh.includes(x) || as.includes(x);
     const put = (x, extra = {}) => {
+      if (planManaged(x)) return;
       if (!isUp(x) && K().codes().includes(x)) {
         fire(x, { stay: 86400, _fromTags: true, ...extra });
       }
     };
+    if (K().isPastOpen) sold = !!K().isPastOpen();
     const pastOpen = sold || !!(K().isPastOpen && K().isPastOpen());
-    const sched = Array.isArray(cfgS.schedule) ? cfgS.schedule : [];
     if (pastOpen) {
       sold = true;
       put('TOP-BUTTON-1');

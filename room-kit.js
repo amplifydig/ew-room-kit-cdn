@@ -3750,21 +3750,49 @@ function smoothVideoTime(v, rawT) {
   pllPerfAt = nowP;
   return pred;
 }
+function getEwLiveAnchorSec() {
+  if (!hasZm() || syncAt != null || typeof W.__AMPX_TEST_SEC === 'number') return null;
+  try {
+    const app = D.getElementById('app');
+    const vue = (app && ((app._vnode && app._vnode.component && app._vnode.component.proxy) || app.__vue__)) || null;
+    if (!vue || !vue.isLive || vue.emulateStream === false) return null;
+    const lw = vue.$refs && vue.$refs.layoutWrapper;
+    if (!lw || (!lw.videoStarted && !lw.startBroadcastClicked)) return null;
+    if (vue.startFromTimestamp > 0) {
+      const s = (Date.now() / 1000) - vue.startFromTimestamp;
+      if (isFinite(s) && s > 0.5 && s < 86400) return s;
+    }
+    const b = Number(vue.backupTimeFromStart || 0);
+    if (isFinite(b) && b > 0.5 && b < 86400) return b;
+  } catch (_) {}
+  return null;
+}
+function guardLiveBackwardGlitch(rawT) {
+  if (!isFinite(rawT)) return rawT;
+  const ewT = getEwLiveAnchorSec();
+  if (ewT != null && ewT > 8 && rawT < ewT - 6) {
+    // Prevent unseeked background Audio(mp4) or reloadPlayer() 0.0s transient from rewinding clock() & wiping firedShots!
+    const v = video();
+    if (v && isFinite(v.currentTime) && Math.abs(v.currentTime - ewT) <= 6) return v.currentTime;
+    return pllMediaT > ewT - 6 ? Math.max(pllMediaT, ewT) : ewT;
+  }
+  return rawT;
+}
 function clock() {
   if (syncAt) return syncAt[0] + (Date.now() - syncAt[1]) / 1000;
   if (typeof W.__AMPX_TEST_SEC === 'number' && isFinite(W.__AMPX_TEST_SEC)) return W.__AMPX_TEST_SEC;
   const r = cfg.clock && cfg.clock.read;
   if (typeof r === 'function') {
     const rv = guard(r, 'clock.read');
-    if (typeof rv === 'number' && isFinite(rv)) return smoothVideoTime(video(), rv);
+    if (typeof rv === 'number' && isFinite(rv)) return smoothVideoTime(video(), guardLiveBackwardGlitch(rv));
   }
   const off = secs(cfg.clock.offset) || 0;
   const v = video();
   if (v) {
-    if (isFinite(v.currentTime) && v.currentTime > 0.5) return smoothVideoTime(v, v.currentTime) + off;
+    if (isFinite(v.currentTime) && v.currentTime > 0.5) return smoothVideoTime(v, guardLiveBackwardGlitch(v.currentTime)) + off;
     try {
       const pl = v.player, pt = pl && pl.currentTime ? pl.currentTime() : 0;
-      if (pt > 0.5 && isFinite(pt)) return smoothVideoTime(v, pt) + off;
+      if (pt > 0.5 && isFinite(pt)) return smoothVideoTime(v, guardLiveBackwardGlitch(pt)) + off;
     } catch (_) {}
   }
   if (hasZm()) {
@@ -5277,7 +5305,7 @@ function resolveTimerSec(item) {
   return secs(raw, cfg, 'm');
 }
 
-function show(code, { item = {}, stay, quiet = false, row = null, at = null, force = false, fromNative = false, _fromFreed = false } = {}) {
+function show(code, { item = {}, stay, quiet = false, silentSfx = false, row = null, at = null, force = false, fromNative = false, _fromFreed = false } = {}) {
   let def = PIECES[code];
   if (!def || dead) { once('unknown code ' + code); return false; }
   if (def.swap && item.auto !== false) {
@@ -5307,7 +5335,7 @@ function show(code, { item = {}, stay, quiet = false, row = null, at = null, for
       code,
       key: msgKey,
       at: performance.now(),
-      f: () => show(code, { item, stay, quiet, row, at: clock() ?? T, force, fromNative, _fromFreed: true })
+      f: () => show(code, { item, stay, quiet, silentSfx, row, at: clock() ?? T, force, fromNative, _fromFreed: true })
     };
     waitingSide.push(entry);
     return true;
@@ -5376,7 +5404,7 @@ function show(code, { item = {}, stay, quiet = false, row = null, at = null, for
   }
   const sameMsg = !!(old && old.code === p.code && JSON.stringify(old.item || {}) === JSON.stringify(p.item || {}));
   const isVisHost = !!(hosts[p.hn] && !hosts[p.hn].hidden && !hosts[p.hn]._aside);
-  const silentShow = sameMsg || p.still || !isVisHost;
+  const silentShow = sameMsg || p.still || silentSfx || !isVisHost;
   if (!silentShow) {
     if (p.code === 'EXIT-POP-1') playSfx('exit');
     else if (p.code === 'TOP-RIGHT-MESSAGE-1' || spot === 'dm') playSfx('ding');
@@ -5980,7 +6008,7 @@ function nextPanel() {
   if (T != null && q.at != null && (T - q.at > maxAge || T < q.at - 2)) return nextPanel();
   const elapsed = (T != null && q.at != null && T > q.at) ? (T - q.at) : 0;
   const remStay = q.stay ? Math.max(4, q.stay - elapsed) : q.stay;
-  show(q.code, { item: q, stay: remStay, quiet: (cfg.motion === 'always' ? false : D.hidden) || elapsed > 5 });
+  show(q.code, { item: q, stay: remStay, quiet: (cfg.motion === 'always' ? false : D.hidden), silentSfx: elapsed > 5 });
 }
 
 function syncDynamicAttendeeName() {
@@ -6041,7 +6069,16 @@ function step() {
     return;
   }
   step.closed = 0;
-  if (live.panel && live.panel.bornT != null && (t >= live.panel.bornT + live.panel.stay + 0.5 || t < live.panel.bornT - 3)) {
+  if (jump && queue.length) {
+    for (let qi = queue.length - 1; qi >= 0; qi--) {
+      const qa = queue[qi].at, qs = queue[qi].stay || 20;
+      if (qa != null && (t >= qa + qs - 0.5 || t < qa - 2)) queue.splice(qi, 1);
+    }
+  }
+  if (live.panel && live.panel.bornT == null) {
+    live.panel.bornT = live.panel.explicitAt != null ? live.panel.explicitAt : t;
+  }
+  if (live.panel && live.panel.bornT != null && (t >= live.panel.bornT + live.panel.stay + (jump ? 0.2 : 0.75) || t < live.panel.bornT - 3)) {
     drop('panel', 'done', jump);
   }
 
@@ -6050,7 +6087,7 @@ function step() {
       const s = plan.filter(x => x.spot === spot && x.at <= t && t < x.to && allowed(x.code)).pop();
       const p = live[spot];
       if (p && p.manual) {
-        const tagBlockedByPlan = !!(p.item && p.item._fromTags && s && s.code !== p.code);
+        const tagBlockedByPlan = !!(p.item && p.item._fromTags && s && (s.code !== p.code || String(s.text || '') !== String(p.item.text || '')));
         if (!tagBlockedByPlan && t < p.manual) {
           // Allow a scheduled TOP-RIGHT-DEADLINE-* card to supersede a plain sticky/host message on 'pin'!
           if (!(spot === 'pin' && p.code === 'TOP-RIGHT-MESSAGE-1' && s && s.code !== 'TOP-RIGHT-MESSAGE-1')) return;
@@ -6061,7 +6098,7 @@ function step() {
       }
       if (s && (!p || p.item !== s)) {
         if (s._no === s.at && !jump) return;
-        if (!show(s.code, { item: s, at: s.at, quiet: t - s.at > 8 })) s._no = s.at;
+        if (!show(s.code, { item: s, at: s.at, quiet: (cfg.motion === 'always' ? false : D.hidden), silentSfx: t - s.at > 8 })) s._no = s.at;
       } else if (!s && p && !p.manual) {
         drop(spot, 'time');
       }
@@ -6077,7 +6114,7 @@ function step() {
         const elapsed = Math.max(0, t - s.at);
         const remStay = Math.max(3, dur - elapsed);
         const qItem = { ...s, stay: remStay };
-        live.panel ? queue.push(qItem) : show(s.code, { item: s, stay: remStay, at: s.at, quiet: (cfg.motion === 'always' ? false : D.hidden) || elapsed > 5 });
+        live.panel ? queue.push(qItem) : show(s.code, { item: s, stay: remStay, at: s.at, quiet: (cfg.motion === 'always' ? false : D.hidden), silentSfx: elapsed > 5 });
       }
     });
   }
@@ -6183,7 +6220,7 @@ function relayout(p) {
   const was = p.m, z = size(p.hn);
   if (!z) return;
   const hEl = hosts[p.hn];
-  if (performance.now() - p.born > 6800 && !p.still) {
+  if (performance.now() - p.born > 6800 && !p.still && !OWNOF(p.code)) {
     p.still = true;
     if (hEl) {
       hEl.classList.add('rk-still');
@@ -6970,17 +7007,39 @@ const RoomKit = {
   },
   hasPlanMatch(code, opts = {}) {
     if (planPaused || !plan.length) return false;
-    const cur = clock() ?? T;
-    if (cur == null) return false;
-    let c = String(code || '').toUpperCase();
+    let rawC = String(code || '').toUpperCase();
+    let c = rawC;
     const def = PIECES[c];
     if (def && def.swap) c = c.slice(0, -1) + (PJ.ticket ? 2 : 1);
-    return plan.some(x => {
-      if (x.code !== c || !allowed(x.code)) return false;
-      const endT = x.shot ? (x.at + (x.stay || 30)) : x.to;
-      const pad = x.shot ? 18 : 90;
-      return cur >= x.at - pad && cur <= endT + pad;
-    });
+    const noStayTag = !!(cfg.id === 'tjr-profit-sniper' || (((cfg.offer || {}).gift || {}).noStayTag));
+    if (noStayTag && /^TOP-TAG-STAY-[12]$/.test(rawC)) return true;
+    if (Array.isArray(cfg.schedule) && cfg.schedule.some(x => x && x.off && (x.code === rawC || x.code === c)) && !plan.some(x => x.code === c)) return true;
+    const matching = plan.filter(x => x.code === c);
+    if (!matching.length) return false;
+    // When a room has an authoritative schedule (plan), plan owns 100% of scheduled codes at exact <video>.currentTime.
+    // Never allow EverWebinar's delayed/catch-up chat or sticky dumps (after tab switches, Join-Audio waits, or buffering)
+    // to re-fire scheduled panels, banners, offers, DMs, or messages out of order!
+    const isCustomMsgCode = /^(?:TOP-RIGHT-MESSAGE-1|BOTTOM-RIGHT-DM-(?:HELLO-1|LINK-2))$/.test(c);
+    if (!isCustomMsgCode) return true;
+    const cur = clock() ?? T;
+    if (cur == null) return true;
+    if (matching.some(x => cur >= x.at - 90 && cur <= x.to + 90)) return true;
+    const norm = s => String(s || '').replace(/\{(?:name|firstname)\}/gi, ' ').toLowerCase().replace(/https?:\S+/g, ' ').replace(/[^a-z0-9$%]+/g, ' ').trim();
+    const inTxt = norm(opts && opts.text);
+    if (!inTxt) return true;
+    if (matching.some(x => {
+      const xt = norm(x.text);
+      if (!xt) return false;
+      const pfx = xt.slice(0, Math.min(20, xt.length));
+      return pfx.length >= 8 && (inTxt.startsWith(pfx) || xt.startsWith(inTxt.slice(0, Math.min(20, inTxt.length))) || inTxt.includes(pfx));
+    })) return true;
+    // In automated EverWebinar replay streams (vue.isLive === true), all chat_list / sticky tags come from the automated Run of Show
+    try {
+      const app = D.getElementById('app');
+      const vue = (app && ((app._vnode && app._vnode.component && app._vnode.component.proxy) || app.__vue__)) || null;
+      if (vue && vue.isLive) return true;
+    } catch (_) {}
+    return false;
   },
   isPlanActive(code) {
     if (planPaused || !plan.length) return false;
@@ -6989,11 +7048,11 @@ const RoomKit = {
     let c = String(code || '').toUpperCase();
     const def = PIECES[c];
     if (def && def.swap) c = c.slice(0, -1) + (PJ.ticket ? 2 : 1);
-    return plan.some(x => x.code === c && !x.shot && cur >= x.at - 2 && cur < x.to);
+    return plan.some(x => x.code === c && !x.shot && cur >= x.at - 0.5 && cur < x.to);
   },
   isPastOpen() {
     const o = OPEN(), cur = clock() ?? T;
-    return o != null && cur != null && cur >= o - 2;
+    return o != null && cur != null && cur >= o;
   },
   join,
   preload,
