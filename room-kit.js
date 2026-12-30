@@ -3893,7 +3893,7 @@ function video() {
     const origZmSync = W.__ZM_SYNC_STAGE;
     const wrappedZmSync = function () {
       if (D.documentElement && D.documentElement.classList.contains('rk-dsk-dock') !== isZmDesktopStage()) {
-        syncZmDesktopStage({ instant: true });
+        reconcileBreakpointModeSync();
       }
       return origZmSync.apply(this, arguments);
     };
@@ -3961,8 +3961,7 @@ const isNativeVideoFullscreen = () => {
 };
 const isZmDesktopStage = () => {
   if (!hasZm() || dead || !hasDskStageCss()) return false;
-  const mql = getDskStageMql();
-  if (mql && !mql.matches) return false;
+  if (W.matchMedia && !W.matchMedia(DSK_STAGE_MQ).matches) return false;
   return !phone() &&
     !isShortLandscape() &&
     W.innerHeight >= 501 &&
@@ -3977,6 +3976,8 @@ const zmStageState = {
   latchAbove: false,
   latchBelow: false,
   aboveN3: false,
+  hAbove: 0,
+  hBelow: 0,
   releaseTimer: 0,
   restTimer: 0,
   lastTf: 'none',
@@ -3991,6 +3992,34 @@ const hasActiveStageHost = spot => {
   const p = live[spot], h = hosts[spot];
   return !!(p && (!h || (!h._aside && !h._land)));
 };
+function cancelVideoTfAnims() {
+  const targets = [D.getElementById('zm-vslot'), video(), ...D.querySelectorAll('#app .q0, #app .zm-docked-media')];
+  for (let i = 0; i < targets.length; i++) {
+    const t = targets[i];
+    if (t && typeof t.getAnimations === 'function') {
+      const anims = t.getAnimations();
+      for (let j = 0; j < anims.length; j++) {
+        if (anims[j] && (!anims[j].transitionProperty || anims[j].transitionProperty === 'transform')) {
+          try { anims[j].cancel(); } catch (_) {}
+        }
+      }
+    }
+  }
+}
+function setVideoTfVar(val) {
+  const DE = D.documentElement;
+  if (DE) {
+    if (val == null) DE.style.removeProperty('--rk-vtf');
+    else DE.style.setProperty('--rk-vtf', val);
+  }
+  const targets = [D.getElementById('zm-vslot'), video(), ...D.querySelectorAll('#app .q0, #app .zm-docked-media')];
+  for (let i = 0; i < targets.length; i++) {
+    const t = targets[i];
+    if (!t || !t.style) continue;
+    if (val == null) t.style.removeProperty('--rk-vtf');
+    else t.style.setProperty('--rk-vtf', val);
+  }
+}
 function clearZmDesktopDock() {
   const DE = D.documentElement;
   if (!DE) return;
@@ -4001,7 +4030,9 @@ function clearZmDesktopDock() {
   zmStageState.lastTf = 'none';
   zmStageState.lastGeomSig = '';
   DE.classList.remove('rk-dsk-dock', 'rk-bglide');
-  ['--rk-vx', '--rk-vy0', '--rk-vt', '--rk-vl', '--rk-vw', '--rk-vh', '--rk-vtf'].forEach(k => DE.style.removeProperty(k));
+  ['--rk-vx', '--rk-vy0', '--rk-vt', '--rk-vl', '--rk-vw', '--rk-vh'].forEach(k => DE.style.removeProperty(k));
+  setVideoTfVar(null);
+  cancelVideoTfAnims();
 }
 function computeZmDesktopGeometry(probeSpot = '') {
   if (!isZmDesktopStage()) return null;
@@ -4040,38 +4071,36 @@ function computeZmDesktopGeometry(probeSpot = '') {
     : (nowAbove ? isTallStageCode(live.above && live.above.code) : zmStageState.aboveN3);
 
   const bothUp = useAbove && useBelow;
-  const maxBandCap = Math.round(sr.height * (bothUp ? 0.22 : 0.245));
-  const rawAboveNeed = wantN3
-    ? Math.min(122, Math.max(88, Math.round(sr.height * 0.146)))
-    : Math.min(110, Math.max(86, Math.round(sr.height * 0.132)));
-  const rawBelowNeed = Math.min(110, Math.max(86, Math.round(sr.height * 0.132)));
-  const edgeFrame = Math.max(12, Math.min(28, Math.round(padY * 0.48)));
+  const anchorPad = Math.max(12, Math.min(22, Math.round(padY * 0.48)));
+  const bandCap = Math.min(122, Math.max(88, Math.round(sr.height * (bothUp ? 0.21 : 0.24))));
 
-  // When both top and bottom banners are up, reserve identical symmetric top/bottom bands so vy = 0 and topRoom === botRoom!
-  const symBothNeed = Math.min(maxBandCap, Math.max(rawAboveNeed, rawBelowNeed));
-  const needTop = bothUp ? symBothNeed : (useAbove ? Math.min(maxBandCap, rawAboveNeed) : (useBelow ? edgeFrame : 0));
-  const needBot = bothUp ? symBothNeed : (useBelow ? Math.min(maxBandCap, rawBelowNeed) : (useAbove ? edgeFrame : 0));
+  // Read exact subpixel rendered banner heights (falling back to cached height during 220ms anti-pump hold or analytical estimate on probe)
+  const liveAboveH = (nowAbove && hosts.above && !hosts.above.hidden) ? hosts.above.getBoundingClientRect().height : 0;
+  const liveBelowH = (nowBelow && hosts.below && !hosts.below.hidden) ? hosts.below.getBoundingClientRect().height : 0;
+  const hTop = useAbove ? ((liveAboveH > 4 ? liveAboveH : zmStageState.hAbove) || (wantN3 ? 96 : 82)) : 0;
+  const hBot = useBelow ? ((liveBelowH > 4 ? liveBelowH : zmStageState.hBelow) || 82) : 0;
+
+  // Remaining vertical corridor [yMin .. yMax] between active banner edge(s) and header/footer bars:
+  // Video ALWAYS sits dead-center in [yMin .. yMax] so banner->video gap === video->gray-bar gap (0.00px diff, zero lopsided empty void!)
+  const yMin = useAbove ? (anchorPad + hTop) : 0;
+  const yMax = useBelow ? Math.max(yMin + 120, sr.height - anchorPad - hBot) : sr.height;
+  const corridorH = Math.max(120, yMax - yMin);
 
   let vs = 1, vy = 0;
   if (useAbove || useBelow) {
-    let availHpx = Math.max(Math.round(120 * dpr), srHpx - Math.round((needTop + needBot) * dpr));
-    if (bothUp && ((srHpx - availHpx) & 1)) availHpx = Math.max(Math.round(120 * dpr), availHpx - 1);
-    vs = Math.min(1, availHpx / Math.max(1, baseHpx));
-    const scaledH = baseH * vs;
-    const restScaledTop = (sr.height - scaledH) / 2;
-    if (!bothUp) {
-      if (restScaledTop < needTop) {
-        vy = snap(needTop - restScaledTop);
-      } else if (restScaledTop < needBot) {
-        vy = snap((sr.height - needBot - scaledH) - restScaledTop);
-      }
-    }
+    const minCorridorGap = anchorPad;
+    const availH = Math.max(100, corridorH - minCorridorGap * 2);
+    vs = Math.min(1, availH / Math.max(1, baseH));
+    const corridorMidY = (yMin + yMax) / 2;
+    const stageMidY = vy0 + baseH / 2;
+    vy = corridorMidY - stageMidY;
   }
   const scaledW = baseW * vs, scaledH = baseH * vs;
   const centerStageX = vx + baseW / 2;
   const centerStageY = vy0 + baseH / 2 + vy;
   return {
     sr, vslot, dpr, baseW, baseH, vx, vy0, vl, vt,
+    anchorPad, bandCap, yMin, yMax,
     useAbove, useBelow, vs, vy,
     targetLeftInStage: centerStageX - scaledW / 2,
     targetRightInStage: centerStageX + scaledW / 2,
@@ -4148,9 +4177,10 @@ function syncZmDesktopStage(opts = {}) {
     DE.style.setProperty('--rk-vw', g.baseW + 'px');
     DE.style.setProperty('--rk-vh', g.baseH + 'px');
     if (!wasDocked) {
-      DE.style.setProperty('--rk-vtf', 'none');
+      setVideoTfVar('none');
       DE.classList.add('rk-dsk-dock');
     }
+    if (typeof getViewportStageSig === 'function') lastSzSig = getViewportStageSig();
   }
 
   const isRest = Math.abs(g.vs - 1) < 0.0005 && Math.abs(g.vy) < 0.25;
@@ -4159,7 +4189,14 @@ function syncZmDesktopStage(opts = {}) {
     : `translate3d(0, ${g.vy.toFixed(2)}px, 0) scale(${g.vs.toFixed(5)})`;
 
   const pastBoot = zmStageState.bootAt > 0 && (performance.now() - zmStageState.bootAt) > 950;
-  const allowAnim = (animate || latchChanged) && !instant && pastBoot && !D.hidden && !still;
+  const glideActive = DE.classList.contains('rk-bglide');
+  const allowAnim = (animate || latchChanged || glideActive) && !instant && pastBoot && !D.hidden && !still;
+
+  const flushVideoSubtree = () => {
+    void W.getComputedStyle(g.vslot).transform;
+    const q0Flush = video() || D.querySelector('#app .q0, #app .zm-docked-media');
+    if (q0Flush) void W.getComputedStyle(q0Flush).transform;
+  };
 
   const prevNorm = zmStageState.lastTf === 'none' ? 'translate3d(0, 0px, 0) scale(1)' : zmStageState.lastTf;
   if (targetTf !== prevNorm) {
@@ -4167,46 +4204,48 @@ function syncZmDesktopStage(opts = {}) {
     zmStageState.restTimer = 0;
     if (allowAnim) {
       if (zmStageState.lastTf === 'none') {
-        DE.style.setProperty('--rk-vtf', 'translate3d(0, 0px, 0) scale(1)');
+        setVideoTfVar('translate3d(0, 0px, 0) scale(1)');
       }
       DE.classList.add('rk-bglide');
-      void W.getComputedStyle(g.vslot).transform;
-      const q0Flush = video() || D.querySelector('#app .q0, #app .zm-docked-media');
-      if (q0Flush) void W.getComputedStyle(q0Flush).transform;
-      DE.style.setProperty('--rk-vtf', targetTf);
+      flushVideoSubtree();
+      setVideoTfVar(targetTf);
       zmStageState.lastTf = targetTf;
       if (isRest) {
         zmStageState.restTimer = setTimeout(() => {
           zmStageState.restTimer = 0;
           if (!zmStageState.latchAbove && !zmStageState.latchBelow && isZmDesktopStage()) {
             DE.classList.remove('rk-bglide');
-            DE.style.setProperty('--rk-vtf', 'none');
+            setVideoTfVar('none');
             zmStageState.lastTf = 'none';
+            flushVideoSubtree();
           }
         }, 430);
       }
     } else {
       DE.classList.remove('rk-bglide');
+      cancelVideoTfAnims();
       const snapTf = isRest ? 'none' : targetTf;
-      DE.style.setProperty('--rk-vtf', snapTf);
+      setVideoTfVar(snapTf);
       zmStageState.lastTf = snapTf;
-    }
-    if (!zmStageState.syncingBands) {
-      zmStageState.syncingBands = true;
-      ['above', 'below'].forEach(sp => {
-        if (live[sp] && hosts[sp] && !hosts[sp].hidden && !hosts[sp]._aside) {
-          size(sp);
-          if (live[sp].relay) guard(live[sp].relay, 'layout');
-        }
-      });
-      zmStageState.syncingBands = false;
+      flushVideoSubtree();
     }
   } else if (isRest && !allowAnim && zmStageState.lastTf !== 'none' && !zmStageState.restTimer) {
     DE.classList.remove('rk-bglide');
-    DE.style.setProperty('--rk-vtf', 'none');
+    cancelVideoTfAnims();
+    setVideoTfVar('none');
     zmStageState.lastTf = 'none';
+    flushVideoSubtree();
   } else if (!allowAnim && instant) {
     DE.classList.remove('rk-bglide');
+    cancelVideoTfAnims();
+    setVideoTfVar(zmStageState.lastTf);
+    flushVideoSubtree();
+  } else {
+    // Ensure newly remounted <video class="q0"> always carries current --rk-vtf directly!
+    const curVid = video();
+    if (curVid && curVid.style && curVid.style.getPropertyValue('--rk-vtf') !== zmStageState.lastTf) {
+      curVid.style.setProperty('--rk-vtf', zmStageState.lastTf);
+    }
   }
 }
 function watchDprChanges() {
@@ -4405,9 +4444,7 @@ function band(n, probe = false) {
     if (g) {
       const w = Math.max(g.baseW, Math.min(Math.max(0, g.sr.width - 20), 1080));
       const x = (g.sr.width - w) / 2;
-      const free = n === 'above' ? g.targetTopInStage : (g.sr.height - g.targetBotInStage);
-      const y = n === 'above' ? g.targetTopInStage : g.targetBotInStage;
-      return { x, w, free, y };
+      return { x, w, free: g.bandCap, y: n === 'above' ? g.anchorPad : (g.sr.height - g.anchorPad), dskAnchor: g.anchorPad };
     }
   }
   const v = find(cfg.room.videoBox) || stageEl(), m = hosts[n].parentNode; if (!v || !m) return null;
@@ -4739,15 +4776,23 @@ function size(n) {
     css1(s, { width: w + 'px', left: leftOff + 'px', transform: `scale(${k})` }); h.toggleAttribute('data-m', m); H = s.offsetHeight;
     css1(h, { height: H * k + 'px' });
     if (h._b && !ph) {
-      const gp = isZmDesktopStage()
-        ? Math.max(2, (h._b.free - H * k) / 2)
-        : Math.max(2, Math.min(9, (h._b.free - H * k) * 0.42));
       const pH = (h.parentNode && h.parentNode.clientHeight) || W.innerHeight;
-      const rawTop = n === 'above' ? (h._b.y - H * k - gp) : (h._b.y + gp);
-      const clampedTop = n === 'above'
-        ? Math.max(1, Math.min(Math.max(1, h._b.y - H * k - 1), rawTop))
-        : Math.min(Math.max(h._b.y + 1, pH - H * k - 1), Math.max(h._b.y + 1, rawTop));
-      css1(h, { top: clampedTop + 'px' });
+      if (h._b.dskAnchor != null && isZmDesktopStage()) {
+        const bh = H * k;
+        if (n === 'above') zmStageState.hAbove = bh;
+        else if (n === 'below') zmStageState.hBelow = bh;
+        const dskTop = n === 'above'
+          ? Math.max(1, h._b.dskAnchor)
+          : Math.max(1, pH - h._b.dskAnchor - bh);
+        css1(h, { top: dskTop + 'px' });
+      } else {
+        const gp = Math.max(2, Math.min(9, (h._b.free - H * k) * 0.42));
+        const rawTop = n === 'above' ? (h._b.y - H * k - gp) : (h._b.y + gp);
+        const clampedTop = n === 'above'
+          ? Math.max(1, Math.min(Math.max(1, h._b.y - H * k - 1), rawTop))
+          : Math.min(Math.max(h._b.y + 1, pH - H * k - 1), Math.max(h._b.y + 1, rawTop));
+        css1(h, { top: clampedTop + 'px' });
+      }
     }
   }
   h.toggleAttribute('data-m', m);
@@ -4953,9 +4998,6 @@ function build(p) {
   else { const bx = p.box(); if (bx) { bx.innerHTML = ''; bx.style.paddingTop = ''; bx.style.paddingBottom = ''; } }
   h.hidden = false;
   if (p.spot === 'button' && zmTopBtnHost && !phone()) zmTopBtnHost.hidden = false;
-  if ((p.hn === 'above' || p.hn === 'below') && isZmDesktopStage()) {
-    syncZmDesktopStage({ animate: !p.still, instant: p.still });
-  }
   p.need = 0;
   let z = size(p.hn);
   if (!z) return false;
@@ -5216,7 +5258,12 @@ function refit(p) {
   syncCtaContainer(s, p);
   size(p.hn);
   crowd();
-  notifyZmLayout();
+  if ((p.hn === 'above' || p.hn === 'below') && isZmDesktopStage()) {
+    const isResizeSnap = !!(p.still || zmStageState.resizing);
+    notifyZmLayout({ animate: !isResizeSnap, instant: isResizeSnap });
+  } else {
+    notifyZmLayout();
+  }
 }
 
 function resolveTimerSec(item) {
@@ -6045,10 +6092,23 @@ function step() {
 
 const away = [];
 const missed = s => { if (s.catchUp) { away.length = 0; away.push(s); } };
+let inBpSync = false;
+function reconcileBreakpointModeSync() {
+  if (inBpSync) return;
+  inBpSync = true;
+  zmStageState.resizing = true;
+  if (D.documentElement) D.documentElement.classList.remove('rk-bglide');
+  syncZmDesktopStage({ instant: true });
+  Object.values(live).forEach(p => guard(() => { place(p.hn); relayout(p); }, 'bp-sync'));
+  zmStageState.resizing = false;
+  syncZmDesktopStage({ instant: true });
+  lastSzSig = getViewportStageSig();
+  inBpSync = false;
+}
 function tickLiveClocks() {
   if (dead || D.hidden) return;
   if (D.documentElement && D.documentElement.classList.contains('rk-dsk-dock') !== isZmDesktopStage()) {
-    syncZmDesktopStage({ instant: true });
+    reconcileBreakpointModeSync();
   }
   const keys = Object.keys(live);
   if (!keys.length) return;
@@ -6161,15 +6221,20 @@ const onSize = () => {
   }
   cancelAnimationFrame(rz);
   rz = requestAnimationFrame(() => {
-    const rafSig = getViewportStageSig();
-    const rafChanged = changed || rafSig !== lastSzSig;
-    lastSzSig = rafSig;
-    if (rafChanged || !D.documentElement || !D.documentElement.classList.contains('rk-bglide')) {
-      syncZmDesktopStage({ instant: rafChanged });
+    const preSig = getViewportStageSig();
+    const rafChanged = changed || preSig !== lastSzSig;
+    if (rafChanged) {
+      zmStageState.resizing = true;
+      if (D.documentElement) D.documentElement.classList.remove('rk-bglide');
+      syncZmDesktopStage({ instant: true });
     }
     Object.values(live).forEach(p => guard(() => { place(p.hn); relayout(p); }, 'resize'));
+    zmStageState.resizing = false;
     Object.keys(sizes).forEach(k => delete sizes[k]);
-    notifyZmLayout({ instant: rafChanged });
+    lastSzSig = getViewportStageSig();
+    if (rafChanged || !D.documentElement || !D.documentElement.classList.contains('rk-bglide')) {
+      notifyZmLayout({ instant: rafChanged });
+    }
   });
 };
 
@@ -6396,7 +6461,14 @@ function listen() {
     else if (dMql.addListener) dMql.addListener(onSize);
   }
   if (D.body && W.MutationObserver) {
-    new MutationObserver(() => { syncZmDesktopStage({ instant: true }); }).observe(D.body, { attributes: true, attributeFilter: ['class'] });
+    let lastBodyDock = isZmDesktopStage();
+    new MutationObserver(() => {
+      const curDock = isZmDesktopStage();
+      if (curDock !== lastBodyDock) {
+        lastBodyDock = curDock;
+        syncZmDesktopStage({ instant: true });
+      }
+    }).observe(D.body, { attributes: true, attributeFilter: ['class'] });
   }
   D.addEventListener('fullscreenchange', onSize);
   D.addEventListener('webkitfullscreenchange', onSize);
