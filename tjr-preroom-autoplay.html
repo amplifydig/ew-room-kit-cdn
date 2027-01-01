@@ -1,0 +1,103 @@
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<link rel="preload" as="style" href="https://cdn.jsdelivr.net/gh/amplifydig/ew-room-kit-cdn@v3.3.35/room-kit.css?v=3.3">
+<link rel="preload" as="script" href="https://cdn.jsdelivr.net/gh/amplifydig/ew-room-kit-cdn@v3.3.35/settings-tjr.js?v=3.3">
+<link rel="preload" as="script" href="https://cdn.jsdelivr.net/gh/amplifydig/ew-room-kit-cdn@v3.3.35/room-kit.min.js?v=3.3">
+<script id="tjr-ew-autoplay-bridge">
+(function(){
+  try {
+    if (location.pathname.indexOf('/live/') !== -1 && location.pathname.indexOf('/go/live/') === -1) return;
+    var unlocked = false, meiSeeded = false;
+
+    function seedChromeMEI() {
+      if (meiSeeded) return;
+      meiSeeded = true;
+      try {
+        var AC = window.AudioContext || window.webkitAudioContext;
+        if (!AC) return;
+        var ctx = new AC();
+        if (ctx.state === 'suspended') ctx.resume();
+        var osc = ctx.createOscillator(), gain = ctx.createGain();
+        gain.gain.value = 0.0001;
+        osc.connect(gain);
+        var dest = ctx.createMediaStreamDestination ? ctx.createMediaStreamDestination() : null;
+        if (dest) {
+          gain.connect(dest);
+          var c = document.createElement('canvas'); c.width = 256; c.height = 144;
+          var g2 = c.getContext('2d'); if (g2) { g2.fillStyle = '#0e1013'; g2.fillRect(0, 0, 256, 144); }
+          var vs = c.captureStream ? c.captureStream(1) : null;
+          if (vs && dest.stream.getAudioTracks().length) {
+            vs.addTrack(dest.stream.getAudioTracks()[0]);
+            var v = document.createElement('video');
+            v.playsInline = true; v.muted = false; v.volume = 0.01; v.srcObject = vs;
+            v.style.cssText = 'position:fixed;right:0;bottom:0;width:200px;height:114px;opacity:0.001;pointer-events:none;z-index:-1';
+            document.body.appendChild(v);
+            osc.start();
+            var p = v.play(); if (p && p.catch) p.catch(function(){});
+            setTimeout(function(){ try { osc.stop(); v.pause(); v.remove(); ctx.close(); } catch(_){} }, 7800);
+            return;
+          }
+        }
+        gain.connect(ctx.destination); osc.start();
+        setTimeout(function(){ try { osc.stop(); ctx.close(); } catch(_){} }, 120);
+      } catch(_){}
+    }
+
+    function onUserGesture() {
+      if (!unlocked) {
+        unlocked = true;
+        var badge = document.getElementById('tjr-wr-audio-pill');
+        if (badge) badge.style.display = 'none';
+        seedChromeMEI();
+      }
+    }
+
+    ['pointerdown','mousedown','touchend','click','keydown'].forEach(function(ev){
+      document.addEventListener(ev, onUserGesture, { capture: true, passive: true });
+    });
+
+    // Firefox-specific same-origin allow="autoplay; fullscreen" live-room bridge (with title & top-redirect sync)
+    // Chrome, Edge, Safari, iPhone & Android already inherit sticky userActivation across native top-level navigation!
+    if (/firefox\//i.test(navigator.userAgent || '')) {
+      document.addEventListener('click', function(e){
+        var a = e.target && e.target.closest ? e.target.closest('a[href*="/live/"], a[href*="/go/live/"]') : null;
+        if (!a || !a.href || a.target === '_blank' || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+        try {
+          var u = new URL(a.href, location.href);
+          if (u.origin !== location.origin) return;
+          e.preventDefault();
+          onUserGesture();
+          var f = document.createElement('iframe');
+          f.allow = 'autoplay; fullscreen; clipboard-write; encrypted-media; picture-in-picture';
+          f.src = u.href;
+          f.style.cssText = 'position:fixed;inset:0;width:100vw;height:100dvh;border:0;margin:0;padding:0;z-index:2147483647;background:#0e1013';
+          document.documentElement.style.cssText = 'margin:0;padding:0;overflow:hidden;background:#0e1013';
+          document.body.innerHTML = '';
+          document.body.style.cssText = 'margin:0;padding:0;overflow:hidden;background:#0e1013';
+          document.body.appendChild(f);
+          try { history.replaceState(null, '', u.pathname + u.search + u.hash); } catch(_){}
+          setInterval(function(){
+            try {
+              var cd = f.contentDocument, cw = f.contentWindow;
+              if (cd && cd.title && document.title !== cd.title) document.title = cd.title;
+              if (cw && cw.location && cw.location.hostname && cw.location.hostname !== location.hostname) {
+                window.top.location.replace(cw.location.href);
+              }
+            } catch(_){}
+          }, 300);
+        } catch(_){}
+      }, true);
+    }
+
+    // Waiting-room subtle 1-tap audio unlock prompt ONLY if visitor arrived via auto-redirect with zero tap on event.webinarjam.com yet
+    setTimeout(function(){
+      if (unlocked || (navigator.userActivation && navigator.userActivation.hasBeenActive)) { unlocked = true; return; }
+      if (!/waiting|countdown/i.test(location.pathname + ' ' + document.title + ' ' + ((document.body && document.body.className) || ''))) return;
+      var pill = document.createElement('div');
+      pill.id = 'tjr-wr-audio-pill';
+      pill.textContent = '🔊 Tap anywhere to enable instant HD audio when training starts';
+      pill.style.cssText = 'position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:linear-gradient(135deg,#F5C451,#D99B1E);color:#111;font:700 13px/1.25 system-ui,-apple-system,sans-serif;padding:11px 18px;border-radius:999px;box-shadow:0 8px 24px rgba(0,0,0,.38);cursor:pointer;z-index:2147483646;white-space:nowrap;max-width:92vw;overflow:hidden;text-overflow:ellipsis';
+      document.body.appendChild(pill);
+    }, 2200);
+  } catch(_){}
+})();
+</script>
