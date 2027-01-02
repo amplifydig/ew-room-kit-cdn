@@ -6,7 +6,22 @@
 (function(){
   try {
     if (location.pathname.indexOf('/live/') !== -1 && location.pathname.indexOf('/go/live/') === -1) return;
+    if (window.__TJR_BRIDGE_INIT) return;
+    window.__TJR_BRIDGE_INIT = 1;
+
     var unlocked = false, meiSeeded = false;
+
+    function unlockAudioEngine() {
+      try {
+        var AC = window.AudioContext || window.webkitAudioContext;
+        if (!AC) return;
+        if (!window.__TJR_AC) window.__TJR_AC = new AC();
+        var ctx = window.__TJR_AC;
+        if (ctx.state === 'suspended') ctx.resume();
+        var b = ctx.createBuffer(1, 1, 22050), s = ctx.createBufferSource();
+        s.buffer = b; s.connect(ctx.destination); s.start(0);
+      } catch(_){}
+    }
 
     function seedChromeMEI() {
       if (meiSeeded) return;
@@ -17,7 +32,7 @@
         var ctx = new AC();
         if (ctx.state === 'suspended') ctx.resume();
         var osc = ctx.createOscillator(), gain = ctx.createGain();
-        gain.gain.value = 0.0001;
+        gain.gain.value = 0.00001;
         osc.connect(gain);
         var dest = ctx.createMediaStreamDestination ? ctx.createMediaStreamDestination() : null;
         if (dest) {
@@ -37,67 +52,198 @@
             return;
           }
         }
-        gain.connect(ctx.destination); osc.start();
-        setTimeout(function(){ try { osc.stop(); ctx.close(); } catch(_){} }, 120);
+        try { ctx.close(); } catch(_){}
+      } catch(_){}
+    }
+
+    function stampSessionTokens() {
+      try { sessionStorage.setItem('__tjr_ap_v1', String(Date.now())); } catch(_){}
+      try {
+        var wn = String(window.name || '');
+        if (wn.indexOf('__tjr_ap_v1') === -1 && wn.length < 1500) {
+          window.name = (wn ? wn + '|' : '') + '__tjr_ap_v1=' + Date.now();
+        }
       } catch(_){}
     }
 
     function onUserGesture() {
+      unlockAudioEngine();
+      stampSessionTokens();
       if (!unlocked) {
         unlocked = true;
         var badge = document.getElementById('tjr-wr-audio-pill');
         if (badge) badge.style.display = 'none';
         seedChromeMEI();
       }
+      try {
+        if (window.top && window.top !== window && typeof window.top.__TJR_UNLOCK === 'function') {
+          window.top.__TJR_UNLOCK();
+        }
+      } catch(_){}
     }
+
+    window.__TJR_UNLOCK = onUserGesture;
 
     ['pointerdown','mousedown','touchend','click','keydown'].forEach(function(ev){
       document.addEventListener(ev, onUserGesture, { capture: true, passive: true });
     });
 
-    // Firefox-specific same-origin allow="autoplay; fullscreen" live-room bridge (with title & top-redirect sync)
-    // Chrome, Edge, Safari, iPhone & Android already inherit sticky userActivation across native top-level navigation!
-    if (/firefox\//i.test(navigator.userAgent || '')) {
-      document.addEventListener('click', function(e){
-        var a = e.target && e.target.closest ? e.target.closest('a[href*="/live/"], a[href*="/go/live/"]') : null;
-        if (!a || !a.href || a.target === '_blank' || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    function mountSeamlessLiveShell(targetHref) {
+      var topWin = window;
+      try { if (window.top && window.top.location && window.top.location.origin === location.origin) topWin = window.top; } catch(_){}
+      if (topWin !== window && typeof topWin.__TJR_MOUNT_SHELL === 'function') {
+        return topWin.__TJR_MOUNT_SHELL(targetHref);
+      }
+      var topDoc = topWin.document;
+      if (topWin.__TJS_MOUNTED) {
+        var existing = topDoc.getElementById('tjr-live-shell-frame');
+        if (existing) { existing.src = targetHref; return; }
+      }
+      onUserGesture();
+      topWin.__TJS = 1;
+      topWin.__TJS_MOUNTED = 1;
+
+      var meta = topDoc.querySelector('meta[name="viewport"]');
+      if (!meta) {
+        meta = topDoc.createElement('meta');
+        meta.name = 'viewport';
+        topDoc.head.appendChild(meta);
+      }
+      meta.content = 'width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover';
+
+      var f = topDoc.createElement('iframe');
+      f.id = 'tjr-live-shell-frame';
+      f.allow = 'autoplay *; fullscreen *; clipboard-write *; encrypted-media *; picture-in-picture *';
+      f.setAttribute('allowfullscreen', 'true');
+      f.setAttribute('webkitallowfullscreen', 'true');
+      f.src = targetHref;
+      f.style.cssText = 'position:fixed;inset:0;top:0;left:0;width:100%;height:100%;border:0;margin:0;padding:0;z-index:2147483647;background:#0e1013;display:block';
+
+      topDoc.documentElement.style.cssText = 'margin:0!important;padding:0!important;width:100%!important;height:100%!important;overflow:hidden!important;background:#0e1013!important';
+      topDoc.body.innerHTML = '';
+      topDoc.body.style.cssText = 'margin:0!important;padding:0!important;width:100%!important;height:100%!important;overflow:hidden!important;background:#0e1013!important';
+      topDoc.body.appendChild(f);
+
+      try {
+        var u0 = new URL(targetHref, topWin.location.href);
+        topWin.history.replaceState(null, '', u0.pathname + u0.search + u0.hash);
+      } catch(_){}
+
+      // Forward desktop top-edge mouseleave into child live room so 4-box EXIT-POP-1 exit-intent triggers identically!
+      topDoc.documentElement.addEventListener('mouseleave', function(ev){
         try {
-          var u = new URL(a.href, location.href);
-          if (u.origin !== location.origin) return;
-          e.preventDefault();
-          onUserGesture();
-          var f = document.createElement('iframe');
-          f.allow = 'autoplay; fullscreen; clipboard-write; encrypted-media; picture-in-picture';
-          f.src = u.href;
-          f.style.cssText = 'position:fixed;inset:0;width:100vw;height:100dvh;border:0;margin:0;padding:0;z-index:2147483647;background:#0e1013';
-          document.documentElement.style.cssText = 'margin:0;padding:0;overflow:hidden;background:#0e1013';
-          document.body.innerHTML = '';
-          document.body.style.cssText = 'margin:0;padding:0;overflow:hidden;background:#0e1013';
-          document.body.appendChild(f);
-          try { history.replaceState(null, '', u.pathname + u.search + u.hash); } catch(_){}
-          setInterval(function(){
-            try {
-              var cd = f.contentDocument, cw = f.contentWindow;
-              if (cd && cd.title && document.title !== cd.title) document.title = cd.title;
-              if (cw && cw.location && cw.location.hostname && cw.location.hostname !== location.hostname) {
-                window.top.location.replace(cw.location.href);
-              }
-            } catch(_){}
-          }, 300);
+          var cd = f.contentDocument;
+          if (cd && cd.documentElement) {
+            cd.documentElement.dispatchEvent(new MouseEvent('mouseleave', {
+              bubbles: false, cancelable: true, clientX: ev.clientX, clientY: ev.clientY
+            }));
+          }
         } catch(_){}
-      }, true);
+      }, { passive: true });
+
+      var fallbackCheckoutUrl = 'https://www.tjrtrades.com/save';
+      var enteredLiveRoom = false;
+
+      // Sync tab title, URL bar (/go/live/ -> /live/), favicon, RoomKit end-redirect hook, and XFO-safe external checkout redirect!
+      function syncShellState(){
+        try {
+          var cw = f.contentWindow, cd = f.contentDocument;
+          if (!cw || !cw.location) return;
+          var ch = cw.location.href;
+          if (ch && ch !== 'about:blank' && cw.location.origin === topWin.location.origin) {
+            if (cw.location.pathname.indexOf('/live/') !== -1) enteredLiveRoom = true;
+            if (cw.ROOM_KIT_SETTINGS && cw.ROOM_KIT_SETTINGS.link) fallbackCheckoutUrl = cw.ROOM_KIT_SETTINGS.link;
+            if (!cw.__TJS_REDIR_HOOKED) {
+              cw.__TJS_REDIR_HOOKED = 1;
+              cw.__RK_ON_REDIRECT = function(url) {
+                topWin.clearInterval(syncTimer);
+                topWin.location.assign(url || fallbackCheckoutUrl);
+              };
+            }
+            var wantPath = cw.location.pathname + cw.location.search + cw.location.hash;
+            if (topWin.location.pathname + topWin.location.search + topWin.location.hash !== wantPath) {
+              topWin.history.replaceState(null, '', wantPath);
+            }
+            if (cd && cd.title && topDoc.title !== cd.title) topDoc.title = cd.title;
+            if (cd) {
+              var cFav = cd.querySelector('link[rel*="icon"]');
+              if (cFav && cFav.href) {
+                var tFav = topDoc.getElementById('tjr-shell-fav');
+                if (!tFav) {
+                  var oldIcons = topDoc.querySelectorAll('link[rel*="icon"]');
+                  for (var k = 0; k < oldIcons.length; k++) oldIcons[k].parentNode.removeChild(oldIcons[k]);
+                  tFav = topDoc.createElement('link');
+                  tFav.id = 'tjr-shell-fav'; tFav.rel = 'icon';
+                  topDoc.head.appendChild(tFav);
+                }
+                if (tFav.href !== cFav.href) tFav.href = cFav.href;
+              }
+            }
+          }
+        } catch(_){
+          // Cross-origin transition inside iframe (e.g. native EverWebinar end redirect to checkout domain with X-Frame-Options: DENY)
+          if (enteredLiveRoom) {
+            topWin.clearInterval(syncTimer);
+            topWin.location.replace(fallbackCheckoutUrl);
+          }
+        }
+      }
+      var syncTimer = topWin.setInterval(syncShellState, 200);
+      topDoc.addEventListener('visibilitychange', syncShellState, { passive: true });
     }
 
-    // Waiting-room subtle 1-tap audio unlock prompt ONLY if visitor arrived via auto-redirect with zero tap on event.webinarjam.com yet
-    setTimeout(function(){
-      if (unlocked || (navigator.userActivation && navigator.userActivation.hasBeenActive)) { unlocked = true; return; }
-      if (!/waiting|countdown/i.test(location.pathname + ' ' + document.title + ' ' + ((document.body && document.body.className) || ''))) return;
-      var pill = document.createElement('div');
-      pill.id = 'tjr-wr-audio-pill';
-      pill.textContent = '🔊 Tap anywhere to enable instant HD audio when training starts';
-      pill.style.cssText = 'position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:linear-gradient(135deg,#F5C451,#D99B1E);color:#111;font:700 13px/1.25 system-ui,-apple-system,sans-serif;padding:11px 18px;border-radius:999px;box-shadow:0 8px 24px rgba(0,0,0,.38);cursor:pointer;z-index:2147483646;white-space:nowrap;max-width:92vw;overflow:hidden;text-overflow:ellipsis';
-      document.body.appendChild(pill);
-    }, 2200);
+    window.__TJR_MOUNT_SHELL = mountSeamlessLiveShell;
+
+    // 1. Intercept ALL live-room / waiting-room entry link clicks across ALL devices & browsers (iPhone Safari, Chrome for iOS Incognito, Android, Desktop Chrome, Safari, Edge & Firefox!)
+    document.addEventListener('click', function(e){
+      var el = e.target && e.target.closest ? e.target.closest('a[href*="/live/"], a[href*="/go/live/"], .webinar.pseudo_input[href]') : null;
+      if (!el || !el.href) return;
+      if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || (e.button && e.button !== 0)) return;
+      try {
+        var u = new URL(el.href, location.href);
+        if (u.origin !== location.origin) return;
+        e.preventDefault();
+        e.stopPropagation();
+        if (e.stopImmediatePropagation) e.stopImmediatePropagation();
+        mountSeamlessLiveShell(u.href);
+      } catch(_){}
+    }, true);
+
+    // 2. Also intercept instant-redirect registration API responses (/register/.../process returning /go/live/ or /live/ directly without /thank-you)
+    function checkInstantRegJson(txt) {
+      if (!txt || txt.indexOf('thank-you') !== -1) return null;
+      var clean = String(txt).replace(/\\\//g, '/');
+      if (clean.indexOf('/live/') === -1) return null;
+      var m = /https?:\/\/event\.webinarjam\.com\/[^"'\s<>]+?\/(?:go\/)?live\/[^"'\s<>]+/i.exec(clean);
+      return m ? m[0] : null;
+    }
+    if (window.XMLHttpRequest) {
+      var origOpen = XMLHttpRequest.prototype.open;
+      XMLHttpRequest.prototype.open = function(method, url) {
+        if (url && /(?:\/|_)process\b/i.test(String(url))) {
+          this.addEventListener('readystatechange', function(){
+            if (this.readyState === 4 && this.status === 200) {
+              var directLive = checkInstantRegJson(this.responseText);
+              if (directLive) mountSeamlessLiveShell(directLive);
+            }
+          });
+        }
+        return origOpen.apply(this, arguments);
+      };
+    }
+    if (window.fetch) {
+      var origFetch = window.fetch;
+      window.fetch = function(inp) {
+        var uStr = (typeof inp === 'string') ? inp : (inp && inp.url) || '';
+        var p = origFetch.apply(this, arguments);
+        if (/(?:\/|_)process\b/i.test(uStr) && p && p.then) {
+          p.then(function(res){
+            try { res.clone().text().then(function(t){ var dl = checkInstantRegJson(t); if (dl) mountSeamlessLiveShell(dl); }); } catch(_){}
+          }).catch(function(){});
+        }
+        return p;
+      };
+    }
   } catch(_){}
 })();
 </script>
